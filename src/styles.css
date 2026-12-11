@@ -297,7 +297,20 @@ button.summary-card:active { background: var(--fill); }
 .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
 
 /* Loading placeholder: still, never pulsing (no flashing for people with photosensitive epilepsy). */
-.skeleton { height: 84px; margin-bottom: 10px; background: var(--surface); box-shadow: none; }
+/* Skeletons: still shapes in the content's layout. No animation, ever (nothing flashes or pulses). */
+.skeleton { margin-bottom: 10px; box-shadow: none; }
+.sk-circle, .sk-line, .sk-tile, .sk-chart { display: block; background: var(--border); border-radius: 999px; }
+.sk-circle { width: 40px; height: 40px; flex: none; }
+.sk-line { height: 12px; width: 70%; }
+.sk-line.short { width: 40%; }
+.sk-line.tiny { width: 44px; flex: none; align-self: flex-start; }
+.sk-lines { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.sk-entry { display: flex; align-items: center; gap: 14px; min-height: 84px; background: var(--surface); }
+.sk-member { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.sk-member .sk-line { width: 45%; }
+.sk-stats { display: flex; flex-direction: column; gap: 12px; }
+.sk-stats .sk-tile { min-height: 72px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.sk-chart { height: 140px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
 
 .link-btn { align-self: flex-start; background: none; border: none; padding: 0; min-height: var(--tap); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .follow-up { padding-left: 0; padding-right: 0; }
@@ -464,6 +477,8 @@ video { background: #000; }
   .app { max-width: none; padding: 0; }
   .card, .stat, .callout, .strip { break-inside: avoid; box-shadow: none; background: #fff; }
   .strip-row { break-inside: avoid; }
+  .fold > summary::after { display: none; }
+  .chart-bar { animation: none; }
   a { color: #000; }
 }
 
@@ -577,9 +592,43 @@ video { background: #000; }
 .med-line { margin: 0 0 6px; }
 
 /* Schedule */
-.week-row { display: grid; grid-template-columns: 48px 1fr; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
-.week-row:last-child { border-bottom: none; }
-.week-shift { display: block; }
+.on-now { display: flex; flex-direction: column; gap: 6px; }
+.on-now p { margin: 0; }
+.on-now-who { font-size: 1.35rem; font-weight: 600; }
+.day-list { display: flex; flex-direction: column; gap: 12px; }
+.day-card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.day-card > .muted { margin: 0; }
+.day-card.today { box-shadow: inset 0 0 0 2px var(--accent-line), var(--shadow-card); }
+.shift-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: baseline; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--border); }
+.shift-row:first-of-type { border-top: none; }
+.shift-name { display: block; font-weight: 500; }
+.shift-note { display: block; font-size: 0.9rem; }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent-fill); }
+
+/* Seizure chart (care summary): bars grow in once, calmly; still under reduce motion (global rule). */
+.seizure-chart { width: 100%; height: auto; max-height: 220px; display: block; }
+.chart-bar { fill: var(--seizure); transform-box: fill-box; transform-origin: bottom; animation: bar-grow var(--dur-slide) var(--ease-slide) both; }
+.chart-base { fill: var(--seizure-line); }
+.chart-grid { stroke: var(--border); stroke-width: 0.5; }
+.chart-axis { fill: var(--muted); font-size: 9px; font-family: var(--font); }
+@keyframes bar-grow { from { transform: scaleY(0); } }
+
+/* Collapsible sections (native <details>): a rotating arrow, a 44px tap target. */
+.fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-left: auto; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur) var(--ease-slide); }
+.fold[open] > summary::after { transform: rotate(-135deg); }
+.fold > summary h2 { margin: 0; }
+.fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.info .fold > summary { flex-wrap: wrap; row-gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.info .fold > summary strong { flex: 1 0 70%; }
+.fold-sub { flex-basis: 100%; order: 3; }
+.info .fold > p { margin: 8px 0; }
+
+@media (min-width: 760px) {   /* after the base .day-list rule, so it wins */
+  .day-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 
 /* Handoff */
 .entry-handoff::before { background: var(--accent-line); }

@@ -16,6 +16,8 @@ it('shows placeholder cards, not "Nothing logged yet", while entries are still l
   const { container } = render(<Timeline {...props} loading />);
   expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
   expect(screen.queryByText(/Nothing logged yet/)).toBeNull();
+  expect(screen.getByRole('status').textContent).toBe('Loading the timeline…');
+  expect(container.querySelectorAll('.sk-circle').length).toBe(3);
 });
 
 it('shows the empty message once loaded with no entries', () => {

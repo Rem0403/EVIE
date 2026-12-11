@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listMembers, ownerOf, removeMember } from '../data/circles.js';
 import { withTimeout } from '../lib/timeout.js';
-import Loader from '../components/Loader.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import Avatar from '../components/Avatar.jsx';
 import Icon from '../components/Icon.jsx';
 
@@ -83,7 +83,7 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
       </div>
       <p className="muted">Everyone here can see and add to everything in {circle.personName}’s circle.</p>
 
-      {!members && !error && <div className="loader-row" aria-busy="true"><Loader label="Loading who's in the circle…" /></div>}
+      {!members && !error && <Skeleton kind="member" count={3} label="Loading who's in the circle…" />}
       {members && (
         <ul className="people-list">
           {members.map((m) => (

@@ -34,6 +34,10 @@ describe('weekRows', () => {
       ['Fri', ['Dad', 'Ms. Lee']], ['Sat', []], ['Sun', ['Grandma']],
     ]);
   });
+  it('can start on any day', () => {
+    expect(weekRows([lee], 3).map((r) => r.label)).toEqual(['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']);
+    expect(weekRows([lee]).map((r) => r.label)[0]).toBe('Mon');
+  });
 });
 
 describe('cleanSchedule', () => {

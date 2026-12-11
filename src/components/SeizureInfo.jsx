@@ -27,10 +27,13 @@ export default function SeizureInfo({ onClose }) {
         </div>
 
         {SEIZURE_TYPES.map(([key, label]) => (
-          <section key={key}>
-            <h3>{label}</h3>
+          <details key={key} className="fold">
+            <summary>
+              <strong>{label}</strong>
+              <span className="muted small fold-sub">{SEIZURE_INFO[key].short}</span>
+            </summary>
             {SEIZURE_INFO[key].full.map((text) => <p key={text}>{text}</p>)}
-          </section>
+          </details>
         ))}
 
         <h3>After a seizure</h3>

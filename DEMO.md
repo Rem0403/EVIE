@@ -35,6 +35,7 @@
 9. **Why (20s):** Built from my family's experience with my sister, and shaped by talking to other families.
 
 ## Smoke test after every deploy
+- [ ] **More → Schedule** opens on **On now**, then the week starting today. **Send to Google Calendar** (with a test-user Gmail) adds an "EVIE – Maya care shifts" calendar in Google Calendar.
 - [ ] Welcome → **Try a demo with sample data** → home shows Maya's week and the demo banner; **End demo** returns to the welcome screen.
 - [ ] Home → **Invite** → **Copy code** copies the code; **Share invite link** → opening the link on another device shows the join form with the code filled in.
 - [ ] **Continue with Google** on phone A, then in a second browser **Continue with Google** with the same account → it opens the same circle. **Sign out of Google** (in More, or in your profile) returns to the welcome screen, which shows who's signed in with its own **Sign out**.

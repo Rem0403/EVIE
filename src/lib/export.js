@@ -1,7 +1,7 @@
 import {
   detailRows, diagnosisText, formatDuration, formatTime, labelOf, SEIZURE_TYPES, SLEEP_QUALITY, toLocalInput, TYPE_META,
 } from './format.js';
-import { LONG_SEIZURE_SEC } from './summary.js';
+import { chartText, LONG_SEIZURE_SEC } from './summary.js';
 import { practiceText } from './goals.js';
 
 const shortDate = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -146,6 +146,30 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   text(`${r.compareText}${DOT}${r.seizureFreeText}`, { color: GRAY });
   if (r.typeText) text(`Types: ${r.typeText}`, { color: GRAY });
   if (r.triggerText) text(`Triggers noted: ${r.triggerText}`, { color: GRAY });
+
+  // Seizures over time: the same bars as the app (per day, or per week past 30 days).
+  heading('Seizures over time');
+  const chartH = 90;
+  ensure(chartH + 40);
+  const max = Math.max(1, ...r.bars.map((b) => b.count));
+  const slot = (width - 24) / r.bars.length;
+  const barW = Math.max(2, slot * 0.7);
+  const floor = y + chartH;
+  font(8, false, GRAY);
+  doc.text(String(max), margin + 16, y + 6, { align: 'right' });
+  doc.setFillColor(...RULE).rect(margin + 24, y, width - 24, 0.5, 'F');
+  const labelled = new Set([0, Math.floor((r.bars.length - 1) / 2), r.bars.length - 1]);
+  r.bars.forEach((b, i) => {
+    const x = margin + 24 + i * slot + (slot - barW) / 2;
+    doc.setFillColor(...RULE).rect(x, floor - 2, barW, 2, 'F');
+    if (b.count) {
+      const h = (b.count / max) * (chartH - 4);
+      doc.setFillColor(...VIOLET).roundedRect(x, floor - h, barW, h, Math.min(3, barW / 2), Math.min(3, barW / 2), 'F');
+    }
+    if (labelled.has(i)) doc.text(pdfSafe(b.label), x + barW / 2, floor + 12, { align: 'center' });
+  });
+  y = floor + 22;
+  text(chartText(r.bars, r.days), { size: 8.5, color: GRAY });
 
   // Patterns as callouts.
   heading('Patterns');
