@@ -57,6 +57,31 @@ export function dayStrip(entries, start, end) {
   return days;
 }
 
+const barLabel = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+// Bars for the seizure chart, oldest first: one per day up to 30 days, one per week beyond
+// that (so 90 days is 13 bars, not slivers). `strip` is newest first, as in summaryReport.
+export function seizureBars(strip, days) {
+  const oldestFirst = [...strip].reverse();
+  const size = days > 30 ? 7 : 1;
+  const bars = [];
+  for (let i = 0; i < oldestFirst.length; i += size) {
+    const group = oldestFirst.slice(i, i + size);
+    bars.push({ start: group[0].date, label: barLabel(group[0].date), count: group.reduce((n, d) => n + d.seizures, 0) });
+  }
+  return bars;
+}
+
+// The chart as one sentence, for screen readers.
+export function chartText(bars, days) {
+  const unit = days > 30 ? 'week' : 'day';
+  const head = `Seizures per ${unit}, last ${days} days:`;
+  const total = bars.reduce((n, b) => n + b.count, 0);
+  if (!total) return `${head} none logged.`;
+  const top = bars.reduce((a, b) => (b.count > a.count ? b : a));
+  return `${head} ${total} in total, most in one ${unit} ${top.count} (${unit === 'week' ? 'week of ' : ''}${top.label}).`;
+}
+
 function lastSleepBefore(sleeps, t) {
   let last = null;
   for (const s of sleeps) {
@@ -197,6 +222,7 @@ export function summaryReport(entries, days, now = Date.now()) {
   const hardBehaviors = behaviors.filter((b) => HARD_BEHAVIORS.includes(b.kind));
   return {
     start, end, days, inRange, seizures, stats, strip,
+    bars: seizureBars(strip, days),
     patterns: patterns(entries, start, end),
     longCount: seizures.filter((s) => (s.durationSec || 0) >= LONG_SEIZURE_SEC).length,
     clusters: clusterCount(seizures),

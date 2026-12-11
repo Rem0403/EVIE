@@ -24,7 +24,8 @@
 ## 2. Google Calendar access (`src/firebase.js`)
 - New `googleAccessToken(scopes)`:
   - Builds a `GoogleAuthProvider` with the scopes added.
-  - If Google is already linked, it calls `reauthenticateWithPopup`. Otherwise it calls `linkWithPopup`, with the same `auth/credential-already-in-use` handling as `connectGoogle`. That shared logic gets factored out rather than copied.
+  - If Google is already linked, it calls `reauthenticateWithPopup`. Otherwise it calls `linkWithPopup`.
+  - It never switches EVIE identity. If that Google account is already used with EVIE on another phone (`auth/credential-already-in-use`), it takes the access token from the error (`credentialFromError`) and leaves this phone's identity and circle alone. Switching from the Schedule screen would leave the app showing the wrong circle.
   - Returns `GoogleAuthProvider.credentialFromResult(result).accessToken`, or `null` if the person closed the popup.
 - **The token lives in memory only.** It's never written to Firestore, localStorage or logs, and it lasts about an hour. Each Import or Send asks again, and Google skips the consent screen once it has been granted.
 - **Scopes, requested only when the button is tapped:**
@@ -42,8 +43,8 @@
 - **`sendSchedule(token, circle)`:**
   1. If this device remembers a calendar for this circle (localStorage key `evie.gcal.<circleId>`), delete it. A 404 or 410 means it's already gone, which is fine.
   2. Create the calendar "EVIE – <personName> care shifts", with the time zone set.
-  3. Insert one event per shift.
-  4. Remember the new calendar's id.
+  3. Remember the new calendar's id straight away.
+  4. Insert one event per shift.
 - **The result:** sending again replaces the whole calendar, so Google always matches EVIE as of the last send. It doesn't sync automatically, and the button's helper text says so: "Send again after changing the schedule."
 - **Messages:**
   - Success: "Sent 3 shifts to Google Calendar."

@@ -1,19 +1,36 @@
 import { useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
 import { formatSlot } from '../lib/meds.js';
-import { cleanSchedule, EVV_NOTE, WEEKDAYS, weekRows } from '../lib/schedule.js';
+import { cleanSchedule, EVV_NOTE, nextToday, onNow, WEEKDAYS, weekRows } from '../lib/schedule.js';
+import { formatTime } from '../lib/format.js';
 import { updateCircle } from '../data/circles.js';
 import Icon from '../components/Icon.jsx';
+import Loader from '../components/Loader.jsx';
+import { googleAccessToken } from '../firebase.js';
+import {
+  calendarErrorMessage, eventsToShifts, IMPORT_SCOPES, isShiftEvent, listCalendars, listWeekEvents, SEND_SCOPES, sendSchedule,
+} from '../lib/googleCalendar.js';
 
 const blankShift = () => ({ name: '', days: [], start: '08:00', end: '15:00', note: '' });
+const dayName = (day) => new Date(2026, 8, 27 + day).toLocaleDateString('en-US', { weekday: 'long' }); // Sep 27 2026 is a Sunday
+const eventLabel = (e) => {
+  const from = new Date(e.start.dateTime);
+  return `${from.toLocaleDateString('en-US', { weekday: 'short' })} ${formatTime(from)}–${formatTime(new Date(e.end.dateTime))} · ${e.summary || 'Untitled'}`;
+};
 const span = (s) => `${formatSlot(s.start)}–${formatSlot(s.end)}${s.end <= s.start ? ' (next day)' : ''}`;
 
 // Who is scheduled to be with them each week: paid caregivers, family, respite.
-export default function Schedule({ circle, onBack }) {
+export default function Schedule({ circle, onBack, now = Date.now() }) {
   const schedule = circle.schedule || [];
+  const current = onNow(schedule, now);
+  const next = nextToday(schedule, now);
   const [editing, setEditing] = useState(false);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null); // { text, error }
+  // Import from Google: null, then { token, calendars }, then { events, picked }. The token lives only here.
+  const [importing, setImporting] = useState(null);
   const setRow = (i, patch) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   function startEditing() {
@@ -34,6 +51,43 @@ export default function Schedule({ circle, onBack }) {
     setEditing(false);
   }
 
+  // Runs one Google step: asks for the token if needed, shows progress, and turns failures into a message.
+  async function google(action, scopes, step) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const token = importing?.token || await googleAccessToken(scopes);
+      if (token) await step(token);
+    } catch (err) {
+      console.error(`google calendar ${action}`, err?.status ?? err?.code);
+      setNotice({ text: calendarErrorMessage(err, action), error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const send = () => google('send', SEND_SCOPES, async (token) => {
+    const n = await sendSchedule(token, circle);
+    setNotice({ text: `Sent ${n} ${n === 1 ? 'shift' : 'shifts'} to Google Calendar.` });
+  });
+
+  const startImport = () => google('import', IMPORT_SCOPES, async (token) => {
+    setImporting({ token, calendars: await listCalendars(token) });
+  });
+
+  const pickCalendar = (id) => google('import', IMPORT_SCOPES, async (token) => {
+    const events = (await listWeekEvents(token, id)).filter(isShiftEvent);
+    setImporting({ token, events, picked: [] });
+  });
+
+  function addImported() {
+    const added = eventsToShifts(importing.events.filter((_, i) => importing.picked.includes(i)));
+    setRows([...schedule.map((s) => ({ ...s, days: [...s.days] })), ...added]);
+    setImporting(null);
+    setError('');
+    setEditing(true);
+  }
+
   return (
     <section className="stack">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
@@ -44,21 +98,77 @@ export default function Schedule({ circle, onBack }) {
         <>
           {schedule.length === 0 && <p className="muted">No shifts yet. Add who is with {circle.personName} and when.</p>}
           {schedule.length > 0 && (
-            <div className="strip">
-              {weekRows(schedule).map((row) => (
-                <div key={row.day} className="week-row">
-                  <strong>{row.label}</strong>
-                  <span>
-                    {row.shifts.length === 0 && <span className="muted">—</span>}
-                    {row.shifts.map((s, i) => (
-                      <span key={i} className="week-shift">{s.name} · {span(s)}{s.note ? ` · ${s.note}` : ''}</span>
+            <>
+              <section className="card on-now" aria-label="On now">
+                <span className="card-label">On now</span>
+                {current.map(({ shift, until }, i) => <p key={i} className="on-now-who">{shift.name}, until {formatTime(until)}</p>)}
+                {next && <p className="muted">Next: {next.shift.name}, {span(next.shift)}</p>}
+                {!current.length && !next && <p className="muted">No one scheduled right now.</p>}
+              </section>
+              <div className="day-list">
+                {weekRows(schedule, new Date(now).getDay()).map((row, i) => (
+                  <div key={row.day} className={`card day-card${i === 0 ? ' today' : ''}`}>
+                    <h2>{i === 0 ? `Today · ${dayName(row.day)}` : dayName(row.day)}</h2>
+                    {row.shifts.length === 0 && <p className="muted">No one scheduled</p>}
+                    {row.shifts.map((s, j) => (
+                      <div key={j} className="shift-row">
+                        <strong>{span(s)}</strong>
+                        <span><span className="shift-name">{s.name}</span>{s.note && <span className="muted shift-note">{s.note}</span>}</span>
+                      </div>
                     ))}
-                  </span>
-                </div>
-              ))}
-            </div>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
           <button className="btn primary" onClick={startEditing}>{schedule.length ? 'Edit schedule' : 'Add shifts'}</button>
+
+          {!importing && (
+            <div className="stack google-calendar">
+              {schedule.length > 0 && (
+                <>
+                  <button className="btn" onClick={send} disabled={busy}><Icon name="calendar" size={18} />Send to Google Calendar</button>
+                  <p className="muted small">Send again after changing the schedule.</p>
+                </>
+              )}
+              <button className="btn" onClick={startImport} disabled={busy}>Import from Google Calendar</button>
+            </div>
+          )}
+
+          {importing?.calendars && (
+            <div className="card stack">
+              <span className="card-label">Import from which calendar?</span>
+              {importing.calendars.map((c) => (
+                <button key={c.id} className="btn" onClick={() => pickCalendar(c.id)} disabled={busy}>{c.summary}</button>
+              ))}
+              <button className="btn ghost" onClick={() => setImporting(null)}>Cancel</button>
+            </div>
+          )}
+
+          {importing?.events && (
+            <div className="card stack">
+              <span className="card-label">Tick the care shifts from the next 7 days</span>
+              {importing.events.length === 0 && <p className="muted">No timed events in the next 7 days.</p>}
+              {importing.events.map((e, i) => (
+                <label key={i} className="check-row">
+                  <input type="checkbox" checked={importing.picked.includes(i)}
+                    onChange={(ev) => setImporting((cur) => ({
+                      ...cur, picked: ev.target.checked ? [...cur.picked, i] : cur.picked.filter((j) => j !== i),
+                    }))} />
+                  {eventLabel(e)}
+                </label>
+              ))}
+              {importing.events.length > 0 && (
+                <button className="btn primary" onClick={addImported} disabled={!importing.picked.length}>Add to schedule</button>
+              )}
+              <button className="btn ghost" onClick={() => setImporting(null)}>Cancel</button>
+            </div>
+          )}
+
+          <div role="status">
+            {busy && <Loader label="Talking to Google…" quiet />}
+            {notice && <p className={notice.error ? 'error' : 'callout small'}>{notice.text}</p>}
+          </div>
         </>
       )}
 

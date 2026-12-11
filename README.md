@@ -12,12 +12,12 @@ Care information ends up scattered across group texts, paper notes and a camera 
 
 - **One-tap seizure timer.** Tap the round **Seizure** button in the middle of the bottom bar and the timer starts at once, because in the moment you have one hand free. Afterwards, add the type, the possible triggers, whether rescue medication was given, notes and a video clip. If the page reloads or the phone closes the app mid-seizure (for example while filming), the timer and every answer so far are kept.
 - **A 5-minute alert.** At 5 minutes the timer turns red, the phone vibrates and a reminder to follow the seizure plan appears. The screen stays on while the timer runs.
-- **Guided seizure details.** After the timer stops, four short steps ask what it looked like, whether rescue medication was given, possible triggers, and how they are now. Every step can be skipped and Save is always on screen. Each seizure type has a one-line description, and an **i** button opens a fuller guide to seizure types, recovery and first aid, adapted from Wikipedia.
+- **Guided seizure details.** After the timer stops, four short steps ask what it looked like, whether rescue medication was given, possible triggers, and how they are now. Every step can be skipped and Save is always on screen. Each seizure type has a one-line description, and an **i** button opens a fuller guide (each type folds open on tap; first aid and when to call 911 always show) to seizure types, recovery and first aid, adapted from Wikipedia.
 - **Quick logs.** Medication (given, missed or rescue), sleep, behavior, goal practice and notes each take a few taps, with big buttons designed for stressful moments.
 - **Care plan.** An "About" page for the person: their seizure plan, allergies, emergency contacts, diagnoses (the conditions most often seen alongside epilepsy and autism are listed first), how they communicate, what helps them, what to avoid, their daily routine, and the daily medications with what each is for. Everyone in the circle sees it, and the diagnoses print on the doctor summary.
 - **Attachments and documents.** Notes can hold several photos, PDFs or documents (drag and drop, or tap to choose; up to 10 files, 25 MB each). The care plan has a **Documents** section for the doctor's seizure plan, letters, the IEP and test results, which also appears in Emergency info. Files stay on the phone that added it; others see the list and whose phone has each file, and can ask for it to be shared.
 - **Emergency info.** One tap from the timeline, and from the seizure timer without stopping it: Call 911, their seizure plan, contacts with tap-to-call, allergies, diagnoses, how to communicate with them, and their medications. It works offline and can be printed for the fridge.
-- **Caregiver schedule.** A weekly schedule of who is with them when (paid caregivers, family, respite), including overnight shifts. The handoff banner shows who is scheduled now. It's the family's own plan, not a timesheet: the app says that Medicaid-paid personal care has to be recorded in the state's electronic visit verification (EVV) system.
+- **Caregiver schedule.** A weekly schedule of who is with them when (paid caregivers, family, respite), including overnight shifts. It opens on **On now** (who is with them and until when, then who's next today), followed by the week starting today, with today highlighted and empty days marked "No one scheduled". The handoff banner shows who is scheduled now. **Send to Google Calendar** copies the shifts into a separate "EVIE – <name> care shifts" calendar in your own Google account, as weekly repeating private events with no reminders; send again after changing the schedule. **Import from Google Calendar** shows a calendar's next 7 days so you can tick the care shifts, then opens them in the editor to check before saving (event descriptions aren't imported). It's the family's own plan, not a timesheet: the app says that Medicaid-paid personal care has to be recorded in the state's electronic visit verification (EVV) system.
 - **Today's meds.** Each scheduled dose appears on the timeline with **Given** and **Missed** buttons. Once a dose is logged, everyone sees who gave it and when, so caregivers don't double-dose or both skip it.
 - **Handoff.** A banner shows who is with the person now and until when. **Take over** shows what happened since the last handoff (seizures, doses, meltdowns) and lets you leave a note for everyone.
 - **Behavior logs built for autism.** Log a meltdown, shutdown, self-injury, anxious time or good day, and optionally what happened before (sensory, change of routine, hunger, tiredness, pain…), what helped, how long it lasted and how intense it was.
@@ -33,7 +33,8 @@ Care information ends up scattered across group texts, paper notes and a camera 
   - how many scheduled doses were logged as given
   - behavior counts, what most often came before a hard time, and what helped
   - whether meltdowns, shutdowns, self-injury or anxious times often came in the 24 hours before or after seizures
-  - a day-by-day strip
+  - a **Seizures over time** bar chart (per day, or per week for 90 days), also drawn into the PDF
+  - a day-by-day strip (folded away until you open it; Print and the PDF show everything)
   - pattern observations such as "3 of 4 seizures came within 24h of a missed dose"
   - the full seizure list
 
@@ -71,6 +72,12 @@ Care information ends up scattered across group texts, paper notes and a camera 
   - **Authentication:** open **Sign-in method** and enable **Anonymous** and **Google**. Your Hosting domains (`<project>.web.app`, `<project>.firebaseapp.com`) and `localhost` are in **Settings → Authorized domains** by default; add any other domain you serve EVIE from.
   - **Firestore Database:** create a database in production mode.
   - **Project settings:** under **Your apps**, add a web app and copy its config values.
+
+- **Google Calendar (optional).** In the [Google Cloud console](https://console.cloud.google.com/) for the same project:
+  - **APIs & Services → Library:** enable the **Google Calendar API**.
+  - **OAuth consent screen → Data access:** add `https://www.googleapis.com/auth/calendar.app.created`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly` and `https://www.googleapis.com/auth/calendar.events.readonly`.
+  - **OAuth consent screen → Audience:** while the app is unverified, add each tester's Gmail under **Test users** (up to 100). They'll see Google's "unverified app" warning, which is expected. A public launch needs Google's OAuth verification for these scopes.
+  - To check it: open the schedule, tap **Send to Google Calendar** and approve; Google Calendar shows "EVIE – <name> care shifts". Then add a test event this week, tap **Import from Google Calendar**, pick the calendar, tick the event and check it appears in the editor.
 
 ### 2. Configure
 ```bash
@@ -158,6 +165,7 @@ docs/brand-guidelines.md  voice, messaging and visual identity
 - The **Privacy** page (More, and the welcome screen) says what's kept, where, who sees it, and how to remove it.
 - Circles created before the longer codes get a new code the first time a member opens the app. The old 4-digit code then stops working for new joins.
 - Videos and photos never leave the phone they were added on.
+- Google Calendar send and import happen only when tapped, use a short-lived token that isn't stored, and ask for the narrowest scopes: EVIE can write only to the calendar it creates, and only reads the calendar you pick (see `docs/DECISIONS.md`).
 - The Firebase web config in `.env.local` is designed to be public; access is controlled by the security rules. For a public deployment, also restrict the API key to your domains in the Google Cloud console.
 
 ## Roadmap

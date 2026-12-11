@@ -48,8 +48,10 @@ export function nextToday(schedule = [], now = Date.now()) {
   return later ? { shift: later.shift, from: later.span[0] } : null;
 }
 
-export function weekRows(schedule = []) {
-  return WEEKDAYS.map(([day, label]) => ({
+// Seven rows starting at `startDay` (Monday unless told otherwise).
+export function weekRows(schedule = [], startDay = 1) {
+  const i = WEEKDAYS.findIndex(([day]) => day === startDay);
+  return [...WEEKDAYS.slice(i), ...WEEKDAYS.slice(0, i)].map(([day, label]) => ({
     day,
     label,
     shifts: schedule.filter((s) => s.days.includes(day)).sort((a, b) => a.start.localeCompare(b.start)),

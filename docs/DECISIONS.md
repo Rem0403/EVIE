@@ -188,6 +188,12 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
   - The timer uses fixed-width Verdana/Arial digits.
 - **Alternatives:** Verdana/Arial only (no download, but Android has neither and falls back to Roboto), and the old system fonts plus serif titles.
 
+**Google Calendar: send and import from the browser, with no server.** Final. 2026-12-10.
+- **Why:** Families asked to see shifts in Google Calendar and to bring in shifts already there. EVIE has no server and stays on the free Spark plan.
+- **How it works:** a short-lived token from the Google popup (`googleAccessToken` in `src/firebase.js`), kept in memory only. **Send** writes a separate "EVIE – <name> care shifts" calendar with the `calendar.app.created` scope, so EVIE can only touch calendars it made; sending again deletes and recreates it. **Import** reads with `calendar.calendarlist.readonly` and `calendar.events.readonly`, and the person ticks which events become shifts. Getting a token never switches EVIE identity. See `docs/superpowers/specs/2026-12-10-schedule-readability-google-calendar-design.md`.
+- **Alternatives:** an auto-updating subscribe link (needs Cloud Functions on the paid Blaze plan); a downloaded .ics file (a one-time copy).
+- **Tradeoffs:** Google doesn't update until someone sends again. Until Google verifies the app, only test users added in the console can use it, and they see an "unverified app" warning.
+
 ## Process
 
 **Testing: Vitest and Testing Library for units and components, the emulator for rules, and GitHub Actions running both on every push.** Final. 2026-09-28.

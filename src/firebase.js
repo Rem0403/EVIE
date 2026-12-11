@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
-  getAuth, GoogleAuthProvider, linkWithPopup, signInAnonymously, signInWithCredential, signOut,
+  getAuth, GoogleAuthProvider, linkWithPopup, reauthenticateWithPopup, signInAnonymously, signInWithCredential, signOut,
 } from 'firebase/auth';
 import {
   clearIndexedDbPersistence, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate,
@@ -43,6 +43,7 @@ export async function ensureSignedIn() {
 }
 
 const google = new GoogleAuthProvider();
+const cancelled = (err) => err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request';
 
 export const googleEmail = (user) => user?.providerData.find((p) => p.providerId === 'google.com')?.email || '';
 export const googlePhoto = (user) => user?.providerData.find((p) => p.providerId === 'google.com')?.photoURL || '';
@@ -54,11 +55,30 @@ export async function connectGoogle(confirmSwitch) {
   try {
     return (await linkWithPopup(auth.currentUser, google)).user;
   } catch (err) {
-    if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') return null;
+    if (cancelled(err)) return null;
+    if (err.code === 'auth/provider-already-linked') return auth.currentUser; // e.g. linked from Send to Google Calendar
     if (err.code !== 'auth/credential-already-in-use') throw err;
     if (!confirmSwitch()) return null;
     await flushWrites(8000); // queued writes belong to the current user; send them before switching
     return (await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(err))).user;
+  }
+}
+
+// A short-lived Google access token with extra scopes (Google Calendar), from the same popup as
+// sign-in. Never switches EVIE identity: a Google account already used on another phone still
+// hands back its token. Kept in memory by the caller only. Null if the person cancelled.
+export async function googleAccessToken(scopes) {
+  const provider = new GoogleAuthProvider();
+  scopes.forEach((scope) => provider.addScope(scope));
+  const user = auth.currentUser;
+  try {
+    const linked = user.providerData.some((p) => p.providerId === 'google.com');
+    const result = linked ? await reauthenticateWithPopup(user, provider) : await linkWithPopup(user, provider);
+    return GoogleAuthProvider.credentialFromResult(result)?.accessToken ?? null;
+  } catch (err) {
+    if (cancelled(err)) return null;
+    if (err.code === 'auth/credential-already-in-use') return GoogleAuthProvider.credentialFromError(err)?.accessToken ?? null;
+    throw err;
   }
 }
 

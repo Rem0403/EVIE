@@ -81,3 +81,14 @@ it('makes a new code from the invite sheet after confirming', async () => {
   fireEvent.click(screen.getByText(/Get a new code/));
   await waitFor(() => expect(newJoinCode).toHaveBeenCalledWith(circle));
 });
+
+it('shows placeholder rows while members load', async () => {
+  let done;
+  listMembers.mockReturnValue(new Promise((r) => { done = r; }));
+  const { container } = render(<People circle={circle} me={{ uid: 'u1', name: 'Remy' }} onBack={vi.fn()} onInvite={vi.fn()} />);
+  expect(container.querySelectorAll('.skeleton')).toHaveLength(3);
+  expect(screen.getByRole('status').textContent).toBe("Loading who's in the circle…");
+  done(members);
+  expect(await screen.findByText('Ms. Lee')).toBeTruthy();
+  expect(container.querySelector('.skeleton')).toBeNull();
+});

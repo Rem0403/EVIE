@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Skeleton from '../components/Skeleton.jsx';
 import ChipGroup from '../components/ChipGroup.jsx';
 import EntryCard from '../components/EntryCard.jsx';
 import TodayMeds from '../components/TodayMeds.jsx';
@@ -134,9 +135,7 @@ export default function Timeline({
         </div>
 
         {loading && (
-          <div aria-busy="true" aria-label="Loading">
-            {[0, 1, 2].map((i) => <div key={i} className="card skeleton" aria-hidden="true" />)}
-          </div>
+          <Skeleton kind="entry" count={3} label="Loading the timeline…" />
         )}
 
         {!loading && groups.length === 0 && (

@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Tabs, { tabPanelProps } from '../components/Tabs.jsx';
 import Media from '../components/Media.jsx';
 import Icon from '../components/Icon.jsx';
 import Loader from '../components/Loader.jsx';
+import Skeleton from '../components/Skeleton.jsx';
+import SeizureChart from '../components/SeizureChart.jsx';
 import { countByType, historyNeeded, LONG_SEIZURE_SEC, summaryReport } from '../lib/summary.js';
 import { downloadBlob, downloadSummaryPdf, entriesCsv, fileDate } from '../lib/export.js';
 import { practiceText } from '../lib/goals.js';
@@ -25,6 +27,14 @@ export default function Summary({
   const report = useMemo(() => summaryReport(entries, days), [entries, days]);
   const { start, end, inRange, stats, strip, seizures } = report;
   const found = report.patterns;
+  const page = useRef(null);
+
+  // Day by day and the seizure list start closed; Print shows everything.
+  useEffect(() => {
+    const openAll = () => page.current?.querySelectorAll('details').forEach((d) => { d.open = true; });
+    window.addEventListener('beforeprint', openAll);
+    return () => window.removeEventListener('beforeprint', openAll);
+  }, []);
 
   function downloadCsv() {
     // The byte-order mark makes Excel read the file as UTF-8.
@@ -42,7 +52,7 @@ export default function Summary({
   }
 
   return (
-    <section className="stack">
+    <section className="stack" ref={page}>
       <div className="spread no-print" style={{ flexWrap: 'wrap' }}>
         <button className="btn ghost small" onClick={onBack}><Icon name="back" size={16} />Back</button>
         <div className="row">
@@ -65,9 +75,9 @@ export default function Summary({
       </div>
 
       {!ready && (
-        <div aria-busy="true" aria-label="Loading the care summary">
+        <div aria-busy="true">
           <div className="loader-row"><Loader label={`Loading ${historyNeeded(days)} days of history…`} /></div>
-          {[0, 1].map((i) => <div key={i} className="card skeleton" aria-hidden="true" />)}
+          <Skeleton kind="stats" />
         </div>
       )}
       {ready && (
@@ -93,6 +103,9 @@ export default function Summary({
           ))}
         </p>
 
+        <h2>Seizures over time</h2>
+        <SeizureChart bars={report.bars} days={days} />
+
         <h2>Patterns</h2>
         {found.length === 0 && <p className="muted">No clear patterns in this range yet.</p>}
         {found.map((p) => <div key={p.id} className="callout">{p.text}</div>)}
@@ -113,46 +126,50 @@ export default function Summary({
           <p key={i}><strong>{g.title}</strong><br /><span className="muted">{practiceText(g)}</span></p>
         ))}
 
-        <h2>Day by day</h2>
-        <p className="muted small"><span className="type-seizure"><Icon name="seizure" size={15} /></span> seizures · <span className="type-med"><Icon name="med" size={15} /></span> missed doses · sleep quality shown as Poor, OK or Good</p>
-        <div className="strip">
-          {strip.map((d) => (
-            <div key={d.date} className="strip-row">
-              <span>{shortDate(d.date)}</span>
-              <span className="strip-marks">
-                {d.seizures > 0 && <span className="with-icon type-seizure"><Icon name="seizure" size={15} />×{d.seizures}</span>}
-                {d.missedMeds > 0 && <span className="with-icon type-med"><Icon name="med" size={15} />missed ×{d.missedMeds}</span>}
-              </span>
-              <span className="sleep-q">
-                <span className={`dot${d.sleepQuality ? ` q${d.sleepQuality}` : ''}`} aria-hidden="true" />
-                <span className="small muted">{d.sleepQuality ? labelOf(SLEEP_QUALITY, d.sleepQuality) : 'No sleep log'}</span>
-              </span>
+        <details className="fold">
+          <summary><h2>Day by day</h2></summary>
+          <p className="muted small"><span className="type-seizure"><Icon name="seizure" size={15} /></span> seizures · <span className="type-med"><Icon name="med" size={15} /></span> missed doses · sleep quality shown as Poor, OK or Good</p>
+          <div className="strip">
+            {strip.map((d) => (
+              <div key={d.date} className="strip-row">
+                <span>{shortDate(d.date)}</span>
+                <span className="strip-marks">
+                  {d.seizures > 0 && <span className="with-icon type-seizure"><Icon name="seizure" size={15} />×{d.seizures}</span>}
+                  {d.missedMeds > 0 && <span className="with-icon type-med"><Icon name="med" size={15} />missed ×{d.missedMeds}</span>}
+                </span>
+                <span className="sleep-q">
+                  <span className={`dot${d.sleepQuality ? ` q${d.sleepQuality}` : ''}`} aria-hidden="true" />
+                  <span className="small muted">{d.sleepQuality ? labelOf(SLEEP_QUALITY, d.sleepQuality) : 'No sleep log'}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </details>
+
+        <details className="fold">
+          <summary><h2>Seizures</h2></summary>
+          {seizures.length === 0 && <p className="muted">None logged in this range.</p>}
+          {seizures.map((s) => (
+            <div key={s.id} className="card">
+              <div className="spread">
+                <strong>
+                  {labelOf(SEIZURE_TYPES, s.seizureType || 'unknown')} · {formatDuration(s.durationSec)}
+                  {(s.durationSec || 0) >= LONG_SEIZURE_SEC && <span className="entry-warn"> · 5 min or longer</span>}
+                </strong>
+                <span className="muted small">{shortDate(s.occurredAt)} {formatTime(s.occurredAt)}</span>
+              </div>
+              {s.rescueMedGiven && <p className="small">Rescue medication given</p>}
+              {s.note && <p className="small">{s.note}</p>}
+              {s.clipStatus === 'done' && (
+                <>
+                  <div className="no-print"><Media entry={s} kind="clip" className="entry-clip" /></div>
+                  <p className="small print-only">Video clip available in the EVIE app</p>
+                </>
+              )}
+              <button className="btn ghost small no-print" onClick={() => onOpen(s.id)}>Open entry</button>
             </div>
           ))}
-        </div>
-
-        <h2>Seizures</h2>
-        {seizures.length === 0 && <p className="muted">None logged in this range.</p>}
-        {seizures.map((s) => (
-          <div key={s.id} className="card">
-            <div className="spread">
-              <strong>
-                {labelOf(SEIZURE_TYPES, s.seizureType || 'unknown')} · {formatDuration(s.durationSec)}
-                {(s.durationSec || 0) >= LONG_SEIZURE_SEC && <span className="entry-warn"> · 5 min or longer</span>}
-              </strong>
-              <span className="muted small">{shortDate(s.occurredAt)} {formatTime(s.occurredAt)}</span>
-            </div>
-            {s.rescueMedGiven && <p className="small">Rescue medication given</p>}
-            {s.note && <p className="small">{s.note}</p>}
-            {s.clipStatus === 'done' && (
-              <>
-                <div className="no-print"><Media entry={s} kind="clip" className="entry-clip" /></div>
-                <p className="small print-only">Video clip available in the EVIE app</p>
-              </>
-            )}
-            <button className="btn ghost small no-print" onClick={() => onOpen(s.id)}>Open entry</button>
-          </div>
-        ))}
+        </details>
       </div>
       )}
     </section>

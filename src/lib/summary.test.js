@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  seizureBars, chartText,
   seizureStats, dayStrip, patterns, countByType, triggerCounts, clusterCount, previousSeizureCount, summaryReport,
   historyNeeded, HISTORY_STEPS, nextHistoryStep,
 } from './summary.js';
@@ -259,5 +260,39 @@ describe('summaryReport, care details', () => {
   });
   it('shows a dash when no scheduled doses were logged', () => {
     expect(summaryReport([], 7, at(27, 12)).doseText).toBe('—');
+  });
+});
+
+describe('seizureBars', () => {
+  // Newest first, like report.strip. Sep 1 2026 onward.
+  const strip = (n, counts = {}) => Array.from({ length: n }, (_, i) => ({ date: at(1 + i), seizures: counts[1 + i] || 0 })).reverse();
+
+  it('gives one bar per day, oldest first, up to 30 days', () => {
+    const bars = seizureBars(strip(7, { 3: 2 }), 7);
+    expect(bars).toHaveLength(7);
+    expect(bars[0]).toEqual({ start: at(1), label: 'Sep 1', count: 0 });
+    expect(bars[2].count).toBe(2);
+  });
+  it('groups 90 days into weeks from the oldest day', () => {
+    const days = Array.from({ length: 90 }, (_, i) => ({ date: new Date(2026, 7, 1 + i).getTime(), seizures: i === 0 || i === 6 || i === 7 ? 1 : 0 })).reverse();
+    const bars = seizureBars(days, 90);
+    expect(bars).toHaveLength(13); // 12 full weeks and a 6-day one
+    expect(bars[0]).toMatchObject({ label: 'Aug 1', count: 2 });
+    expect(bars[1]).toMatchObject({ label: 'Aug 8', count: 1 });
+    expect(bars[4].label).toBe('Aug 29');
+    expect(bars[5].label).toBe('Sep 5'); // a week across the month end starts in August
+  });
+});
+
+describe('chartText', () => {
+  const at2 = (d) => at(d);
+  it('describes the chart in one sentence', () => {
+    expect(chartText([{ start: at2(1), label: 'Sep 1', count: 1 }, { start: at2(2), label: 'Sep 2', count: 2 }], 30))
+      .toBe('Seizures per day, last 30 days: 3 in total, most in one day 2 (Sep 2).');
+    expect(chartText([{ start: at2(1), label: 'Sep 1', count: 4 }], 90))
+      .toBe('Seizures per week, last 90 days: 4 in total, most in one week 4 (week of Sep 1).');
+  });
+  it('says when there were none', () => {
+    expect(chartText([{ start: at2(1), label: 'Sep 1', count: 0 }], 7)).toBe('Seizures per day, last 7 days: none logged.');
   });
 });

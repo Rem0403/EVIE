@@ -22,6 +22,7 @@ export default function Privacy({ onBack }) {
         <li>Circle information is stored in Google Firebase, sent over encrypted connections, and encrypted by Google where it’s stored.</li>
         <li><strong>Videos, photos and files never leave the phone that added them</strong>, unless you share them yourself. Others see only that they exist and whose phone has them.</li>
         <li>Each phone keeps a copy of the circle so EVIE works without a signal.</li>
+        <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>
       </ul>
 
       <h2>Who can see it</h2>
