@@ -5,7 +5,6 @@ import { cleanSchedule, EVV_NOTE, nextToday, onNow, WEEKDAYS, weekRows } from '.
 import { formatTime } from '../lib/format.js';
 import { updateCircle } from '../data/circles.js';
 import Icon from '../components/Icon.jsx';
-import Loader from '../components/Loader.jsx';
 import { googleAccessToken } from '../firebase.js';
 import {
   calendarErrorMessage, eventsToShifts, IMPORT_SCOPES, isShiftEvent, listCalendars, listWeekEvents, SEND_SCOPES, sendSchedule,
@@ -27,8 +26,8 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
   const [editing, setEditing] = useState(false);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null); // { text, error }
+  const [busy, setBusy] = useState(null); // 'send' | 'import' while Google is working
+  const [notice, setNotice] = useState(null); // { text, error, link }
   // Import from Google: null, then { token, calendars }, then { events, picked }. The token lives only here.
   const [importing, setImporting] = useState(null);
   const setRow = (i, patch) => setRows((all) => all.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -53,7 +52,7 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
 
   // Runs one Google step: asks for the token if needed, shows progress, and turns failures into a message.
   async function google(action, scopes, step) {
-    setBusy(true);
+    setBusy(action);
     setNotice(null);
     try {
       const token = importing?.token || await googleAccessToken(scopes);
@@ -62,13 +61,13 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
       console.error(`google calendar ${action}`, err?.status ?? err?.code);
       setNotice({ text: calendarErrorMessage(err, action), error: true });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
   const send = () => google('send', SEND_SCOPES, async (token) => {
     const n = await sendSchedule(token, circle);
-    setNotice({ text: `Sent ${n} ${n === 1 ? 'shift' : 'shifts'} to Google Calendar.` });
+    setNotice({ text: `Sent ${n} ${n === 1 ? 'shift' : 'shifts'} to Google Calendar.`, link: true });
   });
 
   const startImport = () => google('import', IMPORT_SCOPES, async (token) => {
@@ -127,11 +126,11 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
             <div className="stack google-calendar">
               {schedule.length > 0 && (
                 <>
-                  <button className="btn" onClick={send} disabled={busy}><Icon name="calendar" size={18} />Send to Google Calendar</button>
+                  <button className="btn" onClick={send} disabled={!!busy}><Icon name="calendar" size={18} />{busy === 'send' ? 'Sending…' : 'Send to Google Calendar'}</button>
                   <p className="muted small">Send again after changing the schedule.</p>
                 </>
               )}
-              <button className="btn" onClick={startImport} disabled={busy}>Import from Google Calendar</button>
+              <button className="btn" onClick={startImport} disabled={!!busy}>{busy === 'import' ? 'Importing…' : 'Import from Google Calendar'}</button>
             </div>
           )}
 
@@ -139,7 +138,7 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
             <div className="card stack">
               <span className="card-label">Import from which calendar?</span>
               {importing.calendars.map((c) => (
-                <button key={c.id} className="btn" onClick={() => pickCalendar(c.id)} disabled={busy}>{c.summary}</button>
+                <button key={c.id} className="btn" onClick={() => pickCalendar(c.id)} disabled={!!busy}>{c.summary}</button>
               ))}
               <button className="btn ghost" onClick={() => setImporting(null)}>Cancel</button>
             </div>
@@ -166,8 +165,17 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
           )}
 
           <div role="status">
-            {busy && <Loader label="Talking to Google…" quiet />}
-            {notice && <p className={notice.error ? 'error' : 'callout small'}>{notice.text}</p>}
+            {notice && (
+              <p className={notice.error ? 'error' : 'callout small'}>
+                {notice.text}
+                {notice.link && (
+                  <>
+                    {' '}
+                    <a href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">Open Google Calendar</a>
+                  </>
+                )}
+              </p>
+            )}
           </div>
         </>
       )}
