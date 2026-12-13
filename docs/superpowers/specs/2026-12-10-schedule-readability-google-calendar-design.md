@@ -47,7 +47,8 @@
   4. Insert one event per shift.
 - **The result:** sending again replaces the whole calendar, so Google always matches EVIE as of the last send. It doesn't sync automatically, and the button's helper text says so: "Send again after changing the schedule."
 - **Messages:**
-  - Success: "Sent 3 shifts to Google Calendar."
+  - Success: "Sent 3 shifts to Google Calendar." with an **Open Google Calendar** link (https://calendar.google.com, new tab).
+  - While working, the tapped button reads "Sending…" or "Importing…" and both buttons are disabled; there is no separate loading indicator.
   - Offline: "Sending needs an internet connection."
   - 401 or 403: "Google didn't allow access to Calendar."
   - Anything else: "Couldn't send to Google Calendar. Try again."

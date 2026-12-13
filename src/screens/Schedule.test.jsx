@@ -138,3 +138,34 @@ it('only offers events that can become shifts', async () => {
   expect(await screen.findByText('No timed events in the next 7 days.')).toBeTruthy();
   expect(screen.queryByLabelText(/Trip/)).toBeNull();
 });
+
+it('shows progress on the button itself, with no separate loading screen', async () => {
+  let finish;
+  sendSchedule.mockReturnValue(new Promise((r) => { finish = r; }));
+  render(<Schedule circle={circle} onBack={vi.fn()} />);
+  fireEvent.click(screen.getByText('Send to Google Calendar'));
+  const button = await screen.findByRole('button', { name: /Sending…/ });
+  expect(button.disabled).toBe(true);
+  expect(screen.queryByText(/Talking to Google/)).toBeNull();
+  finish(2);
+  expect(await screen.findByText('Sent 2 shifts to Google Calendar.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Send to Google Calendar/ }).disabled).toBe(false);
+});
+
+it('offers a link to Google Calendar after sending', async () => {
+  sendSchedule.mockResolvedValue(2);
+  render(<Schedule circle={circle} onBack={vi.fn()} />);
+  expect(screen.queryByRole('link', { name: /Open Google Calendar/ })).toBeNull();
+  fireEvent.click(screen.getByText('Send to Google Calendar'));
+  const link = await screen.findByRole('link', { name: /Open Google Calendar/ });
+  expect(link.getAttribute('href')).toBe('https://calendar.google.com/');
+  expect(link.getAttribute('target')).toBe('_blank');
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+});
+
+it('labels the import button while it works', async () => {
+  googleAccessToken.mockReturnValueOnce(new Promise(() => {}));
+  render(<Schedule circle={circle} onBack={vi.fn()} />);
+  fireEvent.click(screen.getByText('Import from Google Calendar'));
+  expect(await screen.findByRole('button', { name: /Importing…/ })).toBeTruthy();
+});
