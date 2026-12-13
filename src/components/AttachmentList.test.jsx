@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { Profiler } from 'react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 
 vi.mock('../lib/attachments.js', async (orig) => ({ ...(await orig()), loadAttachment: vi.fn() }));
 vi.mock('../lib/export.js', () => ({ shareOrDownload: vi.fn(() => Promise.resolve()) }));
@@ -29,4 +30,13 @@ it("says whose phone has a file that isn't on this one", async () => {
   render(<AttachmentList items={items} />);
   expect(await screen.findByText('Saved on Mom’s phone')).toBeTruthy();
   expect(screen.queryByRole('link', { name: /Open/ })).toBeNull();
+});
+
+// Regression: a default `items = []` made a new array every render, so the load effect ran, set
+// state and re-rendered forever. A real tap opening an entry without attachments froze the page.
+it('settles instead of re-rendering forever when there are no attachments', async () => {
+  const onRender = vi.fn();
+  render(<Profiler id="list" onRender={onRender}><AttachmentList /></Profiler>);
+  await act(async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); });
+  expect(onRender.mock.calls.length).toBeLessThanOrEqual(2);
 });

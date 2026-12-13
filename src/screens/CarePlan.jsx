@@ -79,8 +79,7 @@ export default function CarePlan({ circle, me, onDone }) {
     <form className="stack" onSubmit={save}>
       <h1>About {circle.personName}</h1>
       <p className="muted">
-        Everyone in the circle sees this, and it makes up the emergency info. Please don’t add ID numbers like
-        Social Security or Medicaid numbers.
+        Everyone in the circle sees this, and it fills the emergency info.
       </p>
 
       <h2>In an emergency</h2>
@@ -130,7 +129,6 @@ export default function CarePlan({ circle, me, onDone }) {
       </label>
 
       <h2>Daily medications</h2>
-      <p className="muted small">Doses show on the timeline each day, so everyone can see what has been given.</p>
       <MedsEditor meds={meds} onChange={setMeds} />
 
       {error && <p className="error">{error}</p>}

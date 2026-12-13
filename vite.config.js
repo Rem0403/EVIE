@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  // Shown at the bottom of More, so you can tell which version a phone is running.
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   build: {
     // Firebase alone is ~500 kB minified (~150 kB gzip); it is split out below and cached long-term.
     chunkSizeWarningLimit: 700,

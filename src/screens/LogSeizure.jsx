@@ -187,7 +187,7 @@ export default function LogSeizure({ circle, me, onDone }) {
       <section className="stack">
         <h1>Saving clip…</h1>
         <progress value={progress} max={1} />
-        <p className="muted">The seizure is already saved. You can keep using the app while the clip saves.</p>
+        <p className="muted">The seizure is saved. The clip keeps saving while you use the app.</p>
         <button className="btn" onClick={onDone}>Continue in background</button>
       </section>
     );

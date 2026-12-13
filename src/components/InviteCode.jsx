@@ -29,7 +29,7 @@ export function InviteCode({ circle }) {
         <button type="button" className="btn primary" onClick={share}>Share invite link</button>
         <button type="button" className="btn" onClick={copy}>Copy code</button>
       </div>
-      <p className="muted small" role="status">{msg || 'The link opens EVIE with the code already filled in.'}</p>
+      <p className="muted small" role="status">{msg || 'The link fills in the code for them.'}</p>
     </>
   );
 }

@@ -142,8 +142,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
         {progress}
         <h1 ref={title} tabIndex={-1}>Who helps care for {person}?</h1>
         <p className="muted">
-          Family, paid caregivers, their doctor. Each person shows on {person}’s emergency info with a button to call them.
-          This doesn’t invite them; you’ll get a code to share at the end.
+          Family, caregivers, their doctor. Each shows on the emergency info with a call button. This doesn’t invite them.
         </p>
         <ContactsEditor contacts={contacts} onChange={setContacts} addLabel="+ Add someone" />
         {error && <p className="error">{error}</p>}
@@ -159,8 +158,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
       {progress}
       <h1 ref={title} tabIndex={-1}>{person}’s daily medications</h1>
       <p className="muted">
-        Each day everyone sees which doses were given and by whom, so nobody doubles up or misses one.
-        You can change these any time in the care plan.
+        Everyone sees which doses were given and by whom. You can change these later in the care plan.
       </p>
       <MedsEditor meds={meds} onChange={setMeds} />
       {error && <p className="error">{error}</p>}

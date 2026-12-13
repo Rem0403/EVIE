@@ -97,8 +97,7 @@ export default function Welcome({
         <CircleIcon icon={circleIconOf(created)} size={72} />
         <h1>Circle created</h1>
         <p className="muted">
-          Share this code with family and caregivers so they can join {created.personName}'s timeline.
-          You can find it again any time with the Invite button on the home screen.
+          Share this code so family and caregivers can join. Find it again under Invite on the home screen.
         </p>
         <InviteCode circle={created} />
         <button className="btn" onClick={() => onJoined(created, name.trim())}>Go to timeline</button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { versionText } from '../lib/version.js';
 import BottomBar from './BottomBar.jsx';
 import ColorSelector from './ColorSelector.jsx';
 import Icon from './Icon.jsx';
@@ -10,7 +11,7 @@ import { loadPalette, loadTheme, PALETTES, savePalette, saveTheme, THEMES } from
 import { seedDemo } from '../data/demo.js';
 
 // Swatch shown for each palette: a mid tone of its page color, so the circles are easy to tell apart.
-const SWATCH = { lavender: '#c9b8ea', blue: '#a9cbea', green: '#b3cfb8', pink: '#e9bcd6', earth: '#d8c7aa' };
+const SWATCH = { lavender: '#c9b8ea', cream: '#eadfc4', blue: '#a9cbea', green: '#b3cfb8', pink: '#e9bcd6' };
 
 // Each with one short line saying what it's for.
 const QUICK_TYPES = [
@@ -163,6 +164,7 @@ export default function AppNav({
               </button>
               <button className="list-row danger" onClick={fromMore(onLeave)}>Leave this circle</button>
             </div>
+            <p className="muted small version-line">{versionText()}</p>
             <button className="btn" onClick={moreSheet.dismiss}>Close</button>
           </div>
         </div>
