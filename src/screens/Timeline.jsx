@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import Skeleton from '../components/Skeleton.jsx';
 import ChipGroup from '../components/ChipGroup.jsx';
-import EntryCard from '../components/EntryCard.jsx';
+import ActivityCalendar from '../components/ActivityCalendar.jsx';
+import DayModal from '../components/DayModal.jsx';
 import TodayMeds from '../components/TodayMeds.jsx';
 import Handoff from '../components/Handoff.jsx';
 import FollowUps from '../components/FollowUps.jsx';
@@ -10,12 +11,13 @@ import Icon from '../components/Icon.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { CircleIcon } from '../components/CircleIconPicker.jsx';
 import { circleIconOf } from '../lib/circleIcon.js';
-import { dayLabel, formatTime, groupByDay, labelOf, SLEEP_QUALITY } from '../lib/format.js';
+import { dayLabel, formatTime, groupByDay, labelOf, SLEEP_QUALITY, startOfDay } from '../lib/format.js';
 import {
   gettingStarted, hideGettingStarted, isGettingStartedHidden, lastSleep, recentSeizures,
 } from '../lib/home.js';
 import { scrollToId } from '../lib/scroll.js';
-import { nextHistoryStep } from '../lib/summary.js';
+import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
+import { firstLoadedDay, historyFor, neighborDays } from '../lib/heatCalendar.js';
 
 // No "All" chip: nothing selected shows everything, and tapping the selected chip again clears it.
 const FILTERS = [
@@ -52,11 +54,45 @@ export default function Timeline({
 
   const seizures = recentSeizures(entries, now);
   const sleep = lastSleep(entries, now);
-  const groups = useMemo(() => groupByDay(filter ? entries.filter((e) => e.type === filter) : entries), [entries, filter]);
+  const shown = useMemo(() => (filter ? entries.filter((e) => e.type === filter) : entries), [entries, filter]);
+  const groups = useMemo(() => groupByDay(shown), [shown]);
   // Only the last `historyDays` days are loaded. Offer older ones when the circle is older than that.
   const createdAt = circle.createdAt?.toMillis ? circle.createdAt.toMillis() : circle.createdAt;
   const next = historyDays ? nextHistoryStep(historyDays) : null;
   const olderExists = !!historyDays && (!createdAt || createdAt < now - historyDays * 24 * 3600 * 1000);
+
+  // The timeline is the activity calendar (a month page, or a year of small months); tapping a day
+  // opens its entries in a modal. Browsing back loads older history as needed, up to two years.
+  const [openDay, setOpenDay] = useState(null);
+  const [view, setView] = useState('month');
+  const [cursor, setCursor] = useState(() => ({ year: new Date(now).getFullYear(), month: new Date(now).getMonth() }));
+  const dayOpen = groups.find((g) => g.key === openDay);
+  const firstDay = historyDays ? firstLoadedDay(now, historyDays, createdAt, entries) : startOfDay(Math.min(...entries.map((e) => e.occurredAt)));
+
+  const today = new Date(now);
+  const maxBack = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (HISTORY_STEPS[HISTORY_STEPS.length - 1] - 1)).getTime();
+  const oldestKnown = createdAt ? Math.min(createdAt, ...entries.map((e) => e.occurredAt)) : maxBack;
+  const earliest = Math.max(startOfDay(oldestKnown), maxBack); // the circle's first day, within the two years EVIE loads
+  const periodStart = view === 'month' ? new Date(cursor.year, cursor.month, 1).getTime() : new Date(cursor.year, 0, 1).getTime();
+  const canPrev = periodStart > earliest;
+  const canNext = view === 'month'
+    ? cursor.year < today.getFullYear() || (cursor.year === today.getFullYear() && cursor.month < today.getMonth())
+    : cursor.year < today.getFullYear();
+  const needed = historyFor(now, Math.max(periodStart, earliest));
+  const loadingOlder = !!historyDays && olderExists && needed > historyDays;
+  useEffect(() => {
+    if (loadingOlder) onShowOlder(needed);
+  }, [loadingOlder, needed]);
+
+  const step = (by) => setCursor(({ year, month }) => (view === 'year'
+    ? { year: year + by, month }
+    : { year: year + Math.floor((month + by) / 12), month: (month + by + 12) % 12 }));
+  function openOn(key) {
+    setOpenDay(key);
+    const d = new Date(key);
+    if (view === 'month') setCursor({ year: d.getFullYear(), month: d.getMonth() }); // the page behind follows the modal
+  }
+  const { older, newer } = dayOpen ? neighborDays(groups.map((g) => g.key), dayOpen.key) : {};
 
   // Tapping a stat tile shows those entries in the timeline below.
   function showType(type) {
@@ -148,18 +184,21 @@ export default function Timeline({
           </div>
         )}
 
-        {groups.map((group) => (
-          <section key={group.key}>
-            <h3 className="day-label">{group.label}</h3>
-            <div className="day-entries">
-              {group.entries.map((entry) => (
-                <EntryCard key={entry.id} entry={entry} onClick={() => onOpen(entry.id)} />
-              ))}
-            </div>
-          </section>
-        ))}
+        {!loading && groups.length > 0 && (
+          <>
+            <ActivityCalendar entries={shown} now={now} firstDay={firstDay} view={view} cursor={cursor}
+              selected={dayOpen ? dayOpen.key : null} loading={loadingOlder} type={filter}
+              canPrev={canPrev} canNext={canNext} onPrev={() => step(-1)} onNext={() => step(1)}
+              onView={setView} onPickDay={openOn} onPickMonth={(month) => { setCursor({ year: cursor.year, month }); setView('month'); }} />
+            <p className="muted small heat-hint">{view === 'year' ? 'Tap a month to open it' : 'Tap a day to see its entries'}</p>
+          </>
+        )}
+        {dayOpen && (
+          <DayModal day={dayOpen.key} entries={dayOpen.entries} onClose={() => setOpenDay(null)} onOpen={onOpen}
+            onOlder={older ? () => openOn(older) : null} onNewer={newer ? () => openOn(newer) : null} />
+        )}
 
-        {!loading && olderExists && (
+        {!loading && olderExists && groups.length === 0 && (
           <div className="older no-print">
             <p className="muted small">Showing the last {historyDays} days.</p>
             {next && <button className="btn" onClick={() => onShowOlder(next)}>Show older entries</button>}

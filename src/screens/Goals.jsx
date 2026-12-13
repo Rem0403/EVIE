@@ -25,8 +25,7 @@ export default function Goals({ circle, goals, entries, onBack, onAdd, onEdit, o
         <button className="btn small" onClick={onAdd}><Icon name="plus" size={16} />Add goal</button>
       </div>
       <p className="muted">
-        What {circle.personName} is working on, like new words, asking for help or getting dressed. Log each practice
-        to see progress over time.
+        What {circle.personName} is working on. Log each practice to see progress.
       </p>
 
       {sorted.length === 0 && (

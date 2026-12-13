@@ -61,7 +61,7 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
       </dl>
 
       {clipPending && (
-        <p className="muted small">A clip save started but didn't finish. You can attach it again below.</p>
+        <p className="muted small">This clip didn't finish saving. Attach it again below.</p>
       )}
       {canAttachClip && (
         <label className="btn" style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>

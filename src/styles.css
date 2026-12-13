@@ -46,14 +46,20 @@
   /* Start seizure: epilepsy purple, the most visible control on screen. */
   --cta: #7a3fc0;         --on-cta: #ffffff;         /* 6.4:1; 5.8:1 against the page */
   --seizure-fill: #7a3fc0;
+  --on-fill: #ffffff;           /* text and icons on filled purple, red and ink */
+  --gold-given: #1f5a3f;  --gold-missed: #8e1d16;   /* dose status on the gold block */
+  --icon-ink: #2b2340;          /* circle icons: dark ink on pastels, same in both themes */
+  --media-bg: #000000;          /* behind video and the photo cropper */
+  --danger-on-dark: #ff8a80;    /* errors on the always-dark cropper */
+  --shadow-ink: var(--text);    /* shadows take the palette's own ink, never pure black */
   --nav-bg: #1f1733;  --on-nav: #f4f2f8;  --nav-active: #e8c15a;   /* icons 15:1 on the bar */
   /* Pastel icon circles (decoration; icons near-black). */
   --ic-seizure: #e2d4f7;  --ic-sleep: #d9dcf5;
   /* Card tints matching each entry type (seizures, sleep, medications). */
   --seizure-card: #e3d7f7;  --sleep-card: #e0e2f8;  --med-card: #dcede4;
-  --backdrop: rgb(0 0 0 / 0.35);
+  --backdrop: color-mix(in srgb, var(--shadow-ink) 35%, transparent);
   --shadow-card: none;
-  --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.12);
+  --shadow-sheet: 0 -8px 30px color-mix(in srgb, var(--shadow-ink) 12%, transparent);
   --radius: 18px;
   --pill: 999px;
   --tap: 48px;
@@ -98,6 +104,8 @@
     --muted: #aaa3bb;
     --accent: #c7a8f5;
     --danger: #ff8a80;
+  --shadow-ink: #000000;
+    --shadow-ink: #000000;
     --ok: #8fd1b0;
     --warn: #e8c15a;
     --due-bg: #3b2e0c;
@@ -117,8 +125,8 @@
     --seizure-card: #2a2140;  --sleep-card: #22254a;  --med-card: #15332a;
     --accent-soft: #2a2140;
     --accent-line: #6a52a8;
-    --backdrop: rgb(0 0 0 / 0.6);
-    --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.5);
+    --backdrop: color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+    --shadow-sheet: 0 -8px 30px color-mix(in srgb, var(--shadow-ink) 50%, transparent);
     color-scheme: dark;
   }
 }
@@ -151,8 +159,8 @@
   --seizure-card: #2a2140;  --sleep-card: #22254a;  --med-card: #15332a;
   --accent-soft: #2a2140;
   --accent-line: #6a52a8;
-  --backdrop: rgb(0 0 0 / 0.6);
-  --shadow-sheet: 0 -8px 30px rgb(0 0 0 / 0.5);
+  --backdrop: color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+  --shadow-sheet: 0 -8px 30px color-mix(in srgb, var(--shadow-ink) 50%, transparent);
   color-scheme: dark;
 }
 
@@ -166,8 +174,8 @@ p { margin: 0; }
 a { color: var(--accent); }
 :focus-visible { outline: 3px solid var(--accent-line); outline-offset: 2px; }
 
-.app { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: 20px 16px 132px; }
-.center { min-height: 60dvh; display: grid; place-content: center; gap: 16px; text-align: center; padding: 16px; }
+.app { max-width: 480px; margin: 0 auto; min-height: 100svh; padding: 20px 16px 132px; }
+.center { min-height: 60svh; display: grid; place-content: center; gap: 16px; text-align: center; padding: 16px; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: flex; align-items: center; gap: 8px; }
 .spread { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -179,13 +187,13 @@ a { color: var(--accent); }
 .btn {
   min-height: var(--tap); padding: 0 20px; border-radius: 12px;
   border: 1px solid var(--separator); background: var(--surface); color: var(--text);
-  font: inherit; font-weight: 600; cursor: pointer;
+  font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   transition: transform var(--dur-press) var(--ease), background-color var(--dur), border-color var(--dur), opacity var(--dur);
 }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.55; cursor: default; }
-.btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.btn.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
 .btn.danger { background: transparent; border-color: var(--danger); color: var(--danger); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.big { min-height: var(--tap-big); font-size: 18px; }
@@ -221,7 +229,7 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 
 /* Welcome */
 /* Welcome: the name in seizure purple, what it stands for, one sentence, then the two choices. */
-.welcome { width: 100%; max-width: 440px; margin: 0 auto; padding-top: 8vh; }
+.welcome { width: 100%; max-width: 440px; margin: 0 auto; padding-top: 8svh; }
 .welcome-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .welcome-title { font-size: 48px; font-weight: 800; line-height: 1.1; color: var(--seizure); }
 .welcome-sub { font-size: 16px; font-weight: 500; color: var(--muted); }
@@ -261,7 +269,7 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .block-hero .card-sub { color: var(--on-hero); }
 .block-gold, .summary-card.block-gold { color: var(--on-block); background: var(--gold); }
 .block-gold .card-label, .block-gold .card-time { color: var(--on-block); }
-.block-gold .list-row { color: var(--on-block); border-bottom-color: rgb(0 0 0 / 0.12); }
+.block-gold .list-row { color: var(--on-block); border-bottom-color: color-mix(in srgb, var(--shadow-ink) 12%, transparent); }
 .block-gold .list-sub, .block-gold .list-row .icon { color: var(--block-muted); }
 
 .day-label { font-size: 14px; font-weight: 600; color: var(--muted); margin: 20px 4px 8px; }
@@ -291,7 +299,7 @@ button.summary-card:active { background: var(--fill); }
 .entry-group .summary-card { margin-bottom: 0; }
 .entry-group { margin-bottom: 10px; }
 .entry-group:has(.entry-clip) .summary-card { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.entry-clip { display: block; width: 100%; max-height: 240px; background: #000; border-radius: 0 0 var(--radius) var(--radius); }
+.entry-clip { display: block; width: 100%; max-height: 240px; background: var(--media-bg); border-radius: 0 0 var(--radius) var(--radius); }
 .entry-meta { font-size: 13px; color: var(--muted); }
 .entry-warn { font-size: 13px; color: var(--danger); font-weight: 600; }
 .empty { text-align: center; padding: 40px 16px; color: var(--muted); }
@@ -336,14 +344,14 @@ button.summary-card:active { background: var(--fill); }
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
   width: calc(100% - 24px); max-width: 456px; height: 72px; z-index: 35;   /* above sheets and previews: the seizure button is always reachable */
   display: flex; align-items: center; justify-content: space-around; padding: 0 10px;
-  border-radius: 36px; background: var(--nav-bg); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  border-radius: 36px; background: var(--nav-bg); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
 }
 .nav-btn {
   display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
   background: transparent; color: var(--on-nav);
 }
 .nav-btn { position: relative; z-index: 1; transition: color var(--dur); }
-.nav-btn.active { color: #0e0e11; }
+.nav-btn.active { color: var(--on-block); }
 .bottom-nav:not(.measured) .nav-btn.active { background: var(--nav-active); }   /* before the slider is measured */
 .nav-indicator {   /* slides like the tabs (same speed and ease); off under reduce motion */
   position: absolute; top: 0; left: 0; border-radius: 50%; background: var(--nav-active);
@@ -370,10 +378,10 @@ button.summary-card:active { background: var(--fill); }
 }
 .sheet .btn { min-height: 72px; font-size: 1.05rem; }
 /* Log menu: icon, name and what it's for, all centered; an odd one out at the end spans the row. */
-.sheet .log-type { flex-direction: column; justify-content: center; gap: 4px; padding: 14px 12px; text-align: center; }
+.sheet .log-type { flex-direction: column; justify-content: center; gap: 4px; padding: 14px 12px; text-align: center; white-space: normal; min-width: 0; }   /* buttons stay on one line; these cards hold a sentence */
 .sheet .log-type:last-child:nth-child(odd) { grid-column: span 2; }
 .log-type-name { font-weight: 700; }
-.log-type-about { font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--muted); }
+.log-type-about { font-size: 0.875rem; font-weight: 400; line-height: 1.35; color: var(--muted); }
 body:has(.bottom-nav) .sheet { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }   /* room for the nav floating over it */
 
 /* Seizure timer */
@@ -383,12 +391,12 @@ body:has(.bottom-nav) .sheet { padding-bottom: calc(120px + env(safe-area-inset-
   font-family: Verdana, Arial, sans-serif; font-size: 5rem; font-weight: 400; text-align: center; font-variant-numeric: tabular-nums;
   color: var(--seizure); padding: 24px 0 8px; line-height: 1;
 }
-.stop-btn { min-height: 120px; font-size: 1.6rem; background: var(--seizure-fill); border-color: var(--seizure-fill); color: #fff; border-radius: 32px; }
+.stop-btn { min-height: 120px; font-size: 1.6rem; background: var(--seizure-fill); border-color: var(--seizure-fill); color: var(--on-fill); border-radius: 32px; }
 .hint { text-align: center; color: var(--muted); }
 /* The running timer fills the screen (there's no nav on it): Cancel top left, the time in the
    middle, Stop and Emergency info at the bottom. */
 .app:has(.seizure-run) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-.seizure-run { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - 36px - env(safe-area-inset-bottom)); }
+.seizure-run { display: flex; flex-direction: column; gap: 12px; min-height: calc(100svh - 36px - env(safe-area-inset-bottom)); }
 .run-cancel { align-self: flex-start; }
 .run-clock { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; }
 .run-clock .timer { padding: 0; }
@@ -406,7 +414,7 @@ body:has(.bottom-nav) .sheet { padding-bottom: calc(120px + env(safe-area-inset-
 .detail-rows dt { color: var(--muted); }
 .detail-rows dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 video, .photo { width: 100%; border-radius: var(--radius); }
-video { background: #000; }
+video { background: var(--media-bg); }
 
 /* Summary */
 .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -473,13 +481,13 @@ video { background: #000; }
   :root { --text: #000; --muted: #444; --border: #999; --surface: #fff; --callout-bg: #fff; --callout-line: #999; }
   .no-print { display: none !important; }
   .print-only { display: block; }
-  body { background: #fff; }
+  body { background: var(--surface); }
   .app { max-width: none; padding: 0; }
-  .card, .stat, .callout, .strip { break-inside: avoid; box-shadow: none; background: #fff; }
+  .card, .stat, .callout, .strip { break-inside: avoid; box-shadow: none; background: var(--surface); }
   .strip-row { break-inside: avoid; }
   .fold > summary::after { display: none; }
   .chart-bar { animation: none; }
-  a { color: #000; }
+  a { color: var(--text); }
 }
 
 /* 5-minute seizure alert */
@@ -516,7 +524,7 @@ video { background: #000; }
   border: 1px solid var(--lavender-line); background: var(--lavender); color: var(--brand);
   font-family: var(--font); font-style: normal; font-weight: 700; font-size: 1.25rem; line-height: 1;
 }
-.sheet.info { display: block; max-height: 88vh; overflow-y: auto; }
+.sheet.info { display: block; max-height: 88svh; overflow-y: auto; }
 .sheet.info h3 { margin: 18px 0 4px; }
 .sheet.info p, .sheet.info li { line-height: 1.5; }
 .sheet.info ul { padding-left: 20px; }
@@ -611,8 +619,82 @@ video { background: #000; }
 .chart-bar { fill: var(--seizure); transform-box: fill-box; transform-origin: bottom; animation: bar-grow var(--dur-slide) var(--ease-slide) both; }
 .chart-base { fill: var(--seizure-line); }
 .chart-grid { stroke: var(--border); stroke-width: 0.5; }
-.chart-axis { fill: var(--muted); font-size: 9px; font-family: var(--font); }
+.chart-axis { fill: var(--muted); font-size: 13px; font-family: var(--font); }   /* SVG units: about 14px on a phone */
 @keyframes bar-grow { from { transform: scaleY(0); } }
+
+/* Activity calendar (timeline): a month page or a year of small months. Busier days are a stronger
+   shade of --heat: the filtered type's color, or neutral ink when nothing is filtered (purple only
+   ever means seizures). Darker on light themes, brighter on dark ones. Pages swap with a
+   short fade; nothing slides or pulses. Sideways swipes are ours, up-and-down still scrolls. */
+.cal-views { display: flex; justify-content: center; margin: 4px 0 8px; }
+/* Unfiltered, the calendar takes the palette's own accent: purple on Lavender, charcoal on Cream,
+   blue on Soft blue, green on Sage, pink on Soft pink. */
+:root { --palette-heat: var(--accent); }
+.heat-all { --heat: var(--palette-heat); }
+.heat-seizure { --heat: var(--seizure); }
+.heat-med { --heat: var(--med); }
+.heat-sleep { --heat: var(--sleep); }
+.heat-behavior { --heat: var(--behavior); }
+.heat-goal { --heat: var(--goal); }
+.heat-note { --heat: var(--note); }
+.cal-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; max-width: 420px; margin: 0 auto; }
+.cal-title { text-align: center; font-size: 1.125rem; margin: 0; }
+.cal-arrow { min-width: var(--tap); padding: 0; }
+.cal-page { animation: fade var(--dur) ease-out both; touch-action: pan-y; }
+.cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 420px; margin: 8px auto; }
+.cal-weekday { text-align: center; font-size: 0.875rem; color: var(--muted); padding-bottom: 2px; }
+/* 48px on phones 390px wide and up; a little smaller only on the narrowest (the day modal's ‹ › reach any day too). */
+.cal-day { display: grid; place-items: center; aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px;
+  font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--text); }
+button.cal-day { cursor: pointer; }
+.cal-day.heat-out { color: var(--muted); font-weight: 400; }
+/* A shaded day's number sits on a card-colored badge: the same text-on-card pairing as everywhere
+   else, so it reads at 4.5:1 on every shade, type color, palette and theme. */
+.cal-num { display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 4px; border-radius: 999px;
+  background: var(--surface); color: var(--text); }
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--text); }
+.cal-day.selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.cal-year { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.cal-mini { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 12px;
+  background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.cal-mini-title { font-size: 0.875rem; font-weight: 600; }
+.cal-mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.cal-mini-grid > span { display: block; aspect-ratio: 1; border-radius: 2px; }
+.cal-mini-grid > .heat-out { box-shadow: inset 0 0 0 1px var(--fill); }   /* not loaded yet: the month's shape, never a quiet day */
+.cal-loading { text-align: center; margin: 4px 0; }
+.heat-cell { display: block; width: 14px; aspect-ratio: 1; border-radius: 4px; }
+.heat-0 { background: var(--fill); }
+.heat-out, .cal-mini-pad { background: transparent; }
+.heat-1 { background: color-mix(in srgb, var(--heat) 28%, var(--surface)); }
+.heat-2 { background: color-mix(in srgb, var(--heat) 52%, var(--surface)); }
+.heat-3 { background: color-mix(in srgb, var(--heat) 76%, var(--surface)); }
+.heat-4 { background: var(--heat); }
+.heat-legend { display: flex; justify-content: center; align-items: center; gap: 4px; font-size: 0.875rem; color: var(--muted); }
+.heat-legend span:first-child { margin-right: 4px; }
+.heat-legend span:last-child { margin-left: 4px; }
+@media (min-width: 760px) { .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* A day's entries (timeline): a centered card that unfolds from the middle (idea from beui.dev's
+   Center Morph Modal). Opens over --dur-slide, closes over --dur, plain ease, no bounce; instant
+   under reduce motion (global rule). */
+.day-modal { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 16px;
+  border: 0; background: transparent; display: grid; place-items: center; overscroll-behavior: contain; }
+.day-modal:not([open]) { display: none; }   /* the display above would otherwise show a closed dialog */
+.day-modal::backdrop { background: var(--backdrop); animation: fade var(--dur) var(--ease-slide) both; }
+.day-modal.closing::backdrop { animation: fade-out var(--dur) var(--ease-slide) both; }
+.day-modal-panel { touch-action: pan-y; width: min(100%, 560px); max-height: calc(100svh - 32px); overflow-y: auto; background: var(--bg); color: var(--text);
+  border-radius: 16px; padding: 16px; box-shadow: var(--shadow-sheet); animation: unfold var(--dur-slide) var(--ease-slide) both; }
+.day-modal.closing .day-modal-panel { animation: fold var(--dur) var(--ease-slide) both; }
+@keyframes unfold { from { clip-path: inset(48% round 16px); } to { clip-path: inset(0 round 16px); } }
+@keyframes fold { from { clip-path: inset(0 round 16px); } to { clip-path: inset(48% round 16px); } }
+@keyframes fade-out { to { opacity: 0; } }
+.day-modal-head { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 8px; margin-bottom: 12px; }
+.day-modal-step { min-width: var(--tap); padding: 0; }
+.day-modal-head h2 { font-size: 1.125rem; margin: 0; text-align: center; }
+.day-modal-close { min-width: var(--tap); padding: 0; }
+.day-modal-cards { display: grid; gap: 10px; }
+.heat-hint { text-align: center; margin: 0 0 8px; }
+@media (min-width: 760px) { .day-modal-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Collapsible sections (native <details>): a rotating arrow, a 44px tap target. */
 .fold > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
@@ -633,8 +715,11 @@ video { background: #000; }
 /* Handoff */
 .entry-handoff::before { background: var(--accent-line); }
 .type-handoff .icon { color: var(--accent); }
-.handoff-note { overflow-wrap: anywhere; }
-.sheet.panel { display: flex; flex-direction: column; gap: 12px; max-height: 88vh; overflow-y: auto; }
+.handoff-note { display: block; overflow-wrap: anywhere; hanging-punctuation: first; }   /* the opening “ sits outside the text edge */
+@supports not (hanging-punctuation: first) {
+  .handoff-note { text-indent: -0.42em; }
+}
+.sheet.panel { display: flex; flex-direction: column; gap: 12px; max-height: 88svh; overflow-y: auto; }
 /* Scroll the sheet instead of squashing its sections when they don't all fit. */
 .sheet.panel > * { flex-shrink: 0; }
 .sheet.panel h2:focus { outline: none; }
@@ -651,7 +736,7 @@ video { background: #000; }
 .app-home .timeline-section .day-label { top: 64px; }
 .logo-mark {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
-  background: var(--seizure-fill); color: #ffffff;
+  background: var(--seizure-fill); color: var(--on-fill);
 }
 .schedule-btn { margin-left: auto; }
 
@@ -683,8 +768,8 @@ video { background: #000; }
 /* The circle's icon: a Font Awesome symbol in dark ink on a soft color (the same in both themes,
    since the colors are pastels), rounded like the EVIE mark it replaces. */
 .circle-icon {
-  display: inline-grid; place-items: center; flex: none; border-radius: 28%; line-height: 1; color: #2b2340;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); user-select: none;
+  display: inline-grid; place-items: center; flex: none; border-radius: 28%; line-height: 1; color: var(--icon-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shadow-ink) 8%, transparent); user-select: none;
 }
 .circle-icon-btn {   /* 44px: Apple's minimum touch target */
   display: grid; place-items: center; width: 44px; height: 44px; flex: none; margin: -2px; padding: 0; border: none;
@@ -708,7 +793,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .cropper {
   position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 12px;
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
-  background: #000; color: #fff; touch-action: none; overscroll-behavior: contain;
+  background: var(--media-bg); color: var(--on-fill); touch-action: none; overscroll-behavior: contain;
   animation: fade var(--dur) ease-out both;
 }
 .cropper-title { margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
@@ -717,12 +802,12 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .cropper-img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; user-select: none; }
 .cropper-hole {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.55);
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--media-bg) 60%, transparent), inset 0 0 0 1px rgb(255 255 255 / 0.55);
 }
 .cropper-stage:focus-visible .cropper-hole { outline: 2px solid rgb(255 255 255 / 0.8); outline-offset: 4px; }   /* keyboard only */
 .cropper-zoom { display: block; max-width: 400px; width: 100%; margin: 0 auto; }
-.cropper-zoom input { width: 100%; min-height: 44px; accent-color: #fff; }
-.cropper .error { color: #ff8a80; text-align: center; margin: 0; }
+.cropper-zoom input { width: 100%; min-height: 44px; accent-color: var(--on-fill); }
+.cropper .error { color: var(--danger-on-dark); text-align: center; margin: 0; }
 .cropper-actions { display: flex; gap: 12px; width: 100%; max-width: 400px; margin: 0 auto; }
 .cropper-actions .btn { flex: 1; }
 .page-title { margin-bottom: 16px; overflow-wrap: anywhere; }
@@ -745,18 +830,18 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .block-hero .card-value { font-family: var(--font); font-weight: 700; font-size: 28px; }
 .block-hero .card-label, .block-hero .card-time { color: var(--on-hero); }
 .block-hero .card-action { color: var(--on-hero); }
-.block-gold .card-sub, .block-gold .dose-status { color: #4d465c; }
-.block-gold .dose-given .dose-status { color: #1f5a3f; }
-.block-gold .dose-missed .dose-status { color: #8e1d16; }
-.block-gold .dose { border-top-color: rgb(0 0 0 / 0.12); }
+.block-gold .card-sub, .block-gold .dose-status { color: var(--block-muted); }
+.block-gold .dose-given .dose-status { color: var(--gold-given); }
+.block-gold .dose-missed .dose-status { color: var(--gold-missed); }
+.block-gold .dose { border-top-color: color-mix(in srgb, var(--shadow-ink) 12%, transparent); }
 .block-gold .card-action { color: var(--on-block); text-decoration: underline; text-underline-offset: 3px; }
 .dose-actions .btn.primary { background: var(--text); border-color: var(--text); color: var(--bg); border-radius: var(--pill); }
-.block-gold .dose-actions .btn.primary { background: #15121c; border-color: #15121c; color: #ffffff; }
-.block-gold .dose-actions .btn:not(.primary) { background: transparent; color: var(--on-block); border-color: rgb(0 0 0 / 0.3); }
+.block-gold .dose-actions .btn.primary { background: var(--on-block); border-color: var(--on-block); color: var(--on-fill); }
+.block-gold .dose-actions .btn:not(.primary) { background: transparent; color: var(--on-block); border-color: color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
 
 /* Emergency: red, always. */
-.summary-card.block-danger { background: var(--danger-fill); color: #ffffff; }
-.block-danger .card-sub, .block-danger .icon { color: #ffffff; }
+.summary-card.block-danger { background: var(--danger-fill); color: var(--on-fill); }
+.block-danger .card-sub, .block-danger .icon { color: var(--on-fill); }
 .emergency-text { display: flex; flex-direction: column; gap: 2px; margin-right: auto; }
 
 /* Timeline: centered heading and chips; chips are neutral with a small type-colored dot. */
@@ -785,13 +870,13 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 }
 .toast {
   display: flex; align-items: center; gap: 14px; max-width: 440px; pointer-events: auto;
-  padding: 6px 6px 6px 18px; min-height: var(--tap); border-radius: var(--pill); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  padding: 6px 6px 6px 18px; min-height: var(--tap); border-radius: var(--pill); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
   background: var(--nav-bg); color: var(--on-nav); font-size: 15px; animation: rise var(--dur-slide) var(--ease) both;
 }
 .toast:not(:has(.toast-undo)) { padding-right: 18px; }
 .toast-undo {
   min-height: 40px; padding: 0 16px; border: none; border-radius: var(--pill); cursor: pointer;
-  background: var(--nav-active); color: #0e0e11; font: inherit; font-weight: 700;
+  background: var(--nav-active); color: var(--on-block); font: inherit; font-weight: 700;
 }
 
 
@@ -810,6 +895,9 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 /* Color palettes (More > Appearance). Lavender is the default above. Seizure purple, the emergency red,
    gold follow-ups and the entry-type colors stay the same in every palette. Every text color was checked
    at 4.5:1 or better on the page, cards and fills, in light and dark (generated from the checked values). */
+:root[data-palette="cream"] { --bg: #f7f1e3; --surface: #fffcf4; --fill: #efe7d5; --separator: #e2d8c3; --muted: #5b5345; --accent: #3d382e; --accent-fill: #3d382e; --hero: #3a342a; --nav-bg: #1f1b14; }   /* cream page, warm charcoal accent */
+@media (prefers-color-scheme: dark) { :root[data-palette="cream"]:not([data-theme="light"]) { --bg: #15130f; --surface: #211e18; --fill: #2b2720; --separator: #3a352c; --muted: #b7ae9d; --accent: #eadfc4; --accent-fill: #75684f; --hero: #4a4336; --nav-bg: #2b261e; } }   /* warm near-black, cream accent */
+:root[data-palette="cream"][data-theme="dark"] { --bg: #15130f; --surface: #211e18; --fill: #2b2720; --separator: #3a352c; --muted: #b7ae9d; --accent: #eadfc4; --accent-fill: #75684f; --hero: #4a4336; --nav-bg: #2b261e; }
 :root[data-palette="blue"] { --bg: #e2ecf6; --surface: #f5f9fd; --fill: #d7e3ef; --separator: #c9d8e8; --muted: #4c5968; --accent: #23569a; --accent-fill: #23569a; --hero: #27466b; --nav-bg: #15243a; }
 @media (prefers-color-scheme: dark) { :root[data-palette="blue"]:not([data-theme="light"]) { --bg: #0b1118; --surface: #16202c; --fill: #1f2b39; --separator: #2a3848; --muted: #a3b0bf; --accent: #8cc0f5; --accent-fill: #23569a; --hero: #2f5680; --nav-bg: #213247; } }
 :root[data-palette="blue"][data-theme="dark"] { --bg: #0b1118; --surface: #16202c; --fill: #1f2b39; --separator: #2a3848; --muted: #a3b0bf; --accent: #8cc0f5; --accent-fill: #23569a; --hero: #2f5680; --nav-bg: #213247; }
@@ -819,9 +907,6 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 :root[data-palette="pink"] { --bg: #f3e5ee; --surface: #fcf6fa; --fill: #eadae4; --separator: #dfcad7; --muted: #62505c; --accent: #8f2c6c; --accent-fill: #8f2c6c; --hero: #65305a; --nav-bg: #2a1523; }
 @media (prefers-color-scheme: dark) { :root[data-palette="pink"]:not([data-theme="light"]) { --bg: #150c12; --surface: #22161e; --fill: #2e1f29; --separator: #3b2a35; --muted: #bca7b4; --accent: #e8a6d0; --accent-fill: #8f2c6c; --hero: #7a3a66; --nav-bg: #33202d; } }
 :root[data-palette="pink"][data-theme="dark"] { --bg: #150c12; --surface: #22161e; --fill: #2e1f29; --separator: #3b2a35; --muted: #bca7b4; --accent: #e8a6d0; --accent-fill: #8f2c6c; --hero: #7a3a66; --nav-bg: #33202d; }
-:root[data-palette="earth"] { --bg: #eee7dc; --surface: #faf6ef; --fill: #e5dccd; --separator: #d9cebc; --muted: #5a5143; --accent: #744b1c; --accent-fill: #744b1c; --hero: #574431; --nav-bg: #231c14; }
-@media (prefers-color-scheme: dark) { :root[data-palette="earth"]:not([data-theme="light"]) { --bg: #12100c; --surface: #1f1b15; --fill: #2a251d; --separator: #3a3328; --muted: #b3a996; --accent: #e0b67a; --accent-fill: #744b1c; --hero: #6a5238; --nav-bg: #2e271e; } }
-:root[data-palette="earth"][data-theme="dark"] { --bg: #12100c; --surface: #1f1b15; --fill: #2a251d; --separator: #3a3328; --muted: #b3a996; --accent: #e0b67a; --accent-fill: #744b1c; --hero: #6a5238; --nav-bg: #2e271e; }
 
 /* Color selector: round swatches that are radio buttons, each with its name underneath. */
 .color-selector { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -837,7 +922,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
   background: var(--fill); border: 1px solid var(--separator); transition: transform var(--dur) var(--ease);
 }
 .swatch:active .swatch-ring { transform: scale(0.94); }
-.swatch-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+.swatch-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--shadow-ink) 15%, transparent); }
 /* Selection ring in the text color (a pastel ring would be too faint on a pastel page). */
 .swatch-ring::after {
   content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2.5px solid var(--text);
@@ -882,13 +967,13 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .attach-remove:hover { background: var(--fill); color: var(--text); }
 .preview-backdrop {
   position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
-  background: rgb(0 0 0 / 0.6); animation: fade var(--dur) ease-out both;
+  background: color-mix(in srgb, var(--shadow-ink) 60%, transparent); animation: fade var(--dur) ease-out both;
 }
 .preview { position: relative; }
-.preview img { display: block; max-width: 90vw; max-height: 85vh; border-radius: 16px; object-fit: contain; }
+.preview img { display: block; max-width: 90vw; max-height: 85svh; border-radius: 16px; object-fit: contain; }
 .preview-close {
   position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: var(--tap); height: var(--tap);
-  border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: 0 4px 14px rgb(0 0 0 / 0.3);
+  border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
 }
 
 /* Tabs: a segmented row with a highlight that slides to the selected tab (--dur-slide, off under reduce motion). */

@@ -26,7 +26,7 @@ export default function Support({ circle, resources, onBack, onAdd, onEdit }) {
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
       <div>
         <h1>Support</h1>
-        <p className="muted">Programs, services and groups for {circle.personName}. Everyone in the circle can add and update them.</p>
+        <p className="muted">Programs, services and groups for {circle.personName}.</p>
       </div>
 
       <Tabs id="support" label="Support" options={[['resources', 'Our resources'], ['guide', 'Start here']]} value={tab} onChange={setTab} />

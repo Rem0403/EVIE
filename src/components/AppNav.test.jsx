@@ -85,3 +85,9 @@ it('offers Google sign-in, or sign-out once signed in', () => {
   fireEvent.click(screen.getByText('Sign out of Google'));
   expect(h.onSignOut).toHaveBeenCalled();
 });
+
+it('shows which version this phone is running at the bottom of More', () => {
+  render(<AppNav {...base} {...handlers()} active="home" />);
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  expect(screen.getByText(/^Version: built [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/)).toBeTruthy();
+});

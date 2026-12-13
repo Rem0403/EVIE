@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntriesBatch: vi.fn(), addEntry: vi.fn() }));
 vi.mock('../data/circles.js', () => ({ updateCircle: vi.fn() }));
@@ -8,7 +8,10 @@ vi.mock('../data/resources.js', () => ({ addResource: vi.fn() }));
 
 import Timeline from './Timeline.jsx';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const props = { circle: { id: 'c1', personName: 'Evie', joinCode: 'ABC123' }, me: { uid: 'u1', name: 'Remy' }, entries: [] };
 
@@ -33,11 +36,11 @@ it('shows everything until a type chip is chosen, and clears it on a second tap'
   ];
   render(<Timeline {...props} entries={entries} loading={false} />);
   expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
-  expect(screen.getByText('Calm afternoon')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /: 2 entries$/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
-  expect(screen.queryByText('Calm afternoon')).toBeNull();
+  expect(screen.getByRole('button', { name: /: 1 entry$/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
-  expect(screen.getByText('Calm afternoon')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /: 2 entries$/ })).toBeTruthy();
 });
 
 it('keeps Emergency info on home', () => {
@@ -109,4 +112,128 @@ it('drops the checklist once everything is done', () => {
   render(<Timeline {...props} circle={circle} entries={entries} loading={false} />);
   expect(screen.queryByText('Getting started')).toBeNull();
   expect(screen.getByText(/Who’s with/)).toBeTruthy();
+});
+
+const DAY = 24 * 3600 * 1000;
+// Calendar tests run on a fixed day so "yesterday" never falls in last month: Wed Dec 16 2026, 3 PM.
+const atFixedDay = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(2026, 11, 16, 15)); };
+const noon = (daysAgo, hour = 12) => { const d = new Date(); d.setHours(hour, 0, 0, 0); d.setDate(d.getDate() - daysAgo); return d.getTime(); };
+
+it('shows the activity calendar alone under the Timeline heading, on this month, with a hint', () => {
+  atFixedDay();
+  const entries = [
+    { id: 'a', type: 'note', occurredAt: noon(2), note: 'Two days ago', createdByName: 'Mom' },
+    { id: 'b', type: 'note', occurredAt: noon(1), note: 'Yesterday note', createdByName: 'Dad' },
+  ];
+  const { container } = render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
+  const section = container.querySelector('.timeline-section');
+  const cal = screen.getByRole('group', { name: 'Activity calendar' });
+  expect(section.contains(cal)).toBe(true);
+  expect(section.querySelector('.filters').compareDocumentPosition(cal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
+  expect(screen.getByText('Tap a day to see its entries')).toBeTruthy();
+  expect(screen.queryByText('Yesterday note')).toBeNull(); // cards only in the day's modal
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('opens a tapped day’s cards in a modal, and closes it again', () => {
+  atFixedDay();
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] });
+  vi.setSystemTime(new Date(2026, 11, 16, 15));
+  const entries = [
+    { id: 'a', type: 'note', occurredAt: noon(2), note: 'Two days ago', createdByName: 'Mom' },
+    { id: 'b', type: 'note', occurredAt: noon(1), note: 'Yesterday note', createdByName: 'Dad' },
+  ];
+  const onOpen = vi.fn();
+  render(<Timeline {...props} entries={entries} loading={false} historyDays={30} onOpen={onOpen} />);
+  const older = screen.getByRole('button', { name: 'Monday, Dec 14: 1 entry' });
+  fireEvent.click(older);
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.textContent).toMatch(/Two days ago/);
+  expect(dialog.textContent).not.toMatch(/Yesterday note/);
+  fireEvent.click(screen.getByText('Two days ago'));
+  expect(onOpen).toHaveBeenCalledWith('a');
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  act(() => vi.advanceTimersByTime(320));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('steps to the next and previous days with entries inside the modal, skipping empty days', () => {
+  atFixedDay();
+  const entries = [
+    { id: 'a', type: 'note', occurredAt: noon(5), note: 'Five days ago', createdByName: 'Mom' },
+    { id: 'b', type: 'note', occurredAt: noon(1), note: 'Yesterday note', createdByName: 'Dad' },
+  ];
+  render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
+  fireEvent.click(screen.getByRole('button', { name: /Dec 15/ }));
+  expect(screen.getByRole('button', { name: 'Next day' }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Previous day' }));
+  expect(screen.getByRole('dialog', { name: 'Friday, Dec 11 · 1 entry' }).textContent).toMatch(/Five days ago/);
+  expect(screen.getByRole('button', { name: 'Previous day' }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+  expect(screen.getByRole('dialog', { name: 'Tuesday, Dec 15 · 1 entry' })).toBeTruthy();
+});
+
+it('shows only the chosen type in the modal when a type chip is on', () => {
+  atFixedDay();
+  const entries = [
+    { id: 'a', type: 'seizure', occurredAt: noon(1, 9), durationSec: 30, createdByName: 'Mom' },
+    { id: 'b', type: 'note', occurredAt: noon(1), note: 'Calm', createdByName: 'Dad' },
+  ];
+  render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
+  const { container } = { container: document.body };
+  expect(container.querySelector('.cal').className).toMatch(/heat-all/);
+  fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
+  expect(container.querySelector('.cal').className).toMatch(/heat-seizure/);
+  fireEvent.click(screen.getByRole('button', { name: /: 1 entry$/ }));
+  expect(screen.getByRole('dialog').querySelectorAll('.day-modal-cards > *')).toHaveLength(1);
+  expect(screen.getByRole('dialog').textContent).not.toMatch(/Calm/);
+});
+
+it('goes back a month, loading older history when it has to, and stops at this month going forward', () => {
+  atFixedDay();
+  const onShowOlder = vi.fn();
+  const old = { ...props.circle, createdAt: Date.now() - 400 * DAY };
+  const entries = [{ id: 'a', type: 'note', occurredAt: noon(1), note: 'Recent', createdByName: 'Mom' }];
+  const { rerender } = render(<Timeline {...props} circle={old} entries={entries} loading={false} historyDays={30} onShowOlder={onShowOlder} />);
+  expect(screen.getByRole('button', { name: 'Next month' }).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+  expect(screen.getByRole('heading', { name: 'November 2026' })).toBeTruthy();
+  expect(onShowOlder).toHaveBeenCalledWith(90); // Nov 1 is 46 days back
+  expect(screen.getByRole('status').textContent).toBe('Loading…');
+  const older = [...entries, { id: 'b', type: 'note', occurredAt: new Date(2026, 10, 5, 12).getTime(), note: 'In November', createdByName: 'Dad' }];
+  rerender(<Timeline {...props} circle={old} entries={older} loading={false} historyDays={90} onShowOlder={onShowOlder} />);
+  expect(screen.queryByText('Loading…')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Thursday, Nov 5: 1 entry' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+  expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
+});
+
+it('does not go back before the circle began', () => {
+  atFixedDay();
+  const entries = [{ id: 'a', type: 'note', occurredAt: noon(1), note: 'Hi', createdByName: 'Mom' }];
+  render(<Timeline {...props} circle={{ ...props.circle, createdAt: Date.now() - 5 * DAY }} entries={entries} loading={false} historyDays={30} />);
+  expect(screen.getByRole('button', { name: 'Previous month' }).disabled).toBe(true);
+});
+
+it('switches to a year of small months and opens a month from it', () => {
+  atFixedDay();
+  const old = { ...props.circle, createdAt: Date.now() - 400 * DAY };
+  const entries = [{ id: 'a', type: 'note', occurredAt: noon(1), note: 'Hi', createdByName: 'Mom' }];
+  const onShowOlder = vi.fn();
+  render(<Timeline {...props} circle={old} entries={entries} loading={false} historyDays={30} onShowOlder={onShowOlder} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Year' }));
+  expect(screen.getByRole('heading', { name: '2026' })).toBeTruthy();
+  expect(screen.getByText('Tap a month to open it')).toBeTruthy();
+  expect(onShowOlder).toHaveBeenCalledWith(365); // Jan 1 is 349 days back
+  fireEvent.click(screen.getByRole('button', { name: /^Open March 2026/ }));
+  expect(screen.getByRole('heading', { name: 'March 2026' })).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Month' }).getAttribute('aria-selected')).toBe('true');
+});
+
+it('hides the calendar while loading and when nothing is logged', () => {
+  const { rerender } = render(<Timeline {...props} loading historyDays={0} />);
+  expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
+  rerender(<Timeline {...props} loading={false} historyDays={30} />);
+  expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
 });

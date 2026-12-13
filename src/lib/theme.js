@@ -9,18 +9,18 @@ export const THEMES = [
 ];
 export const PALETTES = [
   ['lavender', 'Lavender'],
+  ['cream', 'Cream'],
   ['blue', 'Soft blue'],
   ['green', 'Sage'],
   ['pink', 'Soft pink'],
-  ['earth', 'Earth'],
 ];
 // Page colors per palette [light, dark], for the browser's bar color (the <meta name="theme-color"> tags).
 const BAR = {
   lavender: ['#ebe5f6', '#0f0c16'],
+  cream: ['#f7f1e3', '#15130f'],
   blue: ['#e2ecf6', '#0b1118'],
   green: ['#e4ede5', '#0c130f'],
   pink: ['#f3e5ee', '#150c12'],
-  earth: ['#eee7dc', '#12100c'],
 };
 const THEME_KEY = 'evie.theme';
 const PALETTE_KEY = 'evie.palette';

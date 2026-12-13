@@ -34,5 +34,5 @@ it('removing the photo falls back to the symbol', () => {
   fireEvent.click(screen.getByText('Remove photo'));
   expect(onChange).toHaveBeenLastCalledWith({ icon: 'star', iconColor: 'gold', iconPhoto: '' });
   expect(screen.getByText('Choose photo')).toBeTruthy();
-  expect(screen.getByText('Until you choose one, the symbol is used.')).toBeTruthy();
+  expect(screen.queryByText(/Until you choose one/)).toBeNull(); // the symbol showing again says it
 });

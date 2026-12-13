@@ -5,9 +5,10 @@ import { formatBytes, kindOf, loadAttachment } from '../lib/attachments.js';
 import { shareOrDownload } from '../lib/export.js';
 
 const ICON = { image: 'photo', pdf: 'doc', file: 'doc' };
+const NONE = []; // one shared empty list: a fresh `[]` each render would re-run the load effect forever
 
 // Saved attachments. Files live on the phone that added them; other phones see whose phone has them.
-export default function AttachmentList({ items = [], on, onRemove, label = 'Attachments' }) {
+export default function AttachmentList({ items = NONE, on, onRemove, label = 'Attachments' }) {
   const [blobs, setBlobs] = useState(new Map());
   const [preview, setPreview] = useState(null);
 

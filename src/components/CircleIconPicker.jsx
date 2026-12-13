@@ -66,7 +66,6 @@ export default function CircleIconPicker({ value, onChange }) {
               </button>
               {photo && <button type="button" className="btn small danger" disabled={chooser.busy} onClick={removePhoto}>Remove photo</button>}
             </div>
-            {!photo && <p className="muted small">Until you choose one, the symbol is used.</p>}
             {chooser.error && <p className="error" role="alert">{chooser.error}</p>}
           </div>
         )}

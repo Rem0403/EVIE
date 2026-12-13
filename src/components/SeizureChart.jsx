@@ -1,8 +1,8 @@
 import { chartText } from '../lib/summary.js';
 
 const W = 320;
-const H = 140;
-const PAD = { top: 12, right: 8, bottom: 22, left: 24 };
+const H = 170;
+const PAD = { top: 16, right: 8, bottom: 30, left: 32 };
 
 // Seizures per day (or per week past 30 days) as calm SVG bars. Days with none show a faint
 // baseline. Screen readers get one sentence; the Day by day list below keeps the detail.
@@ -27,7 +27,7 @@ export default function SeizureChart({ bars, days }) {
             <rect className="chart-base" x={x} y={floor - 2} width={barW} height={2} rx={1} />
             {b.count > 0 && <rect className="chart-bar" x={x} y={floor - h} width={barW} height={h} rx={Math.min(4, barW / 2)} />}
             {labelled.has(i) && (
-              <text className="chart-axis" x={x + barW / 2} y={H - 6} textAnchor="middle">{b.label}</text>
+              <text className="chart-axis" x={x + barW / 2} y={H - 8} textAnchor="middle">{b.label}</text>
             )}
           </g>
         );
