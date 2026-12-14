@@ -52,7 +52,10 @@ describe('doseText', () => {
   });
   it('formats ½ tablets and small strengths without rounding noise', () => {
     expect(doseText(tab, { count: 0.5 })).toEqual({ readout: '½ × 500 mg = 250 mg', saved: '250 mg (½ × 500 mg tablet)' });
-    expect(doseText(parseStrength('0.125 mg Tab'), { count: 0.5 }).saved).toBe('0.063 mg (½ × 0.125 mg tablet)');
+    // Real digits are kept (0.0625 is on clonazepam labels); only float noise goes.
+    expect(doseText(parseStrength('0.125 mg Tab'), { count: 0.5 }).saved).toBe('0.0625 mg (½ × 0.125 mg tablet)');
+    expect(doseText(parseStrength('0.0625 mg Tab')).saved).toBe('0.0625 mg');
+    expect(doseText(parseStrength('0.1 mg Tab'), { count: 3 }).readout).toBe('3 × 0.1 mg = 0.3 mg');
     expect(doseText(tab, { count: 1.5 }).readout).toBe('1½ × 500 mg = 750 mg');
   });
   it('turns ml of a liquid into mg', () => {

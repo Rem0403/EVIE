@@ -48,3 +48,12 @@ it('lists a generic’s best-known brand first: the one with the most strengths,
   const out = buildMedicines(`${sample}\n${extra.join('\n')}`, 'v');
   expect(out.meds.find((m) => m[0] === 'levetiracetam' && m[1] === 'Oral Liquid')[3]).toEqual(['Keppra', 'Roweepra']);
 });
+
+it('writes RxTerms’ “unt” as “units”', () => {
+  const text = [COLS.join('|'),
+    row({ RXCUI: '1', TTY: 'SCD', DISPLAY_NAME: 'Heparin (Injectable)', ROUTE: 'Injectable', NEW_DOSE_FORM: 'Injection', STRENGTH: '100 unt/ml' }),
+    row({ RXCUI: '2', TTY: 'SCD', DISPLAY_NAME: 'Heparin (Injectable)', ROUTE: 'Injectable', NEW_DOSE_FORM: 'Injection', STRENGTH: '5,000 UNT/ml' }),
+    row({ RXCUI: '3', TTY: 'SCD', DISPLAY_NAME: 'Heparin (Injectable)', ROUTE: 'Injectable', NEW_DOSE_FORM: '0.5 UNT Doses Pen Injector 3 ml', STRENGTH: '200 unt/ml' }),
+  ].join('\n');
+  expect(buildMedicines(text, 'v').meds[0][4]).toEqual(['100 units/ml Injection', '200 units/ml 0.5 units Doses Pen Injector 3 ml', '5,000 units/ml Injection']);
+});

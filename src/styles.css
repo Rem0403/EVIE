@@ -1085,7 +1085,7 @@ button.setup-row { cursor: pointer; }
 
 /* Strength slider: a native range input over a drawn rail with a dot at each stop (beui.dev's Stepped
    Range Slider). The 48px-tall input is the hit area; the rail and thumb are thin and round. The rail is
-   accent up to the thumb and --muted after it, so it reads at 3:1 on cards and on the --fill dose panel. */
+   accent up to the thumb and --muted after it, so it reads at 3:1 on cards and on the --surface-2 dose panel. */
 .strength-slider { --thumb: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; container: strength / inline-size; }
 .strength-head { display: flex; align-items: center; gap: 0.5rem; }
 .strength-step { width: var(--tap); padding: 0; font-size: 1.25rem; }

@@ -44,10 +44,11 @@ export function parseStrength(text) {
   };
 }
 
-// Up to 3 decimals, trailing zeros trimmed; with halves, 0.5 -> "½" and 1.5 -> "1½".
+// Float noise trimmed (0.30000000000000004 -> 0.3) without rounding real digits (0.0625 stays);
+// with halves, 0.5 -> "½" and 1.5 -> "1½".
 export function formatNumber(n, halves = false) {
   if (halves && Number.isInteger(n * 2) && !Number.isInteger(n)) return `${Math.floor(n) || ''}½`;
-  return String(Number(n.toFixed(3)));
+  return String(Number(n.toPrecision(10)));
 }
 
 // The readout under the picker and the text saved as the dose.
@@ -80,10 +81,13 @@ const ROUTE_ORDER = ['Oral Pill', 'Oral Liquid', 'Chewable', 'Oral Disintegratin
 
 // [name, form, isBrand, other, strengths] rows from src/data/medicines.json -> objects.
 export function toEntries(json) {
-  return json.meds.map(([name, form, isBrand, other, strengths]) => ({ name, form, brand: !!isBrand, other, strengths }));
+  return json.meds.map(([name, form, isBrand, other, strengths]) => {
+    const folded = [fold(name), ...other.map(fold)]; // folded once here, not on every keystroke
+    return { name, form, brand: !!isBrand, other, strengths, folded, priority: folded.some((n) => PRIORITY.some((p) => n.includes(p))) ? 0 : 1 };
+  });
 }
 
-const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function fold(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
 // Groups: name starts with the text, another name starts with it, name contains it, another name contains it.
 // Within a group: epilepsy/autism medicines, then the usual routes (pills first), then alphabetical.
@@ -92,16 +96,14 @@ export function searchMedicines(entries, query, limit = 8) {
   if (q.length < 2) return [];
   const found = [];
   for (const e of entries) {
-    const name = fold(e.name);
-    const others = e.other.map(fold);
+    const [name, ...others] = e.folded;
     const group = name.startsWith(q) ? 0
       : others.some((o) => o.startsWith(q)) ? 1
         : name.includes(q) ? 2
           : others.some((o) => o.includes(q)) ? 3 : -1;
     if (group < 0) continue;
-    const priority = [name, ...others].some((n) => PRIORITY.some((p) => n.includes(p))) ? 0 : 1;
     const route = ROUTE_ORDER.indexOf(e.form);
-    found.push({ e, key: [group, priority, route < 0 ? ROUTE_ORDER.length : route], name });
+    found.push({ e, key: [group, e.priority, route < 0 ? ROUTE_ORDER.length : route], name });
   }
   found.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.name.localeCompare(b.name));
   return found.slice(0, limit).map((f) => f.e);

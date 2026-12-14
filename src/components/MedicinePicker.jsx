@@ -9,7 +9,10 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
   const [entries, setEntries] = useState(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [picked, setPicked] = useState(null); // { entry, index, count, ml }
+  const [chosen, setPicked] = useState(null); // { entry, index, count, ml }
+  // A pick only counts while the name is still the one it saved: if the parent shows another
+  // medicine in this slot (a row above was removed), its strength picker must not carry over.
+  const picked = chosen && name === savedName(chosen.entry) ? chosen : null;
   const loadStarted = useRef(false);
   const doseRef = useRef(null);
   const listId = `${idBase}-list`;
@@ -33,14 +36,14 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
     if (!entry) return; // as typed: the name is already what they typed
     const next = { entry, index: 0, count: 1, ml: '5' };
     setPicked(next);
-    const strength = entry.strengths[0];
-    onChange(strength ? { name: savedName(entry), dose: dosePart(next) } : { name: savedName(entry) });
+    const dose = entry.strengths.length ? dosePart(next) : '';
+    onChange(dose && dose.length <= DOSE_MAX ? { name: savedName(entry), dose } : { name: savedName(entry) });
   };
   const update = (patch) => {
     const next = { ...picked, ...patch };
     setPicked(next);
-    const ml = Number(next.ml);
-    if (kindOf(next) !== 'liquid' || (ml >= 0.5 && ml <= 100)) onChange({ dose: dosePart(next) });
+    const dose = dosePart(next);
+    if ((kindOf(next) !== 'liquid' || mlOk(next)) && dose.length <= DOSE_MAX) onChange({ dose });
   };
 
   const onKeyDown = (e) => {
@@ -49,7 +52,8 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
       e.preventDefault();
       setOpen(true);
       const step = e.key === 'ArrowDown' ? 1 : -1;
-      setActive((a) => Math.min(found.length, Math.max(0, a + step))); // found.length: the "as typed" row
+      // found.length is the "as typed" row; ArrowUp from the field goes there, as in a native list
+      setActive((a) => (a < 0 && step < 0 ? found.length : Math.min(found.length, Math.max(0, a + step))));
     } else if (e.key === 'Enter' && showList && active >= 0) {
       e.preventDefault();
       choose(rows[active]);
@@ -77,11 +81,11 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
         />
       </label>
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Medicines" className="med-options">
+        // mousedown keeps focus in the field, so the list doesn't close before a click lands or while its scrollbar is dragged
+        <ul id={listId} role="listbox" aria-label="Medicines" className="med-options" onMouseDown={(e) => e.preventDefault()}>
           {rows.map((entry, i) => (
-            // mousedown keeps focus in the field, so the list doesn't close before the click lands
             <li key={i} id={optionId(i)} role="option" aria-selected={i === active} aria-label={entry ? optionText(entry) : undefined}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => choose(entry)}>
+              onClick={() => choose(entry)}>
               {entry
                 ? <><strong>{entry.name}</strong><span className="med-option-meta">{optionText(entry).slice(entry.name.length + 3)}</span></>
                 : `Use “${typed}” as typed`}
@@ -115,7 +119,9 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
                 onChange={(e) => update({ ml: e.target.value })} />
             </label>
           )}
-          {kind && kind !== 'other' && <p className="med-readout" aria-live="polite">{doseText(parseStrength(strengths[picked.index]), opts(picked)).readout}</p>}
+          {kind === 'liquid' && !mlOk(picked)
+            ? <p className="med-hint">Enter 0.5 to 100 ml.</p>
+            : kind && kind !== 'other' && <p className="med-readout" aria-live="polite">{doseText(parseStrength(strengths[picked.index]), opts(picked)).readout}</p>}
           <p className="muted med-hint">Use the dose on the prescription label.</p>
           <button type="button" className="btn ghost small" onClick={() => { setPicked(null); doseRef.current?.focus(); }}>Other dose</button>
         </div>
@@ -131,6 +137,8 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
 
 // "Keppra · Oral Pill · levetiracetam"
 const optionText = (e) => [e.name, e.form, e.other[0]].filter(Boolean).join(' · ');
+const DOSE_MAX = 60; // the dose field's length; longer strengths (multi-ingredient formulas) are left to the label
+const mlOk = (p) => p.ml !== '' && Number(p.ml) >= 0.5 && Number(p.ml) <= 100;
 const opts = (p) => ({ count: p.count, ml: Number(p.ml) });
 const kindOf = (p) => parseStrength(p.entry.strengths[p.index]).kind;
 const dosePart = (p) => doseText(parseStrength(p.entry.strengths[p.index]), opts(p)).saved;

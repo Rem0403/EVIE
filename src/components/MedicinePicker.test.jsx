@@ -10,6 +10,7 @@ const FIXTURE = toEntries({ version: 'test', meds: [
   ['levetiracetam', 'Oral Liquid', 0, ['Keppra'], ['500 mg/5ml Sol']],
   ['levetiracetam', 'Oral Pill', 0, ['Keppra'], ['500 mg Tab']],
   ['Diastat', 'Rectal', 1, ['diazepam'], ['0.5% Gel']],
+  ['Lactocal', 'Oral Pill', 1, [], ['100-200-0.01-2-30-65-1-10-20-0.15-5-4,000-3.4-3-0.012-15 var units Tab']],
 ] });
 
 const load = vi.fn();
@@ -156,4 +157,39 @@ it('leaves a saved name alone until someone types in it', async () => {
   expect(screen.queryByRole('listbox')).toBeNull();
   expect(onChange).not.toHaveBeenCalled();
   expect(nameField().value).toBe('Keppra (levetiracetam)');
+});
+
+it('ArrowUp from the field goes to the last row, the “as typed” one', async () => {
+  render(<Host />);
+  const box = await type('kep');
+  fireEvent.keyDown(box, { key: 'ArrowUp' });
+  const rows = screen.getAllByRole('option');
+  expect(box.getAttribute('aria-activedescendant')).toBe(rows.at(-1).id);
+});
+
+it('keeps the field focused when the list itself is pressed (its scrollbar), so it stays open', async () => {
+  render(<Host />);
+  await type('kep');
+  expect(fireEvent.mouseDown(screen.getByRole('listbox'))).toBe(false); // default prevented
+});
+
+it('shows the ml range instead of a readout while the amount is empty or out of range', async () => {
+  render(<Host />);
+  await type('levetiracetam');
+  fireEvent.click(screen.getByRole('option', { name: 'levetiracetam · Oral Liquid · Keppra' }));
+  const ml = screen.getByRole('spinbutton', { name: 'Amount (ml)' });
+  for (const v of ['', '0', '150']) {
+    fireEvent.change(ml, { target: { value: v } });
+    expect(screen.getByText('Enter 0.5 to 100 ml.')).toBeTruthy();
+    expect(screen.queryByText(/ ml = /)).toBeNull();
+  }
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'levetiracetam (Keppra)', dose: '500 mg (5 ml of 500 mg/5 ml)' });
+});
+
+it('leaves the dose for the label when a strength is too long to save (over 60 characters)', async () => {
+  render(<Host />);
+  await type('lactocal');
+  fireEvent.click(screen.getByRole('option', { name: 'Lactocal · Oral Pill' }));
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'Lactocal' });
+  expect(screen.getByRole('textbox', { name: 'Dose' }).value).toBe('');
 });

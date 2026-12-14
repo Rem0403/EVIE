@@ -35,7 +35,7 @@ export function buildMedicines(text, version) {
       entries.set(r.DISPLAY_NAME, e);
     }
     e.rxcuis.add(r.RXCUI);
-    if (r.STRENGTH && r.STRENGTH !== 'mixed') e.strengths.add(`${r.STRENGTH} ${r.NEW_DOSE_FORM}`.trim());
+    if (r.STRENGTH && r.STRENGTH !== 'mixed') e.strengths.add(`${r.STRENGTH} ${r.NEW_DOSE_FORM}`.trim().replace(/\bunt\b/gi, 'units')); // RxTerms abbreviates units
     if (brand) {
       const generic = byRxcui.get(r.GENERIC_RXCUI);
       const g = generic ? genericCase(namePart(generic.DISPLAY_NAME)) : genericFromFull(r.FULL_GENERIC_NAME);

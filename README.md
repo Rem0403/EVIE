@@ -103,7 +103,7 @@ Open http://localhost:5173. The terminal also prints a **Network** address you c
 To try it with sample data, tap **Try a demo with sample data** on the welcome screen. To add the sample week to a circle you made yourself (as in the stage demo), open `http://localhost:5173/?demo=1` and tap **More → Load demo week**.
 
 ### Medicine list
-The medication picker searches a list built from the U.S. National Library of Medicine's [RxTerms](https://lhncbc.nlm.nih.gov/MOR/RxTerms) (public domain; currently the December 2026 release). To refresh it, download the newest `RxTermsYYYYMM.zip`, unzip it, then run:
+The medication picker searches a list built from the U.S. National Library of Medicine's [RxTerms](https://lhncbc.nlm.nih.gov/MOR/RxTerms) (free from NLM, whose terms ask for the credit on EVIE's Privacy page; currently the December 2026 release). To refresh it, download the newest `RxTermsYYYYMM.zip`, unzip it, then run:
 ```bash
 node scripts/build-medicines.mjs path/to/RxTermsYYYYMM.txt "RxTerms YYYYMM"
 ```
