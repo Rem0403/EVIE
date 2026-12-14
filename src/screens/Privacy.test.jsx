@@ -12,3 +12,12 @@ it('says what Google Calendar send and import do with the schedule', () => {
   expect(text).toMatch(/reads event titles and times from the calendar you pick/);
   expect(text).toMatch(/doesn’t keep the Google access token/);
 });
+
+it('credits NLM for the medicine list, says how current it is, and carries NLM’s disclaimer', () => {
+  render(<Privacy onBack={vi.fn()} />);
+  const text = screen.getByRole('heading', { name: 'Privacy' }).closest('section').textContent;
+  expect(text).toMatch(/This product uses publicly available data courtesy of the U\.S\. National Library of Medicine \(NLM\), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product\./);
+  expect(text).toMatch(/Medicine list: RxTerms, December 2026\. It may not include the newest medicines; you can always type a name\./);
+  expect(text).toMatch(/It is not the intention of NLM to provide specific medical advice, but rather to provide users with information to better understand their health and their medications\. NLM urges you to consult with a qualified physician for medical advice\./);
+  expect(text).toMatch(/Medicine search happens on this phone/);
+});

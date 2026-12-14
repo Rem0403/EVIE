@@ -24,9 +24,17 @@ export const DEMO_CARE_PLAN = {
       { name: 'Ms. Brooks (case worker)', role: 'caseworker', phone: '555-0142' },
     ],
   },
+  // A full week of made-up caregivers with back-to-back handovers and one overnight shift.
+  // Days: Sunday = 0. Shifts never overlap, so "On now" always names one person.
   schedule: [
+    { name: 'Mom', days: [1, 2, 3, 4, 5], start: '06:00', end: '08:30', note: 'Morning meds and school drop-off' },
+    { name: 'Mr. Patel (therapist)', days: [2, 4], start: '09:00', end: '11:00', note: 'At-home therapy' },
     { name: 'Ms. Lee (caregiver)', days: [1, 2, 3, 4, 5], start: '15:00', end: '19:00', note: 'After-school care' },
-    { name: 'Dad', days: [0, 6], start: '08:00', end: '14:00', note: '' },
+    { name: 'Dad', days: [1, 2, 3, 4, 5], start: '19:00', end: '22:00', note: 'Evening meds and bedtime' },
+    { name: 'Jordan (respite)', days: [3], start: '22:00', end: '06:00', note: 'Overnight respite' },
+    { name: 'Grandma Rose', days: [6], start: '09:00', end: '17:00', note: 'Saturday outing' },
+    { name: 'Dad', days: [0], start: '08:00', end: '14:00', note: '' },
+    { name: 'Aunt Kim', days: [0], start: '15:00', end: '20:00', note: 'Sunday dinner' },
   ],
 };
 

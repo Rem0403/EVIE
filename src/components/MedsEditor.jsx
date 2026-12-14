@@ -1,3 +1,5 @@
+import MedicinePicker from './MedicinePicker.jsx';
+
 export const blankMed = () => ({ name: '', dose: '', times: ['08:00'], purpose: '', notes: '' });
 
 // Rows of medication, dose, purpose, notes and times. Used by the care plan and by setup;
@@ -9,14 +11,7 @@ export default function MedsEditor({ meds, onChange }) {
       {meds.map((m, i) => (
         <fieldset key={i} className="card med-edit">
           <legend className="sr-only">Medication {i + 1}</legend>
-          <label>
-            Medication
-            <input value={m.name} onChange={(e) => setMed(i, { name: e.target.value })} placeholder="e.g. Keppra" maxLength={60} />
-          </label>
-          <label>
-            Dose
-            <input value={m.dose} onChange={(e) => setMed(i, { dose: e.target.value })} placeholder="e.g. 250 mg" maxLength={40} />
-          </label>
+          <MedicinePicker idBase={`med-${i}`} name={m.name} dose={m.dose} onChange={(p) => setMed(i, p)} />
           <label>
             What it’s for (optional)
             <input value={m.purpose || ''} onChange={(e) => setMed(i, { purpose: e.target.value })} placeholder="e.g. seizures" maxLength={80} />

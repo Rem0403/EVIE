@@ -106,6 +106,12 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Resources are a subcollection, `circles/{id}/resources`. Any member can edit, and only http or https links are stored.** Final. 2026-09-28.
 
+**Medicine list: NLM RxTerms bundled in the app.** Revisitable when RxTerms updates (README, "Medicine list", has the refresh command). 2026-12-14.
+- **Why:** Families asked for medicine names, brand and generic, and a slider for common strengths. A missing medicine is worse than a slightly larger download.
+- **How it works:** `scripts/build-medicines.mjs` turns the RxTerms release into `src/data/medicines.json` (9,422 names, about 183 KB gzipped), one row per name and form with its other name and its strengths as RxTerms text. The app loads it the first time a medication field is focused (a separate hashed file the service worker keeps offline) and searches on the phone. A pick fills the existing `name` and `dose` text fields as "Keppra (levetiracetam)" and "1000 mg (2 × 500 mg tablets)"; both stay editable, nothing new is stored, and the rules don't change. EVIE never proposes a dose: the count starts at 1, ml at 5, and the slider at the lowest strength. The Privacy page carries NLM's credit statement, the list's date and NLM's disclaimer; NLM's name appears nowhere else.
+- **Alternatives:** A hand-picked list (smaller, but misses medicines); NLM's live RxNav API (always current, but needs a signal and sends what's typed to NLM).
+- **Tradeoffs:** The list is as current as the last rebuild. Until it loads, or if it can't, the fields work as plain text.
+
 ## App structure
 
 **Plain React state, with screen switching in `App.jsx`. No router or state library.** Revisitable when screens need deep links or grow much larger. 2026-09-26.

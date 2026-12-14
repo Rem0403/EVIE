@@ -22,6 +22,7 @@ export default function Privacy({ onBack }) {
         <li>Circle information is stored in Google Firebase, sent over encrypted connections, and encrypted by Google where it’s stored.</li>
         <li><strong>Videos, photos and files never leave the phone that added them</strong>, unless you share them yourself. Others see only that they exist and whose phone has them.</li>
         <li>Each phone keeps a copy of the circle so EVIE works without a signal.</li>
+        <li>Medicine search happens on this phone: the medicine list comes with EVIE, so nothing you type in it is sent anywhere.</li>
         <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>
       </ul>
 
@@ -38,6 +39,17 @@ export default function Privacy({ onBack }) {
         <li>You can delete any entry you logged.</li>
         <li><strong>Leave this circle</strong> (in More) takes you out and clears this phone’s copy, including the videos, photos and files kept only here.</li>
         <li>Whoever started the circle can remove people, and can <strong>delete the circle for everyone</strong> (in People). That removes all its information from EVIE’s database straight away. A copy already on someone’s phone stays there until they tap <strong>Clear EVIE data from this phone</strong> on the welcome screen.</li>
+      </ul>
+
+      <h2>Medicine list</h2>
+      <ul>
+        <li>
+          This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product.
+        </li>
+        <li>Medicine list: RxTerms, December 2026. It may not include the newest medicines; you can always type a name.</li>
+        <li>
+          It is not the intention of NLM to provide specific medical advice, but rather to provide users with information to better understand their health and their medications. NLM urges you to consult with a qualified physician for medical advice.
+        </li>
       </ul>
 
       <h2>Please don’t add</h2>

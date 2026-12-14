@@ -1082,3 +1082,73 @@ button.setup-row { cursor: pointer; }
   .loader-dots span { animation: none !important; }
 }
 .loader-row { display: flex; justify-content: center; padding: 24px 0; }
+
+/* Strength slider: a native range input over a drawn rail with a dot at each stop (beui.dev's Stepped
+   Range Slider). The 48px-tall input is the hit area; the rail and thumb are thin and round. The rail is
+   accent up to the thumb and --muted after it, so it reads at 3:1 on cards and on the --fill dose panel. */
+.strength-slider { --thumb: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; container: strength / inline-size; }
+.strength-head { display: flex; align-items: center; gap: 0.5rem; }
+.strength-step { width: var(--tap); padding: 0; font-size: 1.25rem; }
+.strength-value { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+.strength-track { position: relative; }
+.strength-rail {
+  position: absolute; left: 0; right: 0; top: 50%; height: 0.375rem; margin-top: -0.1875rem;
+  --at: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--i) / var(--last));
+  border-radius: var(--pill); background: linear-gradient(to right, var(--accent) var(--at), var(--muted) var(--at));
+}
+.strength-dot, .strength-stop { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--i) / var(--last)); }
+.strength-dot { top: 50%; width: 0.25rem; height: 0.25rem; margin: -0.125rem 0 0 -0.125rem; border-radius: 50%; background: var(--surface); }
+.strength-slider input[type="range"] {
+  position: relative; display: block; width: 100%; min-height: var(--tap); margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer;
+}
+.strength-slider input[type="range"]:focus { box-shadow: none; }
+.strength-slider input[type="range"]::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; }
+.strength-slider input[type="range"]::-moz-range-track { height: var(--thumb); background: transparent; }
+.strength-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb);
+  border-radius: 50%; border: 0.1875rem solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.strength-slider input[type="range"]::-moz-range-thumb {
+  width: var(--thumb); height: var(--thumb); box-sizing: border-box;
+  border-radius: 50%; border: 0.1875rem solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+}
+.strength-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 0.3125rem var(--accent-soft); }
+.strength-slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 0.3125rem var(--accent-soft); }
+/* Labels sit under their dots; the end ones line up with the rail's edges so they never stick out. */
+.strength-stops { position: relative; height: 1.25rem; }
+.strength-stop {
+  top: 0; transform: translateX(-50%); font-size: 0.875rem; line-height: 1.25rem; color: var(--muted); white-space: nowrap;
+  transition: color var(--dur-press) var(--ease);
+}
+.strength-stop[data-end="start"] { transform: translateX(calc(var(--thumb) / -2)); }
+.strength-stop[data-end="end"] { transform: translateX(calc(-100% + var(--thumb) / 2)); }
+/* Four labels need about 16rem; narrower (a 320px phone), keep the ends and the selected one. */
+@container strength (max-width: 17rem) {
+  .strength-stop[data-extra] { display: none; }
+}
+.strength-stop[aria-current="true"] { color: var(--text); font-weight: 700; }
+.strength-single { margin: 0; font-weight: 700; }
+/* End strength slider */
+
+/* Medicine picker: suggestions sit in the page flow under the name field (nothing floats over the
+   sheet), each row a 48px target: the name, then its form and other name; long combination names wrap. */
+.med-options {
+  list-style: none; margin: 0; padding: 0.25rem; max-height: 22rem; overflow-y: auto;
+  border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface);
+}
+.med-options [role="option"] {
+  min-height: var(--tap); padding: 0.5rem 0.75rem; border-radius: 0.5rem; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; overflow-wrap: anywhere; font-size: 1rem;
+}
+.med-options [aria-selected="true"] { background: var(--accent-soft); }
+@media (hover: hover) { .med-options [role="option"]:hover { background: var(--fill); } }
+.med-option-meta { color: var(--muted); font-size: 0.875rem; }
+.med-dose { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; border-radius: 0.75rem; background: var(--surface-2); }
+.med-count { display: flex; align-items: center; gap: 0.5rem; }
+.med-count .field-label { flex: 1; white-space: nowrap; }
+.med-count output { min-width: 2.5rem; text-align: center; font-size: 1.125rem; font-weight: 700; }
+.med-readout { margin: 0; font-size: 1.125rem; font-weight: 700; }
+.med-hint { margin: 0; font-size: 0.875rem; }
+.med-dose > .btn { align-self: flex-start; }
+/* End medicine picker */

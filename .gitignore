@@ -35,3 +35,6 @@ coverage/
 Thumbs.db
 desktop.ini
 firestore-debug.log
+
+# Personal Claude Code settings (never commit)
+.claude/settings.local.json

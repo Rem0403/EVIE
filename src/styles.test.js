@@ -98,3 +98,26 @@ it('lets the Log sheet’s cards wrap their descriptions so the sheet fits an iP
   expect(rule('.sheet .log-type')).toMatch(/min-width: 0/);
   expect(rule('.log-type-about')).toMatch(/font-size: 0\.875rem/);
 });
+
+it('sizes the strength slider in rem, with a 48px hit area and only quick press motion', () => {
+  const block = css.slice(css.indexOf('/* Strength slider:'), css.indexOf('/* End strength slider */'));
+  expect(block.length).toBeGreaterThan(30);
+  expect(rule('.strength-slider input[type="range"]')).toMatch(/min-height: var\(--tap\)/);
+  for (const m of block.matchAll(/font-size: ([\d.]+)(\w+)/g)) expect(m[2]).toBe('rem');
+  for (const m of block.matchAll(/transition:([^;]*);/g)) expect(m[1]).not.toMatch(/var\(--dur\)|var\(--dur-slide\)|\d+ms/);
+  // The rail must read at 3:1 on the card and on the dose panel (--fill): accent up to the thumb, --muted after.
+  expect(rule('.strength-rail')).toMatch(/linear-gradient\(to right, var\(--accent\) var\(--at\), var\(--muted\) var\(--at\)\)/);
+  expect(rule('.strength-dot')).toMatch(/background: var\(--surface\)/);
+  // At 320px four labels overprint (measured): a narrow slider drops the extra ones.
+  expect(block).toMatch(/@container strength \(max-width: 17rem\) \{\s*\.strength-stop\[data-extra\] \{ display: none; \}/);
+});
+
+it('sizes the medicine picker in rem, with 48px suggestion rows', () => {
+  const block = css.slice(css.indexOf('/* Medicine picker:'), css.indexOf('/* End medicine picker */'));
+  expect(block.length).toBeGreaterThan(30);
+  expect(block).toMatch(/\[role="option"\] \{[^}]*min-height: var\(--tap\)/);
+  for (const m of block.matchAll(/font-size: ([\d.]+)(\w+)/g)) {
+    expect(m[2]).toBe('rem');
+    expect(Number(m[1])).toBeGreaterThanOrEqual(0.875);
+  }
+});

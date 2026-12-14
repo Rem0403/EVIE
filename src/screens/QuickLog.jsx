@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
+import MedicinePicker from '../components/MedicinePicker.jsx';
 import {
   BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, BEHAVIOR_LENGTH, defaultSleepTimes, fromLocalInput, INTENSITY,
   MED_STATUS, SLEEP_QUALITY, toLocalInput, TYPE_META,
@@ -136,14 +137,8 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
 
       {type === 'med' && (
         <>
-          <label>
-            Medication
-            <input value={medName} onChange={(e) => setMedName(e.target.value)} placeholder="e.g. Keppra" />
-          </label>
-          <label>
-            Dose
-            <input value={dose} onChange={(e) => setDose(e.target.value)} placeholder="e.g. 500 mg" />
-          </label>
+          <MedicinePicker idBase="quick-med" name={medName} dose={dose}
+            onChange={(p) => { if ('name' in p) setMedName(p.name); if ('dose' in p) setDose(p.dose); }} />
           <ChipGroup options={MED_STATUS} value={status} onChange={setStatus} />
         </>
       )}

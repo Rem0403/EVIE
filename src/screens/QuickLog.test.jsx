@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'n1') }));
 vi.mock('../lib/attachments.js', async (orig) => ({ ...(await orig()), saveAttachments: vi.fn() }));
+vi.mock('../lib/medicines.js', async (orig) => {
+  const real = await orig();
+  const list = real.toEntries({ version: 't', meds: [['Keppra', 'Oral Pill', 1, ['levetiracetam'], ['250 mg Tab', '500 mg Tab']]] });
+  return { ...real, loadMedicines: () => Promise.resolve(list) };
+});
 
 import QuickLog from './QuickLog.jsx';
 import { addEntry } from '../data/entries.js';
@@ -110,4 +115,14 @@ it('logs goal practice against one goal, with how it went, apart from notes', ()
 it('starts on the goal it was opened from', () => {
   goalLog({ goalId: 'g1' });
   expect(screen.getByText('Ask for more').getAttribute('aria-pressed')).toBe('true');
+});
+
+it('picks a medication from the list and saves both names and the strength', async () => {
+  render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="med" entries={[]} onDone={vi.fn()} />);
+  const box = screen.getByRole('combobox', { name: 'Medication' });
+  await act(async () => { fireEvent.focus(box); });
+  fireEvent.change(box, { target: { value: 'kep' } });
+  fireEvent.click(await screen.findByRole('option', { name: 'Keppra · Oral Pill · levetiracetam' }));
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({ type: 'med', medName: 'Keppra (levetiracetam)', dose: '250 mg' }));
 });
