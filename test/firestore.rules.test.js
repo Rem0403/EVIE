@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch,
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 const CODE = 'EVIE-AAAA-BBBB';
@@ -72,6 +72,42 @@ describe('joining', () => {
   });
   it('lets a member rejoin (same batch as a new join)', async () => {
     await assertSucceeds(join(as('bob'), 'bob', CODE));
+  });
+});
+
+describe('how you’re involved', () => {
+  const joinWith = (uid, extra) => {
+    const db = as(uid);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'circles/c1'), { memberIds: arrayUnion(uid) });
+    batch.set(doc(db, `circles/c1/members/${uid}`), { displayName: 'Eve', joinCode: CODE, ...extra });
+    return batch.commit();
+  };
+  it('saves each answer when joining', async () => {
+    await assertSucceeds(joinWith('eve', { involvement: 'care' }));
+    await assertSucceeds(joinWith('fay', { involvement: 'family' }));
+    await assertSucceeds(joinWith('gus', { involvement: 'other', involvementNote: 'Teacher' }));
+  });
+  it('keeps records without an answer valid', async () => {
+    await assertSucceeds(joinWith('eve', {}));
+  });
+  it('lets a member rejoin with an answer', async () => {
+    await assertSucceeds(joinWith('bob', { involvement: 'care' }));
+  });
+  it('lets you change your own answer, and drop the note', async () => {
+    await assertSucceeds(joinWith('eve', { involvement: 'other', involvementNote: 'Nurse' }));
+    await assertSucceeds(updateDoc(doc(as('eve'), 'circles/c1/members/eve'), { involvement: 'care', involvementNote: deleteField() }));
+  });
+  it('refuses made-up answers and bad notes', async () => {
+    await assertFails(joinWith('eve', { involvement: 'boss' }));
+    await assertFails(joinWith('eve', { involvement: 'other', involvementNote: 'x'.repeat(41) }));
+    await assertFails(joinWith('eve', { involvement: 'other', involvementNote: '' }));
+    await assertFails(joinWith('eve', { involvement: 'care', involvementNote: 'Nurse' }));
+    await assertFails(joinWith('eve', { involvementNote: 'Nurse' }));
+  });
+  it('stops you writing someone else’s answer', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'circles/c1/members/alice'), { displayName: 'Alice' }));
+    await assertFails(updateDoc(doc(as('bob'), 'circles/c1/members/alice'), { involvement: 'family' }));
   });
 });
 

@@ -31,7 +31,7 @@ export default function Handoff({ circle, me, entries, now = Date.now() }) {
   return (
     <>
       {active ? (
-        <button className="summary-card block-hero feature" onClick={() => setOpen(true)}>
+        <button id="handoff-card" className="summary-card block-hero feature" onClick={() => setOpen(true)}>
           <span className="card-head">
             <span className="card-label">Who’s with {circle.personName}</span>
             <span className="card-time">since {when(current.occurredAt, now)}</span>
@@ -43,7 +43,7 @@ export default function Handoff({ circle, me, entries, now = Date.now() }) {
           <span className="card-action">{mine ? 'Update' : 'Take over'}<Icon name="chevron" size={16} /></span>
         </button>
       ) : (
-        <button className="summary-card feature compact" onClick={() => setOpen(true)}>
+        <button id="handoff-card" className="summary-card feature compact" onClick={() => setOpen(true)}>
           <span className="card-head">
             <span className="card-label">Who’s with {circle.personName}</span>
           </span>

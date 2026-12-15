@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { versionText } from '../lib/version.js';
 import BottomBar from './BottomBar.jsx';
 import ColorSelector from './ColorSelector.jsx';
@@ -24,12 +24,21 @@ const QUICK_TYPES = [
 
 // The floating nav on every screen (except the seizure timer), with its Log menu and More sheet.
 // onGoogle resolves to an error message, or '' when done.
+// Opens the Log sheet from outside the bar (the welcome card, Help), like showToast's event.
+export const openLogSheet = () => window.dispatchEvent(new Event('evie-open-log'));
+
 export default function AppNav({
   circle, me, resources = [], goals = [], demo, active, email = '', photo = '', onProfile,
-  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onSupport, onGoals, onInvite, onPeople, onPrivacy,
+  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onSupport, onGoals, onInvite, onPeople, onPrivacy, onHelp,
+  tip = false, onTipClose,
   onGoogle, onSignOut, onExit, onLeave,
 }) {
   const [chooser, setChooser] = useState(false);
+  useEffect(() => {
+    const open = () => setChooser(true);
+    window.addEventListener('evie-open-log', open);
+    return () => window.removeEventListener('evie-open-log', open);
+  }, []);
   const [more, setMore] = useState(false);
   const [theme, setTheme] = useState(loadTheme);
   const [palette, setPalette] = useState(loadPalette);
@@ -87,6 +96,8 @@ export default function AppNav({
         onLog={fromNav(() => setChooser(true))}
         onSummary={fromNav(onSummary)}
         onMore={fromNav(() => setMore(true))}
+        tip={tip && !chooser && !more}
+        onTipClose={onTipClose}
       />
 
       {chooser && (
@@ -158,6 +169,7 @@ export default function AppNav({
               )}
             </div>
             <div className="group">
+              {onHelp && <button className="list-row" onClick={fromMore(onHelp)}>Help<Icon name="chevron" size={18} /></button>}
               <button className="list-row" onClick={fromMore(onPrivacy)}>Privacy<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={fromMore(onExit)}>
                 <span>Exit EVIE<span className="list-sub">Syncs your changes first</span></span>

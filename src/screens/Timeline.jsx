@@ -15,7 +15,9 @@ import { dayLabel, formatTime, groupByDay, labelOf, SLEEP_QUALITY, startOfDay } 
 import {
   gettingStarted, hideGettingStarted, isGettingStartedHidden, lastSleep, recentSeizures,
 } from '../lib/home.js';
-import { scrollToId } from '../lib/scroll.js';
+import WelcomeCard from '../components/WelcomeCard.jsx';
+import { hideWelcome, isWelcomeHidden, welcomeRows } from '../lib/involvement.js';
+import { jumpTo, scrollToId } from '../lib/scroll.js';
 import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
 import { firstLoadedDay, historyFor, neighborDays } from '../lib/heatCalendar.js';
 
@@ -37,6 +39,7 @@ const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
 export default function Timeline({
   circle, me, entries, resources = [], loading = false, historyDays, onShowOlder,
   onOpen, onCarePlan, onOpenResource, onEmergency, onSchedule, onInvite, photo = '', onProfile, onCircleIcon,
+  involvement, onLog, onWelcomeDone,
 }) {
   const [filter, setFilter] = useState(null);
   // Re-render each minute so doses turn "Due", and handoffs end, while the app sits open.
@@ -47,10 +50,21 @@ export default function Timeline({
   }, []);
 
   const [setupHidden, setSetupHidden] = useState(() => isGettingStartedHidden(circle.id));
+  const [welcomeHidden, setWelcomeHidden] = useState(() => isWelcomeHidden(circle.id));
+  // Someone who joined (not whoever started the circle) is welcomed once their record has loaded
+  // (involvement undefined until then, '' with no answer). One card at a time: welcome, then the checklist.
+  const joined = !!circle.memberIds?.includes(me.uid) && circle.memberIds[0] !== me.uid;
+  const showWelcome = !loading && joined && involvement !== undefined && !welcomeHidden;
   const steps = gettingStarted(circle, entries);
-  const showSetup = !loading && !setupHidden && steps.some((s) => !s.done);
+  const showSetup = !loading && !showWelcome && !setupHidden && steps.some((s) => !s.done);
   // A new circle shows the checklist instead of cards that would only say "nothing yet".
   const empty = !loading && entries.length === 0;
+  const hasHandoff = !loading && (!empty || circle.schedule?.length > 0);
+  const welcomeAction = (action) => {
+    if (action === 'emergency') onEmergency();
+    else if (action === 'log') onLog();
+    else jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline');
+  };
 
   const seizures = recentSeizures(entries, now);
   const sleep = lastSleep(entries, now);
@@ -123,6 +137,11 @@ export default function Timeline({
       <h1 className="page-title">{circle.personName}’s day</h1>
 
       <div className="bento">
+        {showWelcome && (
+          <WelcomeCard person={circle.personName} rows={welcomeRows(involvement, circle.personName)} onAction={welcomeAction}
+            canDo={(action) => action !== 'handoff' || hasHandoff}
+            onDone={() => { hideWelcome(circle.id); setWelcomeHidden(true); onWelcomeDone?.(); }} />
+        )}
         {showSetup && (
           <GettingStarted
             steps={steps}
@@ -148,7 +167,7 @@ export default function Timeline({
         {!loading && (circle.meds?.length > 0 || !showSetup) && (
           <TodayMeds circle={circle} me={me} entries={entries} now={now} onSetUp={onCarePlan} />
         )}
-        {!loading && (!empty || circle.schedule?.length > 0) && (
+        {hasHandoff && (
           <Handoff circle={circle} me={me} entries={entries} now={now} />
         )}
 
@@ -165,7 +184,7 @@ export default function Timeline({
       </div>
 
       <section className="timeline-section" aria-labelledby="timeline">
-        <h2 className="section-title" id="timeline">Timeline</h2>
+        <h2 className="section-title" id="timeline" tabIndex={-1}>Timeline</h2>
         <div className="filters">
           <ChipGroup options={FILTERS} value={filter} onChange={(type) => setFilter(type === filter ? null : type)} />
         </div>

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../data/demo.js', () => ({ seedDemo: vi.fn() }));
 
-import AppNav from './AppNav.jsx';
+import AppNav, { openLogSheet } from './AppNav.jsx';
 
 const handlers = () => ({
   onHome: vi.fn(), onSummary: vi.fn(), onSeizure: vi.fn(), onQuickLog: vi.fn(),
@@ -90,4 +90,21 @@ it('shows which version this phone is running at the bottom of More', () => {
   render(<AppNav {...base} {...handlers()} active="home" />);
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
   expect(screen.getByText(/^Version: built [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/)).toBeTruthy();
+});
+
+it('opens the Log sheet when asked from elsewhere (the welcome card, Help)', () => {
+  const h = handlers();
+  render(<AppNav {...base} {...h} active="home" />);
+  act(() => openLogSheet());
+  fireEvent.click(screen.getByText('Behavior'));
+  expect(h.onQuickLog).toHaveBeenCalledWith('behavior');
+});
+
+it('lists Help in More', () => {
+  const h = handlers();
+  const onHelp = vi.fn();
+  render(<AppNav {...base} {...h} onHelp={onHelp} active="home" />);
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+  expect(onHelp).toHaveBeenCalled();
 });

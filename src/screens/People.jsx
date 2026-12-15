@@ -3,6 +3,7 @@ import { listMembers, ownerOf, removeMember } from '../data/circles.js';
 import { withTimeout } from '../lib/timeout.js';
 import Skeleton from '../components/Skeleton.jsx';
 import Avatar from '../components/Avatar.jsx';
+import { involvementLabel } from '../lib/involvement.js';
 import Icon from '../components/Icon.jsx';
 
 const NETWORK_TIMEOUT_MS = 15000;
@@ -92,6 +93,7 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
                 <Avatar name={m.name} photo={m.photo} size={40} />
                 <span>
                   <strong>{m.name}</strong>{m.uid === me.uid && ' (you)'}
+                  {involvementLabel(m) && <span className="list-sub">{involvementLabel(m)}</span>}
                   {m.uid === owner && <span className="list-sub">Started the circle</span>}
                 </span>
               </span>

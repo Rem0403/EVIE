@@ -92,3 +92,18 @@ it('shows placeholder rows while members load', async () => {
   expect(await screen.findByText('Ms. Lee')).toBeTruthy();
   expect(container.querySelector('.skeleton')).toBeNull();
 });
+
+it('says how each person is involved, when they’ve said', async () => {
+  listMembers.mockResolvedValue([
+    { uid: 'u1', name: 'Remy', involvement: 'care' },
+    { uid: 'u2', name: 'Dad', involvement: 'family' },
+    { uid: 'u3', name: 'Ms. Lee', involvement: 'other', involvementNote: 'Teacher' },
+    { uid: 'u4', name: 'Grandma' },
+  ]);
+  render(<People circle={{ ...circle, memberIds: ['u1', 'u2', 'u3', 'u4'] }} me={{ uid: 'u1', name: 'Remy' }} onBack={vi.fn()} />);
+  const row = async (name) => (await screen.findByText(name)).closest('li').textContent;
+  expect(await row('Remy')).toContain('Caregiver');
+  expect(await row('Dad')).toContain('Family or friend');
+  expect(await row('Ms. Lee')).toContain('Teacher');
+  expect(await row('Grandma')).not.toMatch(/Caregiver|Family or friend|Teacher/);
+});

@@ -24,3 +24,38 @@ it('offers Save with Google when not signed in, and shows why it failed', async 
   fireEvent.click(screen.getByRole('button', { name: 'Save with Google' }));
   expect((await screen.findByRole('alert')).textContent).toBe('Allow pop-ups for EVIE, then try again.');
 });
+
+it('changes how you’re involved straight away, and saves an Other note once it’s typed', () => {
+  const onChangeInvolvement = vi.fn();
+  render(<ProfileSheet {...props} involvement="care" onChangeInvolvement={onChangeInvolvement} onGoogle={vi.fn()} onSignOut={vi.fn()} />);
+  expect(screen.getByRole('group', { name: 'How are you involved with Evie?' })).toBeTruthy();
+  expect(screen.getByText('I help care for them').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByText('Family or friend'));
+  expect(onChangeInvolvement).toHaveBeenLastCalledWith({ involvement: 'family' });
+  fireEvent.click(screen.getByText('Other'));
+  expect(onChangeInvolvement).toHaveBeenCalledTimes(1); // nothing to save until there's a note
+  const note = screen.getByLabelText('How do you know them?');
+  fireEvent.blur(note);
+  expect(screen.getByText('Say how you know them.')).toBeTruthy();
+  fireEvent.change(note, { target: { value: 'Neighbor' } });
+  fireEvent.blur(note);
+  expect(onChangeInvolvement).toHaveBeenLastCalledWith({ involvement: 'other', involvementNote: 'Neighbor' });
+});
+
+it('saves a typed Other note when the sheet closes without leaving the field', () => {
+  const onChangeInvolvement = vi.fn();
+  const onClose = vi.fn();
+  render(<ProfileSheet {...props} onClose={onClose} involvement="care" onChangeInvolvement={onChangeInvolvement} onGoogle={vi.fn()} onSignOut={vi.fn()} />);
+  fireEvent.click(screen.getByText('Other'));
+  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Neighbor' } });
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(onChangeInvolvement).toHaveBeenLastCalledWith({ involvement: 'other', involvementNote: 'Neighbor' });
+  expect(onClose).toHaveBeenCalled();
+});
+
+it('doesn’t save again on close when the note hasn’t changed', () => {
+  const onChangeInvolvement = vi.fn();
+  render(<ProfileSheet {...props} involvement="other" involvementNote="Teacher" onChangeInvolvement={onChangeInvolvement} onGoogle={vi.fn()} onSignOut={vi.fn()} />);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(onChangeInvolvement).not.toHaveBeenCalled();
+});

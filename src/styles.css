@@ -337,7 +337,7 @@ button.summary-card:active { background: var(--fill); }
 .list-row:active { background: var(--fill); }
 .list-row .icon { color: var(--muted); }
 .list-row.danger { color: var(--danger); }
-.list-sub { display: block; font-size: 13px; color: var(--muted); }
+.list-sub { display: block; font-size: 0.875rem; color: var(--muted); }
 
 /* Floating nav + chooser */
 .bottom-nav {
@@ -756,6 +756,8 @@ button.cal-day { cursor: pointer; }
 .photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .photo-field { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .photo-field legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
+.involvement-field { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.involvement-field legend { padding: 0; margin-bottom: 0.5rem; font-weight: 500; }
 .profile-sheet h2 { text-align: center; overflow-wrap: anywhere; }
 .profile-sheet > .muted { text-align: center; margin: 0; }
 .profile-row .with-icon { gap: 12px; text-align: left; }
@@ -1152,3 +1154,24 @@ button.setup-row { cursor: pointer; }
 .med-hint { margin: 0; font-size: 0.875rem; }
 .med-dose > .btn { align-self: flex-start; }
 /* End medicine picker */
+
+/* Seizure tip: a one-time bubble pointing down at the Seizure button, sitting clear of it (the button
+   rises 30px above the bar). It stays still. Nav colors, so it reads 15:1 like the bar's icons. */
+.seizure-tip {
+  position: absolute; left: 50%; bottom: calc(100% + 2.75rem); transform: translateX(-50%);
+  width: min(20rem, calc(100vw - 2rem)); display: flex; align-items: flex-start; gap: 0.25rem;
+  padding: 0.75rem 0.25rem 0.75rem 1rem; border-radius: 1rem; background: var(--nav-bg); color: var(--on-nav);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
+}
+.seizure-tip p { margin: 0; flex: 1; font-size: 0.9375rem; line-height: 1.4; }
+.seizure-tip::after {
+  content: ''; position: absolute; left: 50%; top: 100%; margin-left: -0.5rem;
+  border: 0.5rem solid transparent; border-top-color: var(--nav-bg);
+}
+.seizure-tip-close {
+  min-width: var(--tap); min-height: var(--tap); margin: -0.75rem 0; display: grid; place-items: center;
+  border: none; border-radius: 50%; background: transparent; color: var(--on-nav); cursor: pointer;
+}
+/* Never over a sheet or a photo, including ones Home opens itself (Take over). */
+body:has(.sheet-backdrop, .preview-backdrop) .seizure-tip { display: none; }
+/* End seizure tip */

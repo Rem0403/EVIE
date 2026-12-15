@@ -121,3 +121,21 @@ it('sizes the medicine picker in rem, with 48px suggestion rows', () => {
     expect(Number(m[1])).toBeGreaterThanOrEqual(0.875);
   }
 });
+
+it('keeps the Seizure tip still, in rem, with a 48px close button', () => {
+  const block = css.slice(css.indexOf('/* Seizure tip:'), css.indexOf('/* End seizure tip */'));
+  expect(block.length).toBeGreaterThan(30);
+  expect(block).not.toMatch(/animation|transition/);
+  for (const m of block.matchAll(/font-size: ([\d.]+)(\w+)/g)) {
+    expect(m[2]).toBe('rem');
+    expect(Number(m[1])).toBeGreaterThanOrEqual(0.875);
+  }
+  expect(rule('.seizure-tip-close')).toMatch(/min-width: var\(--tap\)/);
+  expect(rule('.seizure-tip-close')).toMatch(/min-height: var\(--tap\)/);
+  // Never over a sheet or photo, including ones Home opens itself (Take over).
+  expect(block).toMatch(/body:has\(\.sheet-backdrop, \.preview-backdrop\) \.seizure-tip \{ display: none; \}/);
+});
+
+it('keeps the small line under list rows at the 0.875rem label minimum', () => {
+  expect(rule('.list-sub')).toMatch(/font-size: 0\.875rem/);
+});

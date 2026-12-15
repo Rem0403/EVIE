@@ -16,6 +16,14 @@ export function scrollToId(id) {
   document.getElementById(id)?.scrollIntoView?.({ behavior: behavior(), block: 'start' });
 }
 
+// A welcome-card or Help row taking you to something on Home: scrolls it to the middle and moves
+// focus there, so keyboard and screen-reader users land on it too.
+export function jumpTo(id) {
+  const el = document.getElementById(id);
+  el?.scrollIntoView?.({ behavior: behavior(), block: 'center' });
+  el?.focus({ preventScroll: true });
+}
+
 // Keeps `el` where it is on screen for `ms` while content above it grows or shrinks, like when
 // opening one accordion section closes a long one above it. Chrome does this by itself (scroll
 // anchoring); Safari doesn't, so without it the tapped header would shoot off the top.
