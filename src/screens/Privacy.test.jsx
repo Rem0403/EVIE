@@ -21,3 +21,8 @@ it('credits NLM for the medicine list, says how current it is, and carries NLM�
   expect(text).toMatch(/It is not the intention of NLM to provide specific medical advice, but rather to provide users with information to better understand their health and their medications\. NLM urges you to consult with a qualified physician for medical advice\./);
   expect(text).toMatch(/Medicine search happens on this phone/);
 });
+
+it('says it keeps how you’re involved, if you say', () => {
+  render(<Privacy onBack={vi.fn()} />);
+  expect(screen.getByText('How you’re involved, if you say: caregiver, family or friend, or your own words.')).toBeTruthy();
+});

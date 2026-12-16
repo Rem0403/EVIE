@@ -9,6 +9,8 @@ import PhotoPicker from '../components/PhotoPicker.jsx';
 import Icon from '../components/Icon.jsx';
 import CircleIconPicker from '../components/CircleIconPicker.jsx';
 import { DEFAULT_ICON } from '../lib/circleIcon.js';
+import InvolvementPicker from '../components/InvolvementPicker.jsx';
+import { cleanInvolvement } from '../lib/involvement.js';
 
 const NETWORK_TIMEOUT_MS = 15000;
 const STEPS = ['icon', 'names', 'team', 'meds'];
@@ -31,6 +33,8 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
   const [name, setName] = useState('');
   const [personName, setPersonName] = useState('');
   const [photo, setPhoto] = useState(googlePhoto);
+  // Whoever starts a circle is usually caring for the person, so that answer comes chosen.
+  const [involved, setInvolved] = useState({ involvement: 'care', note: '' });
   const [contacts, setContacts] = useState(() => [blankContact()]);
   const [meds, setMeds] = useState(() => [blankMed()]);
   const [busy, setBusy] = useState(false);
@@ -86,6 +90,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
         icon: icon.icon,
         iconColor: icon.iconColor,
         iconPhoto: icon.iconPhoto || undefined,
+        involvement: cleanInvolvement(involved.involvement, involved.note)[0],
       }), NETWORK_TIMEOUT_MS);
       onCreated(circle, name.trim());
     } catch (err) {
@@ -114,7 +119,12 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
 
   if (step === 'names') {
     return (
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); go('team'); }}>
+      <form className="stack" onSubmit={(e) => {
+        e.preventDefault();
+        const [, err] = cleanInvolvement(involved.involvement, involved.note);
+        if (err) setError(err);
+        else go('team');
+      }}>
         <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => go('icon')}><Icon name="back" size={16} />Back</button>
         {progress}
         <h1 ref={title} tabIndex={-1}>Start a care circle</h1>
@@ -130,6 +140,8 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
           Who is this circle for?
           <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder="Their first name" required maxLength={30} />
         </label>
+        <InvolvementPicker legend="How are you involved with them?" value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
+        {error && <p className="error">{error}</p>}
         <button className="btn primary big">Next</button>
       </form>
     );

@@ -53,6 +53,7 @@ it('says offline rather than "No circle found" when joining without a connection
   fireEvent.click(screen.getByText('Join with a code'));
   fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
   fireEvent.change(screen.getByPlaceholderText('e.g. Mom'), { target: { value: 'Mom' } });
+  fireEvent.click(screen.getByText('I help care for them'));
   fireEvent.click(screen.getByText('Join circle'));
   expect(screen.getByText(/You're offline/)).toBeTruthy();
   expect(screen.queryByText('No circle found with that code.')).toBeNull();
@@ -99,4 +100,45 @@ it('shows why Google sign-in failed, and who is signed in once it worked', async
   expect(screen.queryByText('Continue with Google')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(onSignOut).toHaveBeenCalled();
+});
+
+function fillJoin() {
+  fireEvent.click(screen.getByText('Join with a code'));
+  fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
+  fireEvent.change(screen.getByPlaceholderText('e.g. Mom'), { target: { value: 'Ms. Ruiz' } });
+}
+
+it('won’t join until you say how you’re involved', () => {
+  render(<Welcome uid="u1" onJoined={vi.fn()} />);
+  fillJoin();
+  fireEvent.click(screen.getByText('Join circle'));
+  expect(screen.getByText('Choose how you’re involved.')).toBeTruthy();
+  expect(joinCircleByCode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Family or friend'));
+  expect(screen.queryByText('Choose how you’re involved.')).toBeNull();
+});
+
+it('joins with your answer, and your own words for Other', async () => {
+  joinCircleByCode.mockResolvedValue({ id: 'c1', personName: 'Maya' });
+  const onJoined = vi.fn();
+  render(<Welcome uid="u1" onJoined={onJoined} />);
+  fillJoin();
+  expect(screen.getByRole('group', { name: 'How are you involved with them?' })).toBeTruthy();
+  fireEvent.click(screen.getByText('Other'));
+  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Teacher' } });
+  fireEvent.click(screen.getByText('Join circle'));
+  await waitFor(() => expect(onJoined).toHaveBeenCalled());
+  expect(joinCircleByCode).toHaveBeenCalledWith(expect.objectContaining({
+    displayName: 'Ms. Ruiz', involvement: { involvement: 'other', involvementNote: 'Teacher' },
+  }));
+});
+
+it('refuses an ID number in the Other note', () => {
+  render(<Welcome uid="u1" onJoined={vi.fn()} />);
+  fillJoin();
+  fireEvent.click(screen.getByText('Other'));
+  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Medicaid 12345678' } });
+  fireEvent.click(screen.getByText('Join circle'));
+  expect(screen.getByText(/Please don’t save ID numbers/)).toBeTruthy();
+  expect(joinCircleByCode).not.toHaveBeenCalled();
 });

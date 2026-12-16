@@ -3,6 +3,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { generateJoinCode, isCurrentCode, normalizeJoinCode } from '../lib/codes.js';
+import { involvementPatch } from '../lib/involvement.js';
 
 const circlesRef = collection(db, 'circles');
 const codeRef = (code) => doc(db, 'joinCodes', code);
@@ -10,8 +11,9 @@ const codeRef = (code) => doc(db, 'joinCodes', code);
 // The circle, your member doc and its join code are written together; the rules check them as one.
 // profile and meds are the care team and medications from setup, when it filled them in.
 // photo is your profile picture (see lib/avatar.js), when you chose one. icon, iconColor and
-// iconPhoto are the circle's icon (see lib/circleIcon.js).
-export async function createCircle({ uid, displayName, personName, profile, meds, photo, icon, iconColor, iconPhoto }) {
+// iconPhoto are the circle's icon (see lib/circleIcon.js). involvement is your cleaned answer
+// (lib/involvement.js), saved on your member record.
+export async function createCircle({ uid, displayName, personName, profile, meds, photo, icon, iconColor, iconPhoto, involvement }) {
   const ref = doc(circlesRef);
   const joinCode = generateJoinCode(personName);
   const circle = {
@@ -27,14 +29,14 @@ export async function createCircle({ uid, displayName, personName, profile, meds
   };
   const batch = writeBatch(db);
   batch.set(ref, circle);
-  batch.set(doc(ref, 'members', uid), { displayName, joinedAt: Timestamp.now(), ...(photo ? { photo } : {}) });
+  batch.set(doc(ref, 'members', uid), { displayName, joinedAt: Timestamp.now(), ...(photo ? { photo } : {}), ...involvement });
   batch.set(codeRef(joinCode), { circleId: ref.id });
   await batch.commit();
   return { id: ref.id, ...circle };
 }
 
 // Returns the circle, or null if the code doesn't match one.
-export async function joinCircleByCode({ uid, displayName, code, photo }) {
+export async function joinCircleByCode({ uid, displayName, code, photo, involvement }) {
   const normalized = normalizeJoinCode(code);
   if (!normalized) return null;
   const found = await getDoc(codeRef(normalized));
@@ -43,7 +45,7 @@ export async function joinCircleByCode({ uid, displayName, code, photo }) {
   // The member doc carries the code so the rules can check it before adding you.
   const batch = writeBatch(db);
   batch.update(ref, { memberIds: arrayUnion(uid) });
-  batch.set(doc(ref, 'members', uid), { displayName, joinCode: normalized, joinedAt: Timestamp.now(), ...(photo ? { photo } : {}) });
+  batch.set(doc(ref, 'members', uid), { displayName, joinCode: normalized, joinedAt: Timestamp.now(), ...(photo ? { photo } : {}), ...involvement });
   try {
     await batch.commit();
   } catch (err) {
@@ -114,6 +116,11 @@ export function setMyPhoto(circleId, uid, photo) {
   return updateDoc(doc(circlesRef, circleId, 'members', uid), { photo });
 }
 
+// How you're involved (a cleaned answer from lib/involvement.js). Queued like entries.
+export function setMyInvolvement(circleId, uid, answer) {
+  return updateDoc(doc(circlesRef, circleId, 'members', uid), involvementPatch(answer));
+}
+
 // Whoever started the circle: the first member. Only they can remove people (see firestore.rules).
 export const ownerOf = (circle) => circle.memberIds?.[0] || null;
 
@@ -123,6 +130,7 @@ export async function listMembers(circle) {
   const records = new Map(snap.docs.map((d) => [d.id, d.data()]));
   return (circle.memberIds || []).map((uid) => ({
     uid, name: records.get(uid)?.displayName || 'Someone', photo: records.get(uid)?.photo || '',
+    involvement: records.get(uid)?.involvement, involvementNote: records.get(uid)?.involvementNote,
   }));
 }
 

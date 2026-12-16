@@ -6,7 +6,7 @@ import {
   clearEvieStorage, deleteMediaDatabase, setNextNotice, takeNotice,
 } from './lib/wipe.js';
 import {
-  deleteCircle, findMyCircle, getCircle, leaveCircleForGood, ownerOf, setMyPhoto, subscribeCircle, subscribeMember, upgradeJoinCode,
+  deleteCircle, findMyCircle, getCircle, leaveCircleForGood, ownerOf, setMyInvolvement, setMyPhoto, subscribeCircle, subscribeMember, upgradeJoinCode,
 } from './data/circles.js';
 import { withTimeout } from './lib/timeout.js';
 import { HISTORY_STEPS } from './lib/summary.js';
@@ -17,7 +17,7 @@ import { subscribeGoals } from './data/goals.js';
 import { clearSession, loadSession, saveSession } from './lib/session.js';
 import { loadSeizureDraft } from './lib/seizureDraft.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
-import AppNav from './components/AppNav.jsx';
+import AppNav, { openLogSheet } from './components/AppNav.jsx';
 import InviteSheet from './components/InviteCode.jsx';
 import ProfileSheet from './components/ProfileSheet.jsx';
 import CircleIconSheet from './components/CircleIconSheet.jsx';
@@ -26,7 +26,7 @@ import { showToast } from './lib/toast.js';
 import Loader from './components/Loader.jsx';
 import Skeleton from './components/Skeleton.jsx';
 import Toast from './components/Toast.jsx';
-import { scrollToTop } from './lib/scroll.js';
+import { jumpTo, scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
 import Welcome from './screens/Welcome.jsx';
 import Timeline from './screens/Timeline.jsx';
@@ -43,6 +43,8 @@ import Goals from './screens/Goals.jsx';
 import GoalForm from './screens/GoalForm.jsx';
 import People from './screens/People.jsx';
 import Privacy from './screens/Privacy.jsx';
+import Help from './screens/Help.jsx';
+import { isTipSeen, isWelcomeHidden, markTipSeen, showSeizureTip } from './lib/involvement.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SYNC_TIMEOUT_MS = 8000;
@@ -76,6 +78,8 @@ export default function App() {
   const [demo, setDemo] = useState(false); // a "Try a demo" circle full of sample data
   const [inviteCode, setInviteCode] = useState(() => inviteCodeFrom());
   const [inviting, setInviting] = useState(false);
+  const [tipSeen, setTipSeen] = useState(isTipSeen); // the Seizure-button tip, once per phone
+  const [, setWelcomeTick] = useState(0); // re-render after the welcome card's Got it
   const [exited, setExited] = useState(null); // null | 'saving' | 'synced' | 'queued'
   const [notice, setNotice] = useState(takeNotice); // shown on the welcome screen, e.g. after leaving
   const [clearing, setClearing] = useState(''); // what's happening while this phone is cleared
@@ -382,10 +386,25 @@ export default function App() {
     console.error('photo', err);
     showToast("Couldn't save your photo. Try again.");
   });
+  const changeInvolvement = (answer) => setMyInvolvement(circle.id, user.uid, answer).catch((err) => {
+    console.error('involvement', err);
+    showToast("Couldn't save how you're involved. Try again.");
+  });
   const go = (next) => setScreen(next);
   // With no goal to log against yet, Goal opens the goals list, which explains them.
   const quickLog = (type) => go(type === 'goal' && !goals.some((g) => g.status === 'active') ? { name: 'goals' } : { name: 'quick', type });
   const home = () => setScreen({ name: 'timeline' });
+  // Help's rows act like the welcome card's; the ones on Home go there, then scroll to the card.
+  const helpAction = (action) => {
+    if (action === 'emergency') go({ name: 'emergency' });
+    else if (action === 'log') openLogSheet();
+    else {
+      home();
+      setTimeout(() => jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline'));
+    }
+  };
+  // Mirrors Timeline's rule, so the tip waits until the welcome card is gone (undefined: record not loaded yet).
+  const welcomeShowing = member ? circle.memberIds?.[0] !== user.uid && !isWelcomeHidden(circle.id) : undefined;
 
   let body;
   if (!circle) {
@@ -470,6 +489,9 @@ export default function App() {
           <People circle={circle} me={me} onBack={home} onInvite={() => setInviting(true)} onDeleteCircle={deleteCircleForEveryone} />
         );
         break;
+      case 'help':
+        body = <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home} />;
+        break;
       case 'privacy':
         body = <Privacy onBack={home} />;
         break;
@@ -515,6 +537,9 @@ export default function App() {
             photo={myPhoto}
             onProfile={() => setProfileOpen(true)}
             onCircleIcon={() => setIconOpen(true)}
+            involvement={member ? member.involvement ?? '' : undefined}
+            onLog={openLogSheet}
+            onWelcomeDone={() => setWelcomeTick((t) => t + 1)}
           />
         );
     }
@@ -523,7 +548,7 @@ export default function App() {
   // The nav is on every screen once in a circle, except while timing a seizure.
   const showNav = circle && screen.name !== 'seizure';
   // Any screen name the switch above doesn't handle falls through to the timeline (home).
-  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'people', 'privacy', 'schedule', 'emergency', 'careplan', 'summary'].includes(screen.name);
+  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'people', 'privacy', 'help', 'schedule', 'emergency', 'careplan', 'summary'].includes(screen.name);
   // Swiping sideways moves between Home and the Care summary, like the two tabs they are in the nav.
   const swipeable = circle && (atHome || screen.name === 'summary');
   function onTouchStart(e) {
@@ -558,6 +583,7 @@ export default function App() {
       {iconOpen && circle && <CircleIconSheet circle={circle} onClose={() => setIconOpen(false)} />}
       {profileOpen && circle && (
         <ProfileSheet circle={circle} me={me} photo={myPhoto} googlePhoto={googlePic} email={email}
+          involvement={member?.involvement} involvementNote={member?.involvementNote} onChangeInvolvement={changeInvolvement}
           onChangePhoto={changePhoto} onGoogle={signInWithGoogle} onSignOut={signOutOfGoogle} onClose={() => setProfileOpen(false)} />
       )}
       {showNav && (
@@ -582,6 +608,9 @@ export default function App() {
           onInvite={() => setInviting(true)}
           onPeople={() => go({ name: 'people' })}
           onPrivacy={() => go({ name: 'privacy' })}
+          onHelp={() => go({ name: 'help' })}
+          tip={showSeizureTip({ screen: atHome ? 'home' : 'other', sheetOpen: profileOpen || iconOpen || inviting, welcomeShowing, seen: tipSeen })}
+          onTipClose={() => { markTipSeen(); setTipSeen(true); }}
           onGoogle={signInWithGoogle}
           onSignOut={signOutOfGoogle}
           onExit={exitApp}

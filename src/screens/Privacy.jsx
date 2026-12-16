@@ -11,6 +11,7 @@ export default function Privacy({ onBack }) {
       <h2>What EVIE keeps</h2>
       <ul>
         <li>The names you type: yours, and the first name of the person the circle is for.</li>
+        <li>How you’re involved, if you say: caregiver, family or friend, or your own words.</li>
         <li>The care plan: seizure plan, allergies, diagnoses, medications, contacts, routines and documents’ names.</li>
         <li>Logs: seizures, medications, sleep, behavior, goals, notes and handoffs, with who logged them and when.</li>
         <li>The caregiver schedule and the family’s list of support programs.</li>

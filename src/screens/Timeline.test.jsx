@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntriesBatch: vi.fn(), addEntry: vi.fn() }));
 vi.mock('../data/circles.js', () => ({ updateCircle: vi.fn() }));
@@ -245,4 +245,68 @@ it('hides the calendar while loading and when nothing is logged', () => {
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
   rerender(<Timeline {...props} loading={false} historyDays={30} />);
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
+});
+
+describe('the welcome card for someone who joined', () => {
+  const joined = { ...props, circle: { ...props.circle, memberIds: ['u0', 'u1'] }, loading: false };
+  beforeEach(() => localStorage.clear());
+
+  it('welcomes a caregiver with three rows that open the real screens', () => {
+    const onEmergency = vi.fn();
+    const onLog = vi.fn();
+    render(<Timeline {...joined} involvement="care" onEmergency={onEmergency} onLog={onLog} />);
+    const card = screen.getByRole('region', { name: 'Welcome to Evie’s circle' });
+    expect(screen.queryByText('Getting started')).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: /If a seizure starts/ }));
+    expect(onEmergency).toHaveBeenCalled();
+    fireEvent.click(within(card).getByRole('button', { name: /Log what happens/ }));
+    expect(onLog).toHaveBeenCalled();
+    // No one has a shift on a new circle, so there's no card to jump to: the row only explains.
+    expect(within(card).queryByRole('button', { name: /Starting a shift/ })).toBeNull();
+    expect(within(card).getByText('Starting a shift')).toBeTruthy();
+  });
+
+  it('jumps to the handoff card when there is one', () => {
+    const entries = [{ id: 'a', type: 'note', occurredAt: Date.now() - 1000, note: 'Calm', createdByName: 'Dad' }];
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<Timeline {...joined} entries={entries} involvement="care" />);
+    fireEvent.click(screen.getByRole('button', { name: /Starting a shift/ }));
+    expect(scroll).toHaveBeenCalled();
+    expect(scroll.mock.instances[0].id).toBe('handoff-card');
+    expect(document.activeElement.id).toBe('handoff-card'); // keyboard and screen readers move there too
+  });
+
+  it('uses the family rows when there’s no answer', () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    render(<Timeline {...joined} involvement="" />);
+    const card = screen.getByRole('region', { name: 'Welcome to Evie’s circle' });
+    expect([...card.querySelectorAll('.setup-row strong')].map((s) => s.textContent))
+      .toEqual(['See how Evie’s doing', 'Evie’s Emergency info']);
+    fireEvent.click(within(card).getByRole('button', { name: /See how Evie’s doing/ }));
+    expect(scroll.mock.instances[0].id).toBe('timeline');
+    expect(document.activeElement.id).toBe('timeline');
+  });
+
+  it('goes for good after Got it, then the checklist can show', () => {
+    const { unmount } = render(<Timeline {...joined} involvement="family" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+    expect(screen.getByText('Getting started')).toBeTruthy();
+    unmount();
+    render(<Timeline {...joined} involvement="family" />);
+    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+  });
+
+  it('isn’t shown to whoever started the circle', () => {
+    render(<Timeline {...joined} me={{ uid: 'u0', name: 'Mom' }} involvement="care" />);
+    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+    expect(screen.getByText('Getting started')).toBeTruthy();
+  });
+
+  it('waits for your record before choosing rows', () => {
+    render(<Timeline {...joined} />);
+    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+  });
 });

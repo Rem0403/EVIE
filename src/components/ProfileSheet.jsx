@@ -1,14 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import PhotoPicker from './PhotoPicker.jsx';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
+import InvolvementPicker from './InvolvementPicker.jsx';
+import { cleanInvolvement } from '../lib/involvement.js';
 
 // Your picture in this circle, which everyone in it sees, and your Google account. Photo changes
 // save straight away (offline they're queued and sync later), so there's no separate Save button.
 // onGoogle resolves to an error message, or '' when done; onSignOut asks first, then clears the phone.
-export default function ProfileSheet({ circle, me, photo, googlePhoto, email = '', onChangePhoto, onGoogle, onSignOut, onClose }) {
-  const sheet = useSwipeDismiss(onClose);
+// How you're involved saves the same way: a chip at once, an Other note when you leave the field.
+export default function ProfileSheet({
+  circle, me, photo, googlePhoto, email = '', involvement = '', involvementNote = '', onChangeInvolvement,
+  onChangePhoto, onGoogle, onSignOut, onClose,
+}) {
+  // Closing by swipe, backdrop or Escape doesn't always blur the field first, so a typed Other note saves here too.
+  const close = () => {
+    if (involved.involvement === 'other' && (involved.involvement !== involvement || involved.note !== involvementNote)) {
+      const [answer] = cleanInvolvement(involved.involvement, involved.note);
+      if (answer) onChangeInvolvement(answer);
+    }
+    onClose();
+  };
+  const sheet = useSwipeDismiss(close);
   const title = useRef(null);
   const [googleError, setGoogleError] = useState('');
+  const [involved, setInvolved] = useState({ involvement, note: involvementNote });
+  const [involvedError, setInvolvedError] = useState('');
+
+  function save(next) {
+    const [answer, err] = cleanInvolvement(next.involvement, next.note);
+    setInvolvedError(err);
+    if (answer) onChangeInvolvement(answer);
+  }
+  function pick(next) {
+    setInvolved(next);
+    setInvolvedError('');
+    if (next.involvement !== 'other') save(next);
+  }
 
   async function google() {
     setGoogleError(await onGoogle());
@@ -16,10 +43,10 @@ export default function ProfileSheet({ circle, me, photo, googlePhoto, email = '
 
   useEffect(() => title.current?.focus(), []); // once, when it opens, so live updates don't move focus
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && close();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  });
 
   return (
     <div className="sheet-backdrop" onClick={sheet.dismiss}>
@@ -28,6 +55,9 @@ export default function ProfileSheet({ circle, me, photo, googlePhoto, email = '
         <h2 id="profile-title" ref={title} tabIndex={-1}>{me.name}</h2>
         <PhotoPicker name={me.name} photo={photo} googlePhoto={googlePhoto} onChange={onChangePhoto} />
         <p className="muted small">Everyone in {circle.personName}’s circle sees your photo next to your name.</p>
+        <InvolvementPicker legend={`How are you involved with ${circle.personName}?`} value={involved.involvement} note={involved.note}
+          onChange={pick} onNoteBlur={() => save(involved)} />
+        {involvedError && <p className="error" role="alert">{involvedError}</p>}
         <div className="group profile-google">
           {email ? (
             <>

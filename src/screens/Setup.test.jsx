@@ -52,7 +52,37 @@ it('saves the care team and medications with the new circle, in one go', async (
     meds: [{ name: 'Keppra', dose: '500 mg', times: ['08:00'], purpose: '', notes: '' }],
     icon: 'heart',
     iconColor: 'lavender',
+    involvement: { involvement: 'care' },
   });
+});
+
+it('asks how you’re involved, with “I help care for them” already chosen', async () => {
+  createCircle.mockResolvedValue({ id: 'c1' });
+  render(<Setup uid="u1" onCreated={vi.fn()} onCancel={vi.fn()} />);
+  toNames();
+  expect(screen.getByRole('group', { name: 'How are you involved with them?' })).toBeTruthy();
+  expect(screen.getByText('I help care for them').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByText('Family or friend'));
+  fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
+  fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
+  fireEvent.click(screen.getByText('Next'));
+  fireEvent.click(screen.getByText('Next'));
+  fireEvent.click(screen.getByText('Create circle'));
+  await waitFor(() => expect(createCircle).toHaveBeenCalled());
+  expect(createCircle.mock.calls[0][0].involvement).toEqual({ involvement: 'family' });
+});
+
+it('checks the Other note before leaving the names step', () => {
+  render(<Setup uid="u1" onCreated={vi.fn()} onCancel={vi.fn()} />);
+  toNames();
+  fireEvent.click(screen.getByText('Other'));
+  fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
+  fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
+  fireEvent.click(screen.getByText('Next'));
+  expect(screen.getByText('Say how you know them.')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Start a care circle' })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Aunt' } });
+  expect(screen.queryByText('Say how you know them.')).toBeNull();
 });
 
 it('ignores the empty rows it starts with, so skipping adds nothing', async () => {

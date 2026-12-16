@@ -91,13 +91,19 @@ service cloud.firestore {
             && (d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*')
               || d.photo.matches('https://lh[0-9]+[.]googleusercontent[.]com/[^\\s"<>]+')));
       }
+      // How someone is involved (lib/involvement.js): one of three answers, and a short note only with Other.
+      function validInvolvement(d) {
+        return (!('involvement' in d) || d.involvement in ['care', 'family', 'other'])
+          && (!('involvementNote' in d) || (d.get('involvement', '') == 'other'
+            && d.involvementNote is string && d.involvementNote.size() > 0 && d.involvementNote.size() <= 40));
+      }
       match /members/{uid} {
         allow read: if isMember(circleId);
         allow create, update: if uid == request.auth.uid && isMemberAfter(circleId)
-          && request.resource.data.keys().hasOnly(['displayName', 'joinCode', 'joinedAt', 'photo'])
+          && request.resource.data.keys().hasOnly(['displayName', 'joinCode', 'joinedAt', 'photo', 'involvement', 'involvementNote'])
           && request.resource.data.displayName is string && request.resource.data.displayName.size() > 0
           && request.resource.data.displayName.size() <= 60
-          && validPhoto(request.resource.data);
+          && validPhoto(request.resource.data) && validInvolvement(request.resource.data);
         // Your own record when you leave, or anyone's when whoever started the circle removes them.
         allow delete: if isMember(circleId)
           && (uid == request.auth.uid || request.auth.uid == get(circlePath(circleId)).data.memberIds[0]);

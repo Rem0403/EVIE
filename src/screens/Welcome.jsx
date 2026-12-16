@@ -8,6 +8,8 @@ import { normalizeJoinCode } from '../lib/codes.js';
 import { seedDemo } from '../data/demo.js';
 import { withTimeout } from '../lib/timeout.js';
 import { InviteCode } from '../components/InviteCode.jsx';
+import InvolvementPicker from '../components/InvolvementPicker.jsx';
+import { cleanInvolvement } from '../lib/involvement.js';
 
 const NETWORK_TIMEOUT_MS = 15000;
 const OFFLINE = "You're offline. Connect to the internet and try again.";
@@ -27,11 +29,17 @@ export default function Welcome({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [created, setCreated] = useState(null);
+  const [involved, setInvolved] = useState({ involvement: '', note: '' });
 
   async function handleJoin(e) {
     e.preventDefault();
     if (!normalizeJoinCode(code)) {
       setError('Codes look like MAYA-7KQ4-M2XP: a name, then 8 letters and numbers.');
+      return;
+    }
+    const [involvement, involvementError] = cleanInvolvement(involved.involvement, involved.note);
+    if (involvementError) {
+      setError(involvementError);
       return;
     }
     if (!navigator.onLine) {
@@ -41,7 +49,7 @@ export default function Welcome({
     setBusy(true);
     setError('');
     try {
-      const circle = await withTimeout(joinCircleByCode({ uid, displayName: name.trim(), code, photo: photoToSave(photo, googlePhoto) }), NETWORK_TIMEOUT_MS);
+      const circle = await withTimeout(joinCircleByCode({ uid, displayName: name.trim(), code, photo: photoToSave(photo, googlePhoto), involvement }), NETWORK_TIMEOUT_MS);
       if (circle) onJoined(circle, name.trim());
       else setError('No circle found with that code.');
     } catch (err) {
@@ -121,6 +129,7 @@ export default function Welcome({
           <legend>Your photo <span className="muted">(optional)</span></legend>
           <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={80} />
         </fieldset>
+        <InvolvementPicker legend="How are you involved with them?" value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Joining…' : 'Join circle'}</button>
         <button type="button" className="btn ghost" onClick={() => { setMode(null); setError(''); }}>Back</button>
