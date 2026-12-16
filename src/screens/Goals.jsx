@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from '../components/Icon.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import { GOAL_AREAS, GOAL_STATUS, goalProgress, progressText, sortGoals } from '../lib/goals.js';
 import { dayLabel, labelOf } from '../lib/format.js';
 
@@ -13,7 +14,7 @@ function whenText(ms, now) {
 
 // What they're working on (new words, asking for help, getting dressed), each with its own
 // practice log, kept apart from general notes.
-export default function Goals({ circle, goals, entries, onBack, onAdd, onEdit, onPractice }) {
+export default function Goals({ circle, goals, loading = false, entries, onBack, onAdd, onEdit, onPractice }) {
   const [now] = useState(() => Date.now());
   const sorted = sortGoals(goals);
 
@@ -28,7 +29,8 @@ export default function Goals({ circle, goals, entries, onBack, onAdd, onEdit, o
         What {circle.personName} is working on. Log each practice to see progress.
       </p>
 
-      {sorted.length === 0 && (
+      {loading && <Skeleton kind="item" count={2} label="Loading goals…" />}
+      {!loading && sorted.length === 0 && (
         <p className="empty">No goals yet. Add one they’re working on at home, in therapy or at school.</p>
       )}
 

@@ -35,6 +35,24 @@ it('lists resources with an overdue next step and tappable contact links', () =>
   expect(within(card).getByText('Call 555-0142').getAttribute('href')).toBe('tel:5550142');
 });
 
+it('waits on Our resources with placeholder cards, then opens the guide if nothing is saved', () => {
+  const props = { circle, onBack: vi.fn(), onAdd: vi.fn(), onEdit: vi.fn() };
+  const { container, rerender } = render(<Support {...props} resources={[]} loading />);
+  expect(container.querySelectorAll('.sk-item')).toHaveLength(2);
+  expect(screen.getByRole('status').textContent).toBe('Loading your resources…');
+  expect(screen.queryByText(/Nothing saved yet/)).toBeNull();
+  rerender(<Support {...props} resources={[]} loading={false} />);
+  expect(container.querySelector('.skeleton')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Start here' })).toBeTruthy();
+});
+
+it('stays on Our resources once loaded with something saved', () => {
+  const props = { circle, onBack: vi.fn(), onAdd: vi.fn(), onEdit: vi.fn() };
+  const { rerender } = render(<Support {...props} resources={[]} loading />);
+  rerender(<Support {...props} resources={[waiver]} loading={false} />);
+  expect(screen.getByText('Medicaid waiver programs')).toBeTruthy();
+});
+
 it('never turns a stored javascript: or data: link into something tappable', () => {
   // As if a member skipped the form and wrote these straight to the database.
   const hostile = [

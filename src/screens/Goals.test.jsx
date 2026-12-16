@@ -26,6 +26,13 @@ it('explains goals and offers to add one when there are none', () => {
   expect(h.onAdd).toHaveBeenCalled();
 });
 
+it('shows placeholder cards, not "No goals yet", while goals are loading', () => {
+  const { container } = render(<Goals circle={circle} goals={[]} entries={[]} loading {...handlers()} />);
+  expect(container.querySelectorAll('.sk-item')).toHaveLength(2);
+  expect(screen.getByRole('status').textContent).toBe('Loading goals…');
+  expect(screen.queryByText(/No goals yet/)).toBeNull();
+});
+
 it('shows each goal with its last two weeks of practice', () => {
   const h = handlers();
   const goals = [

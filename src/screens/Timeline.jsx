@@ -131,6 +131,14 @@ export default function Timeline({
             onHide={() => { hideGettingStarted(circle.id); setSetupHidden(true); }}
           />
         )}
+        {/* Where the stat tiles, Medications and Who's with will be, so Emergency info doesn't jump
+            down when they arrive. The timeline's placeholder below announces the wait. */}
+        {loading && (
+          <>
+            <Skeleton kind="tile" count={2} />
+            <Skeleton kind="card" count={2} />
+          </>
+        )}
         {!loading && (
           <>
             <button className="tile tint-seizure" onClick={() => showType('seizure')}>

@@ -25,13 +25,42 @@ const Stats = () => (
   </div>
 );
 
-const SHAPES = { entry: Entry, member: Member, stats: Stats };
+// A home stat tile (Seizures this week, Sleep last night): label, big number, detail.
+const Tile = () => (
+  <div className="tile skeleton sk-tile-card" aria-hidden="true">
+    <span className="sk-line" />
+    <span className="sk-value" />
+    <span className="sk-line short" />
+  </div>
+);
+
+// A full-width home card (Medications, Who's with): label, headline, detail.
+const Card = () => (
+  <div className="summary-card feature skeleton sk-card" aria-hidden="true">
+    <span className="sk-line short" />
+    <span className="sk-line" />
+    <span className="sk-line short" />
+  </div>
+);
+
+// A card in a list (a resource, a goal): title, status line, a line of detail and a button.
+const Item = () => (
+  <div className="card skeleton sk-item" aria-hidden="true">
+    <span className="sk-line" />
+    <span className="sk-line short" />
+    <span className="sk-line" />
+    <span className="sk-button" />
+  </div>
+);
+
+const SHAPES = { entry: Entry, member: Member, stats: Stats, tile: Tile, card: Card, item: Item };
 
 // Without a label it's decoration only, for when visible text nearby already says what's loading.
+// It then adds no wrapper, so the shapes can sit straight in a grid such as the home bento.
 export default function Skeleton({ kind, count = 1, label }) {
   const Shape = SHAPES[kind];
   const shapes = Array.from({ length: kind === 'stats' ? 1 : count }, (_, i) => <Shape key={i} />);
-  if (!label) return <div>{shapes}</div>;
+  if (!label) return <>{shapes}</>;
   return (
     <div role="status" aria-busy="true">
       <span className="sr-only">{label}</span>

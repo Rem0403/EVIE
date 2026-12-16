@@ -23,6 +23,15 @@ it('shows placeholder cards, not "Nothing logged yet", while entries are still l
   expect(container.querySelectorAll('.sk-circle').length).toBe(3);
 });
 
+it('holds the places of the home tiles and cards while loading, so Emergency info stays put', () => {
+  const { container } = render(<Timeline {...props} loading />);
+  const bento = container.querySelector('.bento');
+  expect(bento.querySelectorAll('.tile.skeleton')).toHaveLength(2);
+  expect(bento.querySelectorAll('.summary-card.skeleton')).toHaveLength(2);
+  expect(screen.queryByText('Seizures this week')).toBeNull();
+  expect(screen.getAllByRole('status')).toHaveLength(1); // one announcement for the whole screen
+});
+
 it('shows the empty message once loaded with no entries', () => {
   const { container } = render(<Timeline {...props} loading={false} />);
   expect(container.querySelector('.skeleton')).toBeNull();

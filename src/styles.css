@@ -319,6 +319,15 @@ button.summary-card:active { background: var(--fill); }
 .sk-stats { display: flex; flex-direction: column; gap: 12px; }
 .sk-stats .sk-tile { min-height: 72px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
 .sk-chart { height: 140px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+/* Home tiles and cards, and list cards: the real card's box with plain bars inside. Untinted, and not
+   tappable, so nothing looks ready before it is. */
+.skeleton.tile, .skeleton.summary-card { cursor: default; background: var(--surface); box-shadow: none; }
+.bento > .skeleton { margin: 0; }
+.sk-tile-card { gap: 10px; min-height: 112px; }
+.sk-tile-card .sk-value { width: 36px; height: 28px; border-radius: 8px; background: var(--border); display: block; }
+.sk-card { gap: 12px; min-height: 104px; }
+.sk-item { display: flex; flex-direction: column; gap: 12px; min-height: 140px; }
+.sk-item .sk-button { display: block; width: 110px; height: 36px; border-radius: 999px; background: var(--border); }
 
 .link-btn { align-self: flex-start; background: none; border: none; padding: 0; min-height: var(--tap); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .follow-up { padding-left: 0; padding-right: 0; }

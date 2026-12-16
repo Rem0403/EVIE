@@ -6,6 +6,7 @@ import {
 } from '../lib/resources.js';
 import { labelOf, toLocalInput } from '../lib/format.js';
 import Icon from '../components/Icon.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 import { holdInPlace } from '../lib/scroll.js';
 
 const shortDate = (ymd) => {
@@ -14,11 +15,13 @@ const shortDate = (ymd) => {
 };
 
 // The family's shared list of programs and groups, and a "Start here" guide for each stage.
-export default function Support({ circle, resources, onBack, onAdd, onEdit }) {
+export default function Support({ circle, resources, loading = false, onBack, onAdd, onEdit }) {
   const today = toLocalInput(Date.now()).slice(0, 10);
   const saved = new Set(resources.map((r) => r.name.trim().toLowerCase()));
-  // A family with nothing saved yet starts on the guide; after that, on their own list.
-  const [tab, setTab] = useState(resources.length ? 'resources' : 'guide');
+  // A family with nothing saved yet starts on the guide; after that, on their own list. Until the
+  // list arrives it waits on "Our resources", then moves to the guide if there's nothing in it.
+  const [picked, setTab] = useState(null);
+  const tab = picked || (loading || resources.length ? 'resources' : 'guide');
   const [openStage, setOpenStage] = useState(GUIDE[0].id); // one section open at a time
 
   return (
@@ -37,7 +40,8 @@ export default function Support({ circle, resources, onBack, onAdd, onEdit }) {
             <h2>Our resources</h2>
             <button className="btn small" onClick={() => onAdd(null)}>+ Add</button>
           </div>
-          {resources.length === 0 && (
+          {loading && <Skeleton kind="item" count={2} label="Loading your resources…" />}
+          {!loading && resources.length === 0 && (
             <p className="empty-inline muted">Nothing saved yet. Look through Start here, or add a program or group you already use.</p>
           )}
           {sortResources(resources).map((r) => {

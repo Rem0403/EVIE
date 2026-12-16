@@ -36,3 +36,26 @@ it('stays silent without a label, when visible text already explains the wait', 
   expect(screen.queryByRole('status')).toBeNull();
   expect(container.querySelector('.sk-stats').getAttribute('aria-hidden')).toBe('true');
 });
+
+it('draws home tiles and cards in the real cards\' boxes, untinted and not buttons', () => {
+  const { container } = render(<Skeleton kind="tile" count={2} />);
+  const tiles = container.querySelectorAll('.tile.skeleton');
+  expect(tiles).toHaveLength(2);
+  tiles.forEach((t) => expect(t.tagName).toBe('DIV'));
+  expect(container.innerHTML).not.toMatch(/tint-/);
+  cleanup();
+  const cards = render(<Skeleton kind="card" count={2} />).container;
+  expect(cards.querySelectorAll('.summary-card.skeleton')).toHaveLength(2);
+});
+
+it('adds no wrapper without a label, so the shapes sit straight in a grid', () => {
+  const { container } = render(<div className="bento"><Skeleton kind="tile" count={2} /></div>);
+  expect([...container.querySelector('.bento').children].every((c) => c.classList.contains('skeleton'))).toBe(true);
+});
+
+it('draws list cards with a button spot', () => {
+  const { container } = render(<Skeleton kind="item" count={2} label="Loading goals…" />);
+  expect(container.querySelectorAll('.sk-item')).toHaveLength(2);
+  expect(container.querySelectorAll('.sk-button')).toHaveLength(2);
+  expect(screen.getByRole('status').textContent).toBe('Loading goals…');
+});

@@ -24,6 +24,7 @@ import CircleIconSheet from './components/CircleIconSheet.jsx';
 import { isAllowedPhoto } from './lib/avatar.js';
 import { showToast } from './lib/toast.js';
 import Loader from './components/Loader.jsx';
+import Skeleton from './components/Skeleton.jsx';
 import Toast from './components/Toast.jsx';
 import { scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
@@ -84,7 +85,9 @@ export default function App() {
   const [historyDays, setHistoryDays] = useState(HISTORY_STEPS[0]);
   const [loadedDays, setLoadedDays] = useState(0);
   const [resources, setResources] = useState([]);
+  const [resourcesLoaded, setResourcesLoaded] = useState(false);
   const [goals, setGoals] = useState([]);
+  const [goalsLoaded, setGoalsLoaded] = useState(false);
   // Reopen an unsaved seizure after a reload so its timing isn't lost.
   const [screen, setScreen] = useState(() => (loadSeizureDraft() ? { name: 'seizure' } : { name: 'timeline' }));
   const swipeStart = useRef(null);
@@ -157,12 +160,20 @@ export default function App() {
 
   useEffect(() => {
     if (!circle) return undefined;
-    return subscribeResources(circle.id, setResources, (err) => console.error('resources subscription', err));
+    return subscribeResources(
+      circle.id,
+      (list) => { setResources(list); setResourcesLoaded(true); },
+      (err) => { console.error('resources subscription', err); setResourcesLoaded(true); },
+    );
   }, [circle?.id]);
 
   useEffect(() => {
     if (!circle) return undefined;
-    return subscribeGoals(circle.id, setGoals, (err) => console.error('goals subscription', err));
+    return subscribeGoals(
+      circle.id,
+      (list) => { setGoals(list); setGoalsLoaded(true); },
+      (err) => { console.error('goals subscription', err); setGoalsLoaded(true); },
+    );
   }, [circle?.id]);
 
   // Widening the window re-subscribes but keeps what's on screen until the wider list arrives.
@@ -195,6 +206,8 @@ export default function App() {
     setDemo(isDemo);
     setNotice('');
     setEntriesLoaded(false);
+    setResourcesLoaded(false);
+    setGoalsLoaded(false);
     setScreen({ name: 'timeline' });
   }
 
@@ -208,7 +221,9 @@ export default function App() {
     setHistoryDays(HISTORY_STEPS[0]);
     setLoadedDays(0);
     setResources([]);
+    setResourcesLoaded(false);
     setGoals([]);
+    setGoalsLoaded(false);
   }
 
   const PHONE_ONLY = 'Videos, photos and files saved only on this phone will be deleted from it, so share any you want to keep first.';
@@ -399,7 +414,9 @@ export default function App() {
         const back = () => setScreen(screen.back || { name: 'timeline' });
         body = entry
           ? <EntryDetail circle={circle} entry={entry} me={me} onBack={back} />
-          : <div className="center"><p className="muted">This entry was deleted.</p><button className="btn" onClick={back}>Back</button></div>;
+          : !entriesLoaded
+            ? <Skeleton kind="item" label="Loading this entry…" />
+            : <div className="center"><p className="muted">This entry was deleted.</p><button className="btn" onClick={back}>Back</button></div>;
         break;
       }
       case 'support':
@@ -407,6 +424,7 @@ export default function App() {
           <Support
             circle={circle}
             resources={resources}
+            loading={!resourcesLoaded}
             onBack={home}
             onAdd={(prefill) => go({ name: 'resource', prefill })}
             onEdit={(id) => go({ name: 'resource', id })}
@@ -417,7 +435,9 @@ export default function App() {
         const resource = screen.id ? resources.find((r) => r.id === screen.id) : null;
         const back = () => go({ name: 'support' });
         body = screen.id && !resource
-          ? <div className="center"><p className="muted">This resource was removed.</p><button className="btn" onClick={back}>Back</button></div>
+          ? !resourcesLoaded
+            ? <Skeleton kind="item" label="Loading this resource…" />
+            : <div className="center"><p className="muted">This resource was removed.</p><button className="btn" onClick={back}>Back</button></div>
           : <ResourceForm circle={circle} me={me} resource={resource} prefill={screen.prefill} onDone={back} />;
         break;
       }
@@ -426,6 +446,7 @@ export default function App() {
           <Goals
             circle={circle}
             goals={goals}
+            loading={!goalsLoaded}
             entries={entries}
             onBack={home}
             onAdd={() => go({ name: 'goal' })}
@@ -438,7 +459,9 @@ export default function App() {
         const goal = screen.id ? goals.find((g) => g.id === screen.id) : null;
         const back = () => go({ name: 'goals' });
         body = screen.id && !goal
-          ? <div className="center"><p className="muted">This goal was removed.</p><button className="btn" onClick={back}>Back</button></div>
+          ? !goalsLoaded
+            ? <Skeleton kind="item" label="Loading this goal…" />
+            : <div className="center"><p className="muted">This goal was removed.</p><button className="btn" onClick={back}>Back</button></div>
           : <GoalForm circle={circle} me={me} goal={goal} onDone={back} />;
         break;
       }
