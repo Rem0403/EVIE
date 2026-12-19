@@ -21,6 +21,17 @@ export default function ProfileSheet({
     onClose();
   };
   const sheet = useSwipeDismiss(close);
+  // Done, the backdrop and Escape first check a typed Other note, so one that can't be saved (an ID
+  // number in it, say) isn't dropped without a word: the sheet stays open with the reason.
+  function tryDismiss() {
+    // An empty note just isn't saved, as before; only a typed one that can't be saved holds the sheet.
+    const changed = involved.involvement !== involvement || involved.note !== involvementNote;
+    if (involved.involvement === 'other' && changed && involved.note.trim()) {
+      const [, err] = cleanInvolvement(involved.involvement, involved.note);
+      if (err) return setInvolvedError(err);
+    }
+    return sheet.dismiss();
+  }
   const title = useRef(null);
   const [googleError, setGoogleError] = useState('');
   const [involved, setInvolved] = useState({ involvement, note: involvementNote });
@@ -43,13 +54,13 @@ export default function ProfileSheet({
 
   useEffect(() => title.current?.focus(), []); // once, when it opens, so live updates don't move focus
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && close();
+    const onKey = (e) => e.key === 'Escape' && tryDismiss();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });
 
   return (
-    <div className="sheet-backdrop" onClick={sheet.dismiss}>
+    <div className="sheet-backdrop" onClick={tryDismiss}>
       <div ref={sheet.ref} {...sheet.handlers} className="sheet panel profile-sheet" role="dialog" aria-modal="true"
         aria-labelledby="profile-title" onClick={(e) => e.stopPropagation()}>
         <h2 id="profile-title" ref={title} tabIndex={-1}>{me.name}</h2>
@@ -72,7 +83,7 @@ export default function ProfileSheet({
           )}
           {googleError && <p className="error" role="alert">{googleError}</p>}
         </div>
-        <button className="btn" onClick={sheet.dismiss}>Done</button>
+        <button className="btn" onClick={tryDismiss}>Done</button>
       </div>
     </div>
   );

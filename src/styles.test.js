@@ -139,3 +139,7 @@ it('keeps the Seizure tip still, in rem, with a 48px close button', () => {
 it('keeps the small line under list rows at the 0.875rem label minimum', () => {
   expect(rule('.list-sub')).toMatch(/font-size: 0\.875rem/);
 });
+
+it('gives skeleton tiles their height over the later .tile rule', () => {
+  expect(css).toMatch(/\.skeleton\.sk-tile-card\s*\{[^}]*min-height:\s*156px/);
+});

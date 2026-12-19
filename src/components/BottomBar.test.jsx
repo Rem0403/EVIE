@@ -38,3 +38,10 @@ it('fills a live region that was already there, so screen readers announce the t
   expect(screen.getByRole('status')).toBe(region);
   expect(region.textContent).toBe(TIP);
 });
+
+it('leaves the tip alone when Escape is closing a sheet on top of it', () => {
+  const h = handlers();
+  render(<><div className="sheet-backdrop" /><BottomBar active="home" tip {...h} /></>);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(h.onTipClose).not.toHaveBeenCalled();
+});

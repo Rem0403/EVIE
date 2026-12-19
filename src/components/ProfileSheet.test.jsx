@@ -59,3 +59,16 @@ it('doesn’t save again on close when the note hasn’t changed', () => {
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(onChangeInvolvement).not.toHaveBeenCalled();
 });
+
+it('stays open with the reason when a typed Other note can’t be saved', () => {
+  const onChangeInvolvement = vi.fn();
+  const onClose = vi.fn();
+  render(<ProfileSheet {...props} onClose={onClose} involvement="care" onChangeInvolvement={onChangeInvolvement} onGoogle={vi.fn()} onSignOut={vi.fn()} />);
+  fireEvent.click(screen.getByText('Other'));
+  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Medicaid 12345678' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.getByRole('alert')).toBeTruthy();
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onChangeInvolvement).not.toHaveBeenCalled();
+});

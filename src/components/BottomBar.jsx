@@ -3,6 +3,8 @@ import Icon from './Icon.jsx';
 import { useIndicator } from './Tabs.jsx';
 import { SEIZURE_TIP } from '../lib/involvement.js';
 
+const OVERLAYS = '.sheet-backdrop, .preview-backdrop, dialog[open]';
+
 // Floating dark nav (5 items at most). The seizure button is the raised circle in the middle:
 // the biggest control on screen, always one thumb-tap away. The highlight circle slides between
 // Home and Care summary like the tabs, and fades out on screens that aren't in the nav.
@@ -11,7 +13,8 @@ export default function BottomBar({ active, onHome, onSeizure, onLog, onSummary,
   const nav = useRef(null);
   useEffect(() => {
     if (!tip) return undefined;
-    const onKey = (e) => e.key === 'Escape' && onTipClose();
+    // Escape belongs to an open sheet or popup first; closing that mustn't dismiss the tip for good.
+    const onKey = (e) => e.key === 'Escape' && !document.querySelector(OVERLAYS) && onTipClose();
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [tip, onTipClose]);

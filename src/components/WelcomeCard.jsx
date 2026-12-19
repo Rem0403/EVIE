@@ -6,7 +6,7 @@ import Icon from './Icon.jsx';
 export default function WelcomeCard({ person, rows, onAction, canDo, onDone }) {
   return (
     <section className="summary-card feature getting-started welcome-card" aria-labelledby="welcome-title">
-      <span className="card-label" id="welcome-title">Welcome to {person}’s circle</span>
+      <span className="card-label" id="welcome-title" role="heading" aria-level="2">Welcome to {person}’s circle</span>
       <WelcomeRows rows={rows} onAction={onAction} canDo={canDo} />
       <button className="card-action link-btn" onClick={onDone}>Got it</button>
     </section>
