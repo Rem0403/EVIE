@@ -3,7 +3,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
 
-const TIME_FIELDS = ['occurredAt', 'bedtime', 'wakeTime'];
+// createdAt: when it was logged (this phone's clock), apart from occurredAt, when it happened.
+// A dose marked missed at noon happened at 8 AM; "Since you last looked" goes by createdAt.
+const TIME_FIELDS = ['occurredAt', 'bedtime', 'wakeTime', 'createdAt'];
+const stamped = (entry) => ({ ...entry, createdAt: Date.now() });
 
 const entriesRef = (circleId) => collection(db, 'circles', circleId, 'entries');
 
@@ -27,13 +30,13 @@ function fromFirestore(snap) {
 // Returns the new id immediately. The write is queued locally (works offline) and syncs in the background.
 export function addEntry(circleId, entry) {
   const ref = doc(entriesRef(circleId));
-  setDoc(ref, toFirestore(entry)).catch((err) => console.error('addEntry failed', err));
+  setDoc(ref, toFirestore(stamped(entry))).catch((err) => console.error('addEntry failed', err));
   return ref.id;
 }
 
 export async function addEntriesBatch(circleId, entries) {
   const batch = writeBatch(db);
-  for (const entry of entries) batch.set(doc(entriesRef(circleId)), toFirestore(entry));
+  for (const entry of entries) batch.set(doc(entriesRef(circleId)), toFirestore(stamped(entry)));
   await batch.commit();
 }
 

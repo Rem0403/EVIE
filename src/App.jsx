@@ -25,6 +25,7 @@ import { isAllowedPhoto } from './lib/avatar.js';
 import { showToast } from './lib/toast.js';
 import Loader from './components/Loader.jsx';
 import Skeleton from './components/Skeleton.jsx';
+import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
@@ -37,6 +38,7 @@ import Summary from './screens/Summary.jsx';
 import CarePlan from './screens/CarePlan.jsx';
 import Emergency from './screens/Emergency.jsx';
 import Schedule from './screens/Schedule.jsx';
+import Reminders from './screens/Reminders.jsx';
 import Support from './screens/Support.jsx';
 import ResourceForm from './screens/ResourceForm.jsx';
 import Goals from './screens/Goals.jsx';
@@ -92,6 +94,9 @@ export default function App() {
   const [resourcesLoaded, setResourcesLoaded] = useState(false);
   const [goals, setGoals] = useState([]);
   const [goalsLoaded, setGoalsLoaded] = useState(false);
+  // This visit to the circle on this phone: the last one's time (for "Since you last looked"), and
+  // when this one began. Cleared by Got it.
+  const [visit, setVisit] = useState(null);
   // Reopen an unsaved seizure after a reload so its timing isn't lost.
   const [screen, setScreen] = useState(() => (loadSeizureDraft() ? { name: 'seizure' } : { name: 'timeline' }));
   const swipeStart = useRef(null);
@@ -161,6 +166,18 @@ export default function App() {
     if (!circle || !member || 'photo' in member || !isAllowedPhoto(googlePic) || !googlePic) return;
     setMyPhoto(circle.id, user.uid, googlePic).catch((err) => console.error('google photo', err));
   }, [circle?.id, member, googlePic]);
+
+  // Read once per circle per session: StrictMode runs effects twice in development, and a second
+  // read would find this visit's own time and show nothing.
+  const visits = useRef({});
+  useEffect(() => {
+    if (!circle) return;
+    if (!visits.current[circle.id]) {
+      const until = Date.now();
+      visits.current[circle.id] = { since: takeLastSeen(circle.id, until), until };
+    }
+    setVisit(visits.current[circle.id]);
+  }, [circle?.id]);
 
   useEffect(() => {
     if (!circle) return undefined;
@@ -490,13 +507,22 @@ export default function App() {
         );
         break;
       case 'help':
-        body = <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home} />;
+        body = (
+          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home}
+            onReminders={() => go({ name: 'reminders', back: { name: 'help' } })} />
+        );
         break;
       case 'privacy':
         body = <Privacy onBack={home} />;
         break;
       case 'schedule':
-        body = <Schedule circle={circle} onBack={home} />;
+        body = <Schedule circle={circle} onBack={home} onReminders={() => go({ name: 'reminders', back: { name: 'schedule' } })} />;
+        break;
+      case 'reminders':
+        body = (
+          <Reminders circle={circle} resources={resources} me={me} involvement={member?.involvement}
+            onBack={() => go(screen.back || { name: 'timeline' })} onOpenSchedule={() => go({ name: 'schedule' })} />
+        );
         break;
       case 'emergency':
         body = <Emergency circle={circle} onBack={home} onEditPlan={() => go({ name: 'careplan' })} />;
@@ -532,6 +558,13 @@ export default function App() {
             onCarePlan={() => go({ name: 'careplan' })}
             onEmergency={() => go({ name: 'emergency' })}
             onSchedule={() => go({ name: 'schedule' })}
+            onReminders={() => go({ name: 'reminders' })}
+            onSupport={() => go({ name: 'support' })}
+            visit={visit}
+            onVisitDone={() => {
+              visits.current[circle.id] = { ...visits.current[circle.id], since: null }; // stays gone if you switch circles and back
+              setVisit(null);
+            }}
             onInvite={() => setInviting(true)}
             onOpenResource={(id) => go({ name: 'resource', id })}
             photo={myPhoto}
@@ -548,7 +581,7 @@ export default function App() {
   // The nav is on every screen once in a circle, except while timing a seizure.
   const showNav = circle && screen.name !== 'seizure';
   // Any screen name the switch above doesn't handle falls through to the timeline (home).
-  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'people', 'privacy', 'help', 'schedule', 'emergency', 'careplan', 'summary'].includes(screen.name);
+  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'people', 'privacy', 'help', 'schedule', 'reminders', 'emergency', 'careplan', 'summary'].includes(screen.name);
   // Swiping sideways moves between Home and the Care summary, like the two tabs they are in the nav.
   const swipeable = circle && (atHome || screen.name === 'summary');
   function onTouchStart(e) {
@@ -604,6 +637,7 @@ export default function App() {
           onGoals={() => go({ name: 'goals' })}
           onCarePlan={() => go({ name: 'careplan' })}
           onSchedule={() => go({ name: 'schedule' })}
+          onReminders={() => go({ name: 'reminders' })}
           onSupport={() => go({ name: 'support' })}
           onInvite={() => setInviting(true)}
           onPeople={() => go({ name: 'people' })}

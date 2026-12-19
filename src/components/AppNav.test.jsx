@@ -8,7 +8,7 @@ import AppNav, { openLogSheet } from './AppNav.jsx';
 
 const handlers = () => ({
   onHome: vi.fn(), onSummary: vi.fn(), onSeizure: vi.fn(), onQuickLog: vi.fn(),
-  onCarePlan: vi.fn(), onSchedule: vi.fn(), onSupport: vi.fn(), onLeave: vi.fn(),
+  onCarePlan: vi.fn(), onSchedule: vi.fn(), onReminders: vi.fn(), onSupport: vi.fn(), onLeave: vi.fn(),
   onInvite: vi.fn(), onGoogle: vi.fn().mockResolvedValue(''), onSignOut: vi.fn(), onExit: vi.fn(),
 });
 const base = { circle: { id: 'c1', personName: 'Maya', joinCode: 'MAYA-7KQ4-M2XP' }, me: { uid: 'u1', name: 'Remy' } };
@@ -38,6 +38,14 @@ it('opens care plan, schedule and support from More', () => {
   fireEvent.click(screen.getByText('Caregiver schedule'));
   expect(h.onSchedule).toHaveBeenCalled();
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('opens Reminders from More', () => {
+  const h = handlers();
+  render(<AppNav {...base} {...h} active="home" />);
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Reminders/ }));
+  expect(h.onReminders).toHaveBeenCalled();
 });
 
 it('lets the viewer choose Light or Dark regardless of the phone setting', () => {

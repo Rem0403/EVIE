@@ -310,3 +310,42 @@ describe('the welcome card for someone who joined', () => {
     expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
   });
 });
+
+describe('Since you last looked', () => {
+  const seizure = { id: 's1', type: 'seizure', occurredAt: Date.now() - 3600_000, createdBy: 'u2', createdByName: 'Sam', durationSec: 40 };
+  const visit = { since: Date.now() - 86400_000, until: Date.now() };
+
+  it('opens Home with what others logged, above the other cards', () => {
+    const { container } = render(<Timeline {...props} entries={[seizure]} loading={false} visit={visit} onVisitDone={vi.fn()} />);
+    const first = container.querySelector('.bento').firstElementChild;
+    expect(first.classList.contains('since-card')).toBe(true);
+    expect(within(first).getByText(/1 seizure, today at .*, logged by Sam/)).toBeTruthy();
+  });
+
+  it('waits for entries, and isn’t there on a first visit', () => {
+    const { container, rerender } = render(<Timeline {...props} entries={[seizure]} loading visit={visit} onVisitDone={vi.fn()} />);
+    expect(container.querySelector('.since-card')).toBeNull();
+    rerender(<Timeline {...props} entries={[seizure]} loading={false} visit={{ since: null, until: Date.now() }} onVisitDone={vi.fn()} />);
+    expect(container.querySelector('.since-card')).toBeNull();
+  });
+
+  it('filters the timeline from a line, and Got it tells App', () => {
+    const onVisitDone = vi.fn();
+    render(<Timeline {...props} entries={[seizure]} loading={false} visit={visit} onVisitDone={onVisitDone} />);
+    fireEvent.click(screen.getByRole('button', { name: /1 seizure/ }));
+    expect(screen.getByRole('button', { name: 'Seizures' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(document.querySelector('.since-card')).getByRole('button', { name: 'Got it' }));
+    expect(onVisitDone).toHaveBeenCalled();
+  });
+});
+
+it('still warns on Home that reminders are out of date after every medicine was removed', () => {
+  localStorage.clear();
+  localStorage.setItem('evie.reminders.c1', JSON.stringify({
+    calendarId: 'cal1', fingerprint: 'sent with 8 AM medicines', choices: { meds: true, check: false, followUps: false, shifts: [] },
+  }));
+  const onReminders = vi.fn();
+  render(<Timeline {...props} circle={{ ...props.circle, meds: [] }} loading={false} onReminders={onReminders} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Update reminders' }));
+  expect(onReminders).toHaveBeenCalled();
+});

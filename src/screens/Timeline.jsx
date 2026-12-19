@@ -16,6 +16,9 @@ import {
   gettingStarted, hideGettingStarted, isGettingStartedHidden, lastSleep, recentSeizures,
 } from '../lib/home.js';
 import WelcomeCard from '../components/WelcomeCard.jsx';
+import SinceCard from '../components/SinceCard.jsx';
+import { sinceLastLooked } from '../lib/sinceLastLooked.js';
+import { remindersStale } from '../lib/googleCalendar.js';
 import { hideWelcome, isWelcomeHidden, welcomeRows } from '../lib/involvement.js';
 import { jumpTo, scrollToId } from '../lib/scroll.js';
 import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
@@ -38,7 +41,7 @@ const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
 // Navigation (Seizure, Log, More…) is the floating AppNav, shown on every screen.
 export default function Timeline({
   circle, me, entries, resources = [], loading = false, historyDays, onShowOlder,
-  onOpen, onCarePlan, onOpenResource, onEmergency, onSchedule, onInvite, photo = '', onProfile, onCircleIcon,
+  onOpen, onCarePlan, onOpenResource, onEmergency, onSchedule, onReminders, onSupport, visit, onVisitDone, onInvite, photo = '', onProfile, onCircleIcon,
   involvement, onLog, onWelcomeDone,
 }) {
   const [filter, setFilter] = useState(null);
@@ -108,6 +111,9 @@ export default function Timeline({
   }
   const { older, newer } = dayOpen ? neighborDays(groups.map((g) => g.key), dayOpen.key) : {};
 
+  // What others logged since your last visit on this phone; App forgets it on Got it.
+  const sinceLines = !loading && visit ? sinceLastLooked(entries, resources, visit.since, me.uid, visit.until) : null;
+
   // Tapping a stat tile shows those entries in the timeline below.
   function showType(type) {
     setFilter(type);
@@ -137,6 +143,9 @@ export default function Timeline({
       <h1 className="page-title">{circle.personName}’s day</h1>
 
       <div className="bento">
+        {sinceLines && (
+          <SinceCard lines={sinceLines} onFilter={showType} onSupport={onSupport} onDone={onVisitDone} />
+        )}
         {showWelcome && (
           <WelcomeCard person={circle.personName} rows={welcomeRows(involvement, circle.personName)} onAction={welcomeAction}
             canDo={(action) => action !== 'handoff' || hasHandoff}
@@ -172,8 +181,9 @@ export default function Timeline({
             </button>
           </>
         )}
-        {!loading && (circle.meds?.length > 0 || !showSetup) && (
-          <TodayMeds circle={circle} me={me} entries={entries} now={now} onSetUp={onCarePlan} />
+        {/* Out-of-date reminders keep it on Home even with no medicines, as their alerts still come. */}
+        {!loading && (circle.meds?.length > 0 || !showSetup || remindersStale(circle, resources, now)) && (
+          <TodayMeds circle={circle} me={me} entries={entries} now={now} onSetUp={onCarePlan} resources={resources} onReminders={onReminders} />
         )}
         {hasHandoff && (
           <Handoff circle={circle} me={me} entries={entries} now={now} />

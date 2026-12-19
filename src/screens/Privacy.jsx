@@ -25,6 +25,8 @@ export default function Privacy({ onBack }) {
         <li>Each phone keeps a copy of the circle so EVIE works without a signal.</li>
         <li>Medicine search happens on this phone: the medicine list comes with EVIE, so nothing you type in it is sent anywhere.</li>
         <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>
+        <li>Only if you tap it, <strong>Send reminders</strong> adds medicine times, follow-up dates and shift times to a calendar in your own Google account, titled with their first name and no other details. This phone remembers which calendar it made and what it sent, so it can tell you when the reminders are out of date.</li>
+        <li>This phone remembers when you last opened the circle, to show what others logged since.</li>
       </ul>
 
       <h2>Who can see it</h2>

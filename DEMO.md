@@ -37,6 +37,8 @@
 ## Smoke test after every deploy
 - [ ] **More** shows "Version: built …" with the time of this deploy's build on every phone you'll use (if not, fully close and reopen the app).
 - [ ] **More → Schedule** opens on **On now**, then the week starting today. **Send to Google Calendar** (with a test-user Gmail) adds an "EVIE – Maya care shifts" calendar in Google Calendar.
+- [ ] **More → Reminders**: as a caregiver, Medicine times and your own shifts start ticked. **Send reminders** (test-user Gmail) adds an "EVIE – Maya reminders" calendar with "Maya: 8 AM medicines" events and alerts, and no medicine names. Change a medicine time in the care plan → "Your reminders are out of date" on Reminders and on Today's meds → **Update** → the calendar matches. **Remove reminders** deletes it.
+- [ ] **Since you last looked**: phone B marks a dose missed and takes over; phone A reopens EVIE → the card lists "1 dose marked missed" and "… took over …"; the dose line filters the timeline to Meds; **Got it** hides it.
 - [ ] Welcome → **Try a demo with sample data** → home shows Maya's week and the demo banner; **End demo** returns to the welcome screen.
 - [ ] Home → **Invite** → **Copy code** copies the code; **Share invite link** → opening the link on another device shows the join form with the code filled in.
 - [ ] **Continue with Google** on phone A, then in a second browser **Continue with Google** with the same account → it opens the same circle. **Sign out of Google** (in More, or in your profile) returns to the welcome screen, which shows who's signed in with its own **Sign out**.

@@ -1,5 +1,5 @@
-// Google Calendar: send the weekly schedule to a calendar EVIE creates, and turn a week of
-// someone's events into shifts. Runs in the browser with a short-lived token from the
+// Google Calendar: send the weekly schedule, and reminders (see reminders.js), to calendars EVIE
+// creates, and turn a week of someone's events into shifts. Runs in the browser with a short-lived token from the
 // Google sign-in popup (see googleAccessToken in ../firebase.js); the token is never stored.
 
 export const SEND_SCOPES = ['https://www.googleapis.com/auth/calendar.app.created'];
@@ -8,15 +8,14 @@ export const IMPORT_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events.readonly',
 ];
 
+import {
+  cleanChoices, firstName, floating, followUpList, isFutureDate, reminderEvents, reminderFingerprint,
+} from './reminders.js';
+
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-// Local wall-clock time with no offset: Google reads it in `timeZone`, so 8:00 AM stays 8:00 AM across DST.
-function floating(day, time, addDays = 0) {
-  const d = new Date(day.getFullYear(), day.getMonth(), day.getDate() + addDays);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${time}:00`;
-}
 
 export function shiftToEvent(shift, timeZone, today) {
   const offset = [0, 1, 2, 3, 4, 5, 6].find((i) => shift.days.includes((today.getDay() + i) % 7));
@@ -95,6 +94,74 @@ export async function sendSchedule(token, circle) {
     await gcal(token, `/calendars/${encodeURIComponent(cal.id)}/events`, { method: 'POST', body: shiftToEvent(shift, timeZone, today) });
   }
   return (circle.schedule || []).length;
+}
+
+// Reminders (doses, follow-ups, picked shifts) go in their own calendar, so the shifts calendar
+// keeps its no-alerts rule. This phone remembers the calendar's id, the choices and a fingerprint
+// of what was sent; the fingerprint is saved only once every event is in, so a half-finished
+// send never looks up to date.
+const remindersKey = (circleId) => `evie.reminders.${circleId}`;
+
+export function savedReminders(circleId) {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(remindersKey(circleId)));
+  } catch {
+    return null;
+  }
+  if (!saved || typeof saved !== 'object' || !saved.calendarId) return null;
+  return saved.choices ? { ...saved, choices: cleanChoices(saved.choices) } : saved;
+}
+
+async function deleteCalendar(token, id) {
+  try {
+    await gcal(token, `/calendars/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    if (err.status !== 404 && err.status !== 410) throw err; // already deleted in Google: fine
+  }
+}
+
+// Replaces this phone's reminders calendar for the circle with a fresh one. Returns how many
+// events were added.
+export async function sendReminders(token, circle, resources, choices, now = Date.now()) {
+  const key = remindersKey(circle.id);
+  const old = savedReminders(circle.id);
+  if (old?.calendarId) await deleteCalendar(token, old.calendarId);
+  localStorage.removeItem(key);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const cal = await gcal(token, '/calendars', { method: 'POST', body: { summary: `EVIE – ${firstName(circle.personName)} reminders`, timeZone } });
+  localStorage.setItem(key, JSON.stringify({ calendarId: cal.id }));
+  const events = reminderEvents(circle, resources, choices, timeZone, now);
+  for (const body of events) {
+    await gcal(token, `/calendars/${encodeURIComponent(cal.id)}/events`, { method: 'POST', body });
+  }
+  localStorage.setItem(key, JSON.stringify({
+    calendarId: cal.id,
+    fingerprint: reminderFingerprint(circle, resources, choices, now),
+    followUps: choices.followUps ? followUpList(resources, now) : [],
+    timeZone,
+    choices,
+  }));
+  return events.length;
+}
+
+export async function removeReminders(token, circleId) {
+  const old = savedReminders(circleId);
+  if (old?.calendarId) await deleteCalendar(token, old.calendarId);
+  localStorage.removeItem(remindersKey(circleId));
+}
+
+// True when reminders were sent from this phone and the circle has changed in a way they show,
+// or the phone moved to another time zone (the alerts keep the old zone's times).
+// Follow-ups compare only those still ahead, so one whose day has passed isn't a change.
+export function remindersStale(circle, resources, now = Date.now()) {
+  const saved = savedReminders(circle.id);
+  if (!saved?.fingerprint || !saved.choices) return false;
+  if (reminderFingerprint(circle, resources, saved.choices, now) !== saved.fingerprint) return true;
+  if (saved.timeZone && saved.timeZone !== Intl.DateTimeFormat().resolvedOptions().timeZone) return true;
+  if (!saved.choices.followUps) return false;
+  const stillAhead = (saved.followUps || []).filter(([, date]) => isFutureDate(date, now));
+  return JSON.stringify(stillAhead) !== JSON.stringify(followUpList(resources, now));
 }
 
 export async function listCalendars(token) {

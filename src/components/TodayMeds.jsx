@@ -4,17 +4,31 @@ import { formatTime } from '../lib/format.js';
 import { addEntry, deleteEntry } from '../data/entries.js';
 import { showToast } from '../lib/toast.js';
 import Icon from './Icon.jsx';
+import { remindersStale } from '../lib/googleCalendar.js';
 
 // Today's scheduled doses. Once someone logs a dose, everyone sees who gave it, which stops
 // double doses and "did anyone give it?" between caregivers. The next dose's buttons stay on
 // the card, so logging it is still one tap; the full list is one more tap.
 const doseKey = ({ med, slot }) => `${med.name}@${slot}`;
 
-export default function TodayMeds({ circle, me, entries, now = Date.now(), onSetUp }) {
+// Reminders sent from this phone no longer match the schedule (they're a copy in Google Calendar).
+// A stale dose reminder is a safety problem, so it shows here, where doses are, as well as on Reminders.
+function StaleReminders({ onReminders, card = false }) {
+  return (
+    <div className={card ? 'summary-card feature stale-reminders' : 'stale-reminders card-sub'} role="status">
+      <span>Your reminders are out of date</span>
+      <button className="link-btn" onClick={onReminders} aria-label="Update reminders">Update</button>
+    </div>
+  );
+}
+
+export default function TodayMeds({ circle, me, entries, now = Date.now(), onSetUp, resources = [], onReminders }) {
   const [showAll, setShowAll] = useState(false);
+  const stale = !!onReminders && remindersStale(circle, resources, now);
 
   if (!circle.meds?.length) {
     return (
+      <>
       <button className="summary-card feature compact tint-med" onClick={onSetUp}>
         <span className="card-head">
           <span className="card-label"><Icon name="med" size={18} />Medications</span>
@@ -23,6 +37,8 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
         <span className="card-value sm">Add the daily medication schedule</span>
         <span className="card-sub">Then everyone can see which doses have been given today.</span>
       </button>
+      {stale && <StaleReminders onReminders={onReminders} card />}
+      </>
     );
   }
 
@@ -65,6 +81,7 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
       </span>
       <span className={due ? 'card-value' : 'card-value sm'}>{headline}</span>
       {missed > 0 && <span className="card-sub">{missed} missed today</span>}
+      {stale && <StaleReminders onReminders={onReminders} />}
       {shown.map((row) => {
         const { med, slot, entry, state } = row;
         return (

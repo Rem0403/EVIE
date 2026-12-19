@@ -15,9 +15,15 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Alternatives:** Railway (no permanent free plan, and built for servers EVIE doesn't have).
 - **Tradeoffs:** None significant at this size.
 
-**No push notifications for now.** Revisitable when a paid plan is acceptable. 2026-09-26.
+**No push notifications for now.** Revisitable when a paid plan is acceptable. 2026-09-26; reminders added 2026-12-19.
 - **Why:** Push needs Cloud Functions, which require the paid Blaze plan.
-- **Tradeoffs:** Live updates only reach phones that have the app open.
+- **Tradeoffs:** Live updates only reach phones that have the app open. Scheduled reminders now go through Google Calendar instead (see "Reminders through Google Calendar" below).
+
+**Reminders through Google Calendar; alerts when something happens wait for Blaze (project E).** Revisitable when a paid plan is acceptable. 2026-12-19.
+- **Why:** Dose times, follow-up dates and shifts are known in advance, so a calendar can carry them, and each person's own Google Calendar already notifies their phone. No server, so EVIE stays on the free Spark plan. Each person sends their own, which makes it opt-in per person.
+- **How it works:** **More → Reminders** sends an "EVIE – <first name> reminders" calendar with the same `calendar.app.created` scope and browser-only token as Send to Google Calendar (`sendReminders` in `src/lib/googleCalendar.js`, events from `src/lib/reminders.js`). Titles carry the first name and what it's about, never medicine names, doses, programs or notes, because they show on lock screens. The phone keeps a fingerprint of what it sent and says "Your reminders are out of date" (on Reminders and Today's medications) when the circle no longer matches. Home's **Since you last looked** card stands in for live alerts. It goes by when an entry was *logged*: new entries carry `createdAt` (the phone's clock, apart from `occurredAt`), so a dose marked missed at noon for 8 AM still shows; the rules accept it as an optional timestamp and never check it against the server's time, so a wrong phone clock can't get a seizure log refused. See `docs/superpowers/specs/2026-12-19-calendar-reminders-design.md`.
+- **Alternatives:** Blaze with Cloud Functions and Firebase Cloud Messaging (works when the app is closed, needs a card on file, and Home Screen install on iPhone); notifications from the page only while EVIE is open (unreliable once the phone closes the app).
+- **Tradeoffs:** Reminders are a copy: someone has to tap Update after changes. The "was the dose logged?" check comes every day, because a calendar can't see the log. Nothing alerts anyone when a seizure is logged, a timer passes 5 minutes or someone takes over until project E. People without a Google account get no reminders.
 
 ## Identity and security
 

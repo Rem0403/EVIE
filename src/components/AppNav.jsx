@@ -29,7 +29,7 @@ export const openLogSheet = () => window.dispatchEvent(new Event('evie-open-log'
 
 export default function AppNav({
   circle, me, resources = [], goals = [], demo, active, email = '', photo = '', onProfile,
-  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onSupport, onGoals, onInvite, onPeople, onPrivacy, onHelp,
+  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onReminders, onSupport, onGoals, onInvite, onPeople, onPrivacy, onHelp,
   tip = false, onTipClose,
   onGoogle, onSignOut, onExit, onLeave,
 }) {
@@ -133,6 +133,12 @@ export default function AppNav({
               <button className="list-row" onClick={fromMore(onCarePlan)}>Care plan<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={fromMore(onGoals)}>Goals<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={fromMore(onSchedule)}>Caregiver schedule<Icon name="chevron" size={18} /></button>
+              {onReminders && (
+                <button className="list-row" onClick={fromMore(onReminders)}>
+                  <span>Reminders<span className="list-sub">Doses, follow-ups and shifts in Google Calendar</span></span>
+                  <Icon name="chevron" size={18} />
+                </button>
+              )}
               <button className="list-row" onClick={fromMore(onSupport)}>Support<Icon name="chevron" size={18} /></button>
             </div>
             <div className="group appearance">

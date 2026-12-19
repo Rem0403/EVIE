@@ -19,7 +19,7 @@ const eventLabel = (e) => {
 const span = (s) => `${formatSlot(s.start)}–${formatSlot(s.end)}${s.end <= s.start ? ' (next day)' : ''}`;
 
 // Who is scheduled to be with them each week: paid caregivers, family, respite.
-export default function Schedule({ circle, onBack, now = Date.now() }) {
+export default function Schedule({ circle, onBack, onReminders, now = Date.now() }) {
   const schedule = circle.schedule || [];
   const current = onNow(schedule, now);
   const next = nextToday(schedule, now);
@@ -131,6 +131,12 @@ export default function Schedule({ circle, onBack, now = Date.now() }) {
                 </>
               )}
               <button className="btn" onClick={startImport} disabled={!!busy}>{busy === 'import' ? 'Importing…' : 'Import from Google Calendar'}</button>
+              {onReminders && (
+                <p className="small muted">
+                  Want alerts before shifts or doses?{' '}
+                  <button className="link-btn inline" onClick={onReminders}>Set up reminders</button>
+                </p>
+              )}
             </div>
           )}
 

@@ -326,6 +326,14 @@ describe('entries', () => {
     ];
     for (const [i, k] of kinds.entries()) await assertSucceeds(put('bob', `k${i}`, by('bob', 'Bob', k)));
   });
+  it('keeps when it was logged, as a timestamp only, and nobody can change it later', async () => {
+    const logged = Timestamp.fromMillis(Date.UTC(2026, 8, 30, 14));
+    await assertSucceeds(put('bob', 'c1', by('bob', 'Bob', { type: 'med', medName: 'Keppra', status: 'missed', slot: '08:00', createdAt: logged })));
+    await assertSucceeds(put('bob', 'c2', by('bob', 'Bob', { type: 'note', note: 'From an app before createdAt' })));
+    await assertFails(put('bob', 'c3', by('bob', 'Bob', { type: 'note', note: 'x', createdAt: 'noon' })));
+    await assertFails(put('bob', 'c4', by('bob', 'Bob', { type: 'note', note: 'x', createdAt: 12345 })));
+    await assertFails(updateDoc(doc(as('bob'), 'circles/c1/entries/c1'), { createdAt: T }));
+  });
   it('must be signed by the person logging them, under the name they joined with', async () => {
     await assertFails(put('bob', 'e3', by('alice', 'Alice', { type: 'note', note: 'x' })));
     await assertFails(put('bob', 'e3', by('bob', 'Mom', { type: 'note', note: 'x' })));

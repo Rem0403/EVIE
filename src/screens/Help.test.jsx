@@ -29,3 +29,11 @@ it('explains Starting a shift without a button when thereâ€™s no card about whoâ
   expect(screen.queryByRole('button', { name: /Starting a shift/ })).toBeNull();
   expect(screen.getByText('Starting a shift')).toBeTruthy();
 });
+
+it('points to Reminders', () => {
+  const onReminders = vi.fn();
+  render(<Help person="Maya" onAction={vi.fn()} onBack={vi.fn()} onReminders={onReminders} />);
+  expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Set up reminders' }));
+  expect(onReminders).toHaveBeenCalled();
+});

@@ -26,3 +26,10 @@ it('says it keeps how you’re involved, if you say', () => {
   render(<Privacy onBack={vi.fn()} />);
   expect(screen.getByText('How you’re involved, if you say: caregiver, family or friend, or your own words.')).toBeTruthy();
 });
+
+it('says what Send reminders puts in your Google Calendar, and what it leaves out', () => {
+  render(<Privacy onBack={() => {}} />);
+  expect(document.body.textContent).toContain(
+    'Send reminders adds medicine times, follow-up dates and shift times to a calendar in your own Google account, titled with their first name and no other details.',
+  );
+});

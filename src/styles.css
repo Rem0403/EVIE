@@ -620,7 +620,7 @@ video { background: var(--media-bg); }
 .shift-row:first-of-type { border-top: none; }
 .shift-name { display: block; font-weight: 500; }
 .shift-note { display: block; font-size: 0.9rem; }
-.check-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check-row { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; }   /* row, over the column every label gets */
 .check-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent-fill); }
 
 /* Seizure chart (care summary): bars grow in once, calmly; still under reduce motion (global rule). */
@@ -1184,3 +1184,21 @@ button.setup-row { cursor: pointer; }
 /* Never over a sheet or a photo, including ones Home opens itself (Take over). */
 body:has(.sheet-backdrop, .preview-backdrop) .seizure-tip { display: none; }
 /* End seizure tip */
+
+/* Reminders (More → Reminders): checkbox rows with a line of help under each, shift picks indented. */
+.reminder-choices { border: none; margin: 0; padding: 0; min-width: 0; }
+.reminders .check-row { min-height: var(--tap); align-items: flex-start; padding-top: 0.75rem; font-weight: 400; }
+.reminders .check-row input { margin-top: 0.125rem; }
+.reminders .check-row.indent { padding-left: 2.125rem; }
+.reminders .check-row input:disabled + span { color: var(--muted); }
+.reminders .check-head { font-weight: 600; }
+.reminders .check-head .list-sub { font-weight: 400; }
+.reminders .shift-pick { align-items: center; padding-top: 0; }   /* one line of text: center the box on it */
+.stack.tight { gap: 4px; }
+.link-btn.inline { min-height: var(--tap); font-size: inherit; text-decoration: underline; color: var(--accent); }
+.stale-reminders { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+/* Today's medications: reminders sent from this phone no longer match. Plain text color (not muted), so it reads as a to-do. */
+.summary-card .stale-reminders.card-sub { margin-top: 8px; color: var(--text); font-weight: 600; }
+.stale-reminders .link-btn { min-height: var(--tap); color: var(--accent); font-weight: 600; text-decoration: underline; }
+/* Since you last looked: the checklist card's rows, untinted; plain lines aren't buttons. */
+.since-card .setup-row:not(button) { cursor: default; }

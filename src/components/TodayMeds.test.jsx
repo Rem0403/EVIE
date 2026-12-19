@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'm1') }));
 
 import TodayMeds from './TodayMeds.jsx';
 import { addEntry } from '../data/entries.js';
+import { reminderFingerprint } from '../lib/reminders.js';
 
 const NOW = new Date(2026, 8, 28, 9, 30).getTime();
 const circle = { id: 'c1', meds: [{ name: 'Keppra', dose: '250 mg', times: ['08:00', '20:00'] }] };
@@ -53,4 +54,42 @@ it('invites setting up a schedule when there is none', () => {
   render(<TodayMeds circle={{ id: 'c1' }} me={me} entries={[]} onSetUp={onSetUp} />);
   fireEvent.click(screen.getByText('Add the daily medication schedule'));
   expect(onSetUp).toHaveBeenCalled();
+});
+
+describe('when reminders sent from this phone are out of date', () => {
+  const sent = (c) => localStorage.setItem('evie.reminders.c1', JSON.stringify({
+    calendarId: 'cal1', choices: { meds: true, check: false, followUps: false, shifts: [] },
+    fingerprint: reminderFingerprint(c, [], { meds: true, check: false, followUps: false, shifts: [] }, NOW),
+  }));
+  beforeEach(() => localStorage.clear());
+
+  it('says nothing before any were sent, or while they match', () => {
+    render(<TodayMeds circle={circle} me={me} entries={[]} onSetUp={vi.fn()} onReminders={vi.fn()} />);
+    expect(screen.queryByText('Your reminders are out of date')).toBeNull();
+    cleanup();
+    sent(circle);
+    render(<TodayMeds circle={circle} me={me} entries={[]} onSetUp={vi.fn()} onReminders={vi.fn()} />);
+    expect(screen.queryByText('Your reminders are out of date')).toBeNull();
+  });
+
+  it('says so after a medicine time changes, and Update opens Reminders', () => {
+    sent(circle);
+    const onReminders = vi.fn();
+    const changed = { ...circle, meds: [{ ...circle.meds[0], times: ['09:00', '20:00'] }] };
+    render(<TodayMeds circle={changed} me={me} entries={[]} onSetUp={vi.fn()} onReminders={onReminders} />);
+    expect(screen.getByText('Your reminders are out of date')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Update reminders' }));
+    expect(onReminders).toHaveBeenCalled();
+  });
+
+  it('still says so when every medicine was removed, without nesting buttons', () => {
+    sent(circle);
+    const onSetUp = vi.fn();
+    const onReminders = vi.fn();
+    const { container } = render(<TodayMeds circle={{ ...circle, meds: [] }} me={me} entries={[]} onSetUp={onSetUp} onReminders={onReminders} />);
+    expect(container.querySelector('button button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Update reminders' }));
+    expect(onReminders).toHaveBeenCalled();
+    expect(onSetUp).not.toHaveBeenCalled();
+  });
 });

@@ -169,3 +169,10 @@ it('labels the import button while it works', async () => {
   fireEvent.click(screen.getByText('Import from Google Calendar'));
   expect(await screen.findByRole('button', { name: /Importing…/ })).toBeTruthy();
 });
+
+it('offers reminders from the Google Calendar section', () => {
+  const onReminders = vi.fn();
+  render(<Schedule circle={circle} onBack={vi.fn()} onReminders={onReminders} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Set up reminders' }));
+  expect(onReminders).toHaveBeenCalled();
+});

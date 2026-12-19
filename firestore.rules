@@ -153,9 +153,12 @@ service cloud.firestore {
         return d.keys().hasOnly(['type', 'occurredAt', 'createdBy', 'createdByName', 'note', 'attachments', 'attachmentsOn',
             'durationSec', 'seizureType', 'triggers', 'rescueMedGiven', 'duringSleep', 'clipStatus', 'clipOn',
             'photoStatus', 'photoOn', 'medName', 'dose', 'status', 'slot', 'bedtime', 'wakeTime', 'quality',
-            'kind', 'before', 'helped', 'length', 'intensity', 'until', 'goalId', 'goalTitle', 'result'])
+            'kind', 'before', 'helped', 'length', 'intensity', 'until', 'goalId', 'goalTitle', 'result', 'createdAt'])
           && d.type in ['seizure', 'med', 'sleep', 'behavior', 'goal', 'note', 'handoff']
           && d.occurredAt is timestamp
+          // When it was logged, by the phone's clock. Not checked against the server's time: a phone
+          // with a wrong clock must never have a seizure log refused.
+          && (!('createdAt' in d) || d.createdAt is timestamp)
           && d.createdByName is string && d.createdByName.size() <= 60
           && text(d, 'note', 5000) && text(d, 'medName', 200) && text(d, 'dose', 100) && text(d, 'goalTitle', 200)
           && text(d, 'attachmentsOn', 60) && text(d, 'clipOn', 60) && text(d, 'photoOn', 60)

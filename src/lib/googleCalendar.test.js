@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  calendarErrorMessage, eventsToShifts, isShiftEvent, listCalendars, listWeekEvents, sendSchedule, shiftToEvent,
+  calendarErrorMessage, eventsToShifts, isShiftEvent, listCalendars, listWeekEvents, remindersStale, removeReminders,
+  savedReminders, sendReminders, sendSchedule, shiftToEvent,
 } from './googleCalendar.js';
 
 // Dec 14 2026 is a Monday.
@@ -128,5 +129,106 @@ describe('Google Calendar calls', () => {
     expect(calendarErrorMessage({ code: 'auth/popup-blocked' }, 'send')).toMatch(/blocked the Google window/);
     expect(calendarErrorMessage({ status: 500 }, 'import')).toBe("Couldn't import from Google Calendar. Try again.");
     expect(calendarErrorMessage({ status: 500 }, 'send')).toBe("Couldn't send to Google Calendar. Try again.");
+  });
+});
+
+describe('reminders calendar', () => {
+  const reply = (status, body = {}) => Promise.resolve({ ok: status < 300, status, json: () => Promise.resolve(body) });
+  const NOW = new Date(2026, 11, 14, 10).getTime();
+  const meds = [{ name: 'Keppra', dose: '500 mg', times: ['08:00', '20:00'], notes: '' }];
+  const circle = { id: 'c1', personName: 'Maya Rose', meds, schedule: [lee] };
+  const waiver = { id: 'r1', name: 'Waiver', nextStep: 'Call', nextDate: '2026-12-16' };
+  const choices = { meds: true, check: false, followUps: true, shifts: [] };
+  const sent = () => fetch.mock.calls.map(([url, o]) => `${o.method} ${url.replace('https://www.googleapis.com/calendar/v3', '')}`);
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+    localStorage.clear();
+  });
+
+  it('makes the reminders calendar, adds each event, and remembers what it sent', async () => {
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    expect(await sendReminders('tok', circle, [waiver], choices, NOW)).toBe(3);
+    expect(sent()).toEqual(['POST /calendars', 'POST /calendars/cal1/events', 'POST /calendars/cal1/events', 'POST /calendars/cal1/events']);
+    expect(JSON.parse(fetch.mock.calls[0][1].body).summary).toBe('EVIE – Maya reminders');
+    expect(fetch.mock.calls[1][1].headers.Authorization).toBe('Bearer tok');
+    const bodies = fetch.mock.calls.slice(1).map(([, o]) => o.body).join(' ');
+    expect(bodies).not.toMatch(/Keppra|500 mg|Waiver|Call|Rose/);
+    expect(savedReminders('c1')).toMatchObject({ calendarId: 'cal1', choices });
+    expect(savedReminders('c1').fingerprint).toBeTruthy();
+  });
+
+  it('replaces the calendar this phone sent before, and doesn’t touch the shifts calendar', async () => {
+    localStorage.setItem('evie.gcal.c1', 'shifts');
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    await sendReminders('tok', circle, [], choices, NOW);
+    fetch.mockClear();
+    fetch.mockImplementationOnce(() => reply(410)).mockImplementation(() => reply(200, { id: 'cal2' }));
+    await sendReminders('tok', circle, [], choices, NOW);
+    expect(sent()[0]).toBe('DELETE /calendars/cal1');
+    expect(savedReminders('c1').calendarId).toBe('cal2');
+    expect(localStorage.getItem('evie.gcal.c1')).toBe('shifts');
+  });
+
+  it('a failure part-way leaves the new calendar remembered, without a fingerprint, for the next send to delete', async () => {
+    fetch.mockImplementationOnce(() => reply(200, { id: 'half' }))
+      .mockImplementationOnce(() => reply(200, {}))
+      .mockImplementationOnce(() => reply(500));
+    await expect(sendReminders('tok', circle, [waiver], choices, NOW)).rejects.toMatchObject({ status: 500 });
+    expect(savedReminders('c1')).toEqual({ calendarId: 'half' });
+    expect(remindersStale(circle, [waiver], NOW)).toBe(false); // not sent, so nothing to be out of date
+    fetch.mockReset();
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    await sendReminders('tok', circle, [waiver], choices, NOW);
+    expect(sent()[0]).toBe('DELETE /calendars/half');
+  });
+
+  it('stops before creating anything when the old calendar can’t be deleted', async () => {
+    localStorage.setItem('evie.reminders.c1', JSON.stringify({ calendarId: 'old', fingerprint: 'x', choices }));
+    fetch.mockImplementationOnce(() => reply(403));
+    await expect(sendReminders('tok', circle, [], choices, NOW)).rejects.toMatchObject({ status: 403 });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(savedReminders('c1').calendarId).toBe('old');
+  });
+
+  it('removes the calendar and forgets it, even if Google already had', async () => {
+    localStorage.setItem('evie.reminders.c1', JSON.stringify({ calendarId: 'cal1', fingerprint: 'x', choices }));
+    fetch.mockImplementation(() => reply(404));
+    await removeReminders('tok', 'c1');
+    expect(sent()).toEqual(['DELETE /calendars/cal1']);
+    expect(savedReminders('c1')).toBeNull();
+  });
+
+  it('knows when the reminders are out of date', async () => {
+    expect(remindersStale(circle, [waiver], NOW)).toBe(false); // nothing sent
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    await sendReminders('tok', circle, [waiver], choices, NOW);
+    expect(remindersStale(circle, [waiver], NOW)).toBe(false);
+    expect(remindersStale({ ...circle, meds: [{ ...meds[0], notes: 'With food' }] }, [waiver], NOW)).toBe(false);
+    expect(remindersStale({ ...circle, meds: [{ ...meds[0], times: ['09:00', '20:00'] }] }, [waiver], NOW)).toBe(true);
+    expect(remindersStale(circle, [{ ...waiver, nextDate: '2026-12-18' }], NOW)).toBe(true);
+  });
+
+  it('doesn’t call reminders out of date just because a follow-up’s day has passed', async () => {
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    await sendReminders('tok', circle, [waiver], choices, NOW); // follow-up on Dec 16
+    const dec18 = new Date(2026, 11, 18, 10).getTime();
+    expect(remindersStale(circle, [waiver], dec18)).toBe(false);
+    expect(remindersStale(circle, [], dec18)).toBe(false); // done and removed after its day: nothing left to fire
+    expect(remindersStale(circle, [waiver, { id: 'r2', nextStep: 'Email', nextDate: '2026-12-20' }], dec18)).toBe(true); // a new one
+    expect(remindersStale(circle, [{ ...waiver, nextDate: '2026-12-21' }], dec18)).toBe(true); // moved later
+    expect(remindersStale(circle, [], NOW)).toBe(true); // removed before its day: the alert would still come
+  });
+
+  it('calls reminders out of date when the phone’s time zone changes', async () => {
+    fetch.mockImplementation(() => reply(200, { id: 'cal1' }));
+    await sendReminders('tok', circle, [], choices, NOW);
+    const saved = JSON.parse(localStorage.getItem('evie.reminders.c1'));
+    localStorage.setItem('evie.reminders.c1', JSON.stringify({ ...saved, timeZone: 'Pacific/Auckland' }));
+    expect(remindersStale(circle, [], NOW)).toBe(true);
+  });
+
+  it('treats unreadable saved data as nothing sent', () => {
+    localStorage.setItem('evie.reminders.c1', '{oops');
+    expect(savedReminders('c1')).toBeNull();
   });
 });
