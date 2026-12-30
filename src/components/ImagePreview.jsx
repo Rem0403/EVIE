@@ -30,7 +30,7 @@ export default function ImagePreview({ src, name, onClose }) {
     <div className="preview-backdrop" onClick={onClose}>
       <div className="preview" role="dialog" aria-modal="true" aria-label={`Preview of ${name}`} onClick={(e) => e.stopPropagation()}>
         <img src={src} alt={name} />
-        <button ref={close} className="preview-close" aria-label="Close preview" onClick={onClose}><Icon name="x" size={20} /></button>
+        <button ref={close} type="button" className="preview-close" aria-label="Close preview" onClick={onClose}><Icon name="x" size={20} /></button>
       </div>
     </div>
   );

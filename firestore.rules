@@ -131,6 +131,18 @@ service cloud.firestore {
           && validResource(request.resource.data);
       }
 
+      // Photos of medicines, each its own record so the circle's stays small. The medicine in `meds`
+      // holds the id. Same limits as profile pictures (src/lib/avatar.js), and never edited: a new
+      // photo is a new record.
+      match /medPhotos/{photoId} {
+        allow read, delete: if isMember(circleId);
+        allow create: if isMember(circleId)
+          && request.resource.data.keys().hasOnly(['photo', 'createdBy'])
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.photo is string && request.resource.data.photo.size() <= 60000
+          && request.resource.data.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*');
+      }
+
       // Goals the person is working on (speech, daily living…): any member can add, edit or remove one.
       function validGoal(d) {
         return d.keys().hasOnly(['title', 'area', 'status', 'details', 'workingWith',

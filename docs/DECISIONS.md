@@ -42,9 +42,9 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **How it works:** Any member can add, edit or remove a goal; `createdBy` is set once, like resources (rules + emulator tests). Each entry stores `goalTitle` as well as `goalId`, so practice still reads correctly after a goal is renamed or removed. Results are *on their own*, *with help* or *not yet*.
 - **Tradeoffs:** Goals load with the circle (no paging); fine for the handful a family works on.
 
-**A Getting started checklist instead of a tutorial.** Revisitable if testers still find home confusing. 2026-09-30.
-- **Why:** Tester feedback said home was cluttered for a first-time user. A tour of coach marks breaks whenever the layout changes and is usually skipped. The checklist replaces the empty cards on a new circle (the medication prompt, and the handoff card until there's something to hand off; the Seizures and Sleep tiles always stay, at Remy's request), and each step opens the place to do it. Steps drop off as the circle's own data shows them done, so a later member sees only what's left. No progress count or numbered circles: the list is short enough that they were decoration.
-- **Tradeoffs:** "Hide" is remembered per phone, not per person.
+**An optional tour, asked once, instead of automatic onboarding.** 2026-12-29. Replaces the Getting started list, the Welcome card and the tip bubble over the Seizure button.
+- **Why:** Remy wants nobody put through a tutorial, and the tip bubble covered Emergency info. Home asks once ("New to EVIE?", Start tour / No thanks); More → Help starts it any time. It runs as a card at the top of Home, in the page's own flow, so it can't cover anything and doesn't break when the layout changes. Steps still missing from the circle's setup (medications, seizure plan, invite) come last, only for whoever started the circle or helps with care.
+- **Tradeoffs:** Someone who taps No thanks isn't told what's left to set up; the Medications card still offers it. Remembered per phone, not per person.
 
 **Setup asks for the care team and medications, and writes the circle only at the end.** 2026-09-30.
 - **Why:** Tester feedback: creating a circle was too bare. The care team becomes the care plan's contacts (they need a phone, since they make up the emergency info), and medications become the daily schedule, using the same editors and validation as the care plan, including the ID-number guard. Writing once at the end means leaving halfway doesn't leave an empty circle.
@@ -82,7 +82,18 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Why:** Caregivers asked to see who is who. A 240px square JPEG is 10–30 KB, so it fits in the member document without Cloud Storage (which needs the Blaze plan).
 - **How it works:** You frame the photo in **Move and scale** (`src/components/PhotoCropper.jsx`, maths in `src/lib/crop.js`); the phone then crops and shrinks it (`src/lib/avatar.js`). `members/{uid}.photo` holds that JPEG as a data URL, the Google account picture's URL, or `''` once removed. The rules accept only those forms, at most 60,000 characters, and only on your own record. Everyone in the circle can read it. With Google sign-in, the Google picture is set once unless you have a photo or removed yours.
 - **Circle icon photos** (`circles/{id}.iconPhoto`) work the same way: a small JPEG made by the app, or `''`, at most 60,000 characters, set by any member. It may well be a photo of the person the circle is for, so like everything in the circle it's visible only to its members.
-- **Tradeoffs:** A photo is sent to Firestore, unlike seizure clips and entry photos, which stay on the phone (see the next decision; this only covers caregivers' own profile pictures). A Google picture loads from Google's servers. Leaving a circle deletes your member record and your photo with it.
+- **Tradeoffs:** A photo is sent to Firestore, unlike seizure clips and entry photos, which stay on the phone (see the decision below; this only covers caregivers' own profile pictures). A Google picture loads from Google's servers. Leaving a circle deletes your member record and your photo with it.
+
+**Photos of medicines are shared with the circle, each in its own small record.** 2026-12-29.
+- **Why:** Whoever gives a dose can check they have the right bottle or pill. That only works if every phone has the picture, so unlike log photos it can't stay on one phone.
+- **How it works:** The care plan and setup offer **Take photo** (the phone's back camera) and **Choose photo**, then **Move and scale** with a reminder to keep the full name, address and prescription number out of the frame. The JPEG (480px, at most 60,000 characters) goes in `circles/{id}/medPhotos/{photoId}`, and the medicine in `meds` holds only `photoId`. One record each keeps the circle document far below Firestore's 1 MB limit. Records are never edited: a new photo is a new record, and the old one is deleted. Photos load only when a medicine has one. They show beside a dose on Home, on Emergency info and in the care plan.
+- **With a logged dose:** **Log medication** has the same buttons. That photo's record uses the entry's own id and the entry says `photoStatus: 'shared'`, so it needed no rules change, and a refused photo never blocks the dose from being logged. It loads only when the entry is opened, and is deleted with it. It doesn't become the medicine's photo in the care plan.
+- **Not reading the label:** EVIE doesn't fill in the name or dose from the photo. A misread strength is a dosing error, so the dose is still typed or picked from the medicine list and checked against the label.
+- **Tradeoffs:** The rules must be deployed with the app. If they aren't, the medicine still saves and only its photo is refused. A phone on an older copy of the app that saves the care plan drops the photo's link.
+
+**Medications and contacts are short rows that open one at a time.** 2026-12-29.
+- **Why:** Every saved item used to show all its fields, so the care plan was mostly boxes nobody was changing. Medications also moved up, right after contacts, because they change most.
+- **Unsaved changes:** The bar, More and Cancel ask before dropping care plan changes. The Seizure button never asks.
 
 **Video and photos stay on the phone that recorded them (IndexedDB).** Revisitable: optional shared storage if families ask for it. 2026-09-26.
 - **Why:** Privacy, and Cloud Storage needs the Blaze plan.

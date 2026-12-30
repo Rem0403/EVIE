@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createCircle } from '../data/circles.js';
 import { cleanContacts, planIdError } from '../lib/careplan.js';
 import { cleanMeds } from '../lib/meds.js';
+import { photoChanges } from '../lib/medPhotos.js';
+import { saveMedPhotos } from '../data/medPhotos.js';
 import { withTimeout } from '../lib/timeout.js';
 import ContactsEditor, { blankContact } from '../components/ContactsEditor.jsx';
 import MedsEditor, { blankMed } from '../components/MedsEditor.jsx';
@@ -21,7 +23,7 @@ const OFFLINE = "You're offline. Connect to the internet and try again.";
 export const photoToSave = (photo, googlePhoto) => photo || (googlePhoto ? '' : undefined);
 
 // A medication row counts once something is typed in it (every new row starts with an 8 AM time).
-const isFilled = (m) => [m.name, m.dose, m.purpose, m.notes].some((v) => v?.trim());
+const isFilled = (m) => [m.name, m.dose, m.purpose, m.notes, m.photoId].some((v) => v?.trim());
 
 // Starting a circle, one short step at a time: its icon, names, who helps care, daily medications.
 // Nothing is saved until the last step, so leaving halfway doesn't leave an empty circle behind.
@@ -92,6 +94,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
         iconPhoto: icon.iconPhoto || undefined,
         involvement: cleanInvolvement(involved.involvement, involved.note)[0],
       }), NETWORK_TIMEOUT_MS);
+      saveMedPhotos(circle.id, uid, photoChanges([], medRows)); // the circle has to exist first
       onCreated(circle, name.trim());
     } catch (err) {
       console.error(err);

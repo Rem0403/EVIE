@@ -4,9 +4,12 @@ import { openPhoto } from '../lib/avatar.js';
 
 // Choosing a photo: the system picker (photo library or camera on a phone), then Move and scale.
 // Render `elements` somewhere in the component, put `buttonRef` on the button that calls open(),
-// so focus goes back to it afterwards. onChosen gets the finished photo. shape: see PhotoCropper.
-export function usePhotoChooser(onChosen, { shape } = {}) {
+// so focus goes back to it afterwards. onChosen gets the finished photo. crop: PhotoCropper's
+// shape, px and hint. openCamera() goes straight to the phone's back camera (a computer, which
+// can't, shows its file picker).
+export function usePhotoChooser(onChosen, crop) {
   const input = useRef(null);
+  const camera = useRef(null);
   const buttonRef = useRef(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -40,8 +43,9 @@ export function usePhotoChooser(onChosen, { shape } = {}) {
   const elements = (
     <>
       <input ref={input} type="file" accept="image/*" onChange={pick} hidden />
-      {cropping && <PhotoCropper img={cropping.img} shape={shape} onChoose={end} onCancel={() => end(null)} />}
+      <input ref={camera} type="file" accept="image/*" capture="environment" onChange={pick} hidden />
+      {cropping && <PhotoCropper img={cropping.img} {...crop} onChoose={end} onCancel={() => end(null)} />}
     </>
   );
-  return { open: () => input.current.click(), buttonRef, busy, error, setError, elements };
+  return { open: () => input.current.click(), openCamera: () => camera.current.click(), buttonRef, busy, error, setError, elements };
 }

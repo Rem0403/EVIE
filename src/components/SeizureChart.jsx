@@ -1,7 +1,7 @@
 import { chartText } from '../lib/summary.js';
 
 const W = 320;
-const H = 170;
+const H = 130;
 const PAD = { top: 16, right: 8, bottom: 30, left: 32 };
 
 // Seizures per day (or per week past 30 days) as calm SVG bars. Days with none show a faint
@@ -13,6 +13,8 @@ export default function SeizureChart({ bars, days }) {
   const slot = plotW / bars.length;
   const barW = Math.max(2, slot * 0.7);
   const floor = PAD.top + plotH;
+  // With many thin bars the last date, centered, would run off the right edge.
+  const atEdge = (i) => i === bars.length - 1 && slot < 32;
   const labelled = new Set([0, Math.floor((bars.length - 1) / 2), bars.length - 1]);
 
   return (
@@ -27,7 +29,7 @@ export default function SeizureChart({ bars, days }) {
             <rect className="chart-base" x={x} y={floor - 2} width={barW} height={2} rx={1} />
             {b.count > 0 && <rect className="chart-bar" x={x} y={floor - h} width={barW} height={h} rx={Math.min(4, barW / 2)} />}
             {labelled.has(i) && (
-              <text className="chart-axis" x={x + barW / 2} y={H - 8} textAnchor="middle">{b.label}</text>
+              <text className="chart-axis" x={atEdge(i) ? W - 2 : x + barW / 2} y={H - 8} textAnchor={atEdge(i) ? 'end' : 'middle'}>{b.label}</text>
             )}
           </g>
         );

@@ -9,8 +9,9 @@ const KEY_ZOOM = 1.15; // + and - zoom this much
 // Move and scale, like choosing a contact photo on iPhone: the photo behind a round cut-out,
 // dragged with one finger (or the mouse), pinched or scrolled to zoom. The zoom slider and the
 // arrow, + and - keys do the same without gestures. onChoose gets the finished photo.
-// shape: 'circle' (a profile picture) or 'rounded' (the rounded square of a circle icon).
-export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle' }) {
+// shape: 'circle' (a profile picture), 'rounded' (the rounded square of a circle icon) or 'square'
+// (a medicine: what's outside it really is cut off). px: the finished photo's size, when not a profile picture's. hint: shown under the title.
+export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle', px, hint }) {
   const w = img.naturalWidth;
   const h = img.naturalHeight;
   const stage = useRef(null);
@@ -93,7 +94,7 @@ export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle'
 
   function choose() {
     try {
-      onChoose(squareToDataUrl(img, cropSquare(view, w, h, box)));
+      onChoose(squareToDataUrl(img, cropSquare(view, w, h, box), px));
     } catch (err) {
       console.error('crop', err);
       setError(err.message || "Couldn't use that photo. Try a different one.");
@@ -121,6 +122,7 @@ export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle'
     <div className="cropper" role="dialog" aria-modal="true" aria-labelledby="cropper-title" onKeyDown={onKeyDown}
       onClick={stop} onTouchStart={stop} onTouchMove={stop} onTouchEnd={stop} onPointerDown={stop}>
       <h2 id="cropper-title" className="cropper-title">Move and scale</h2>
+      {hint && <p className="cropper-hint">{hint}</p>}
       <div
         ref={stage}
         className="cropper-stage"
@@ -135,7 +137,7 @@ export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle'
           <img className="cropper-img" src={img.src} alt="" draggable={false}
             style={{ width: w, height: h, transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${view.scale})` }} />
         )}
-        {box > 0 && <div className={`cropper-hole${shape === 'rounded' ? ' rounded' : ''}`} style={{ width: box, height: box }} aria-hidden="true" />}
+        {box > 0 && <div className={`cropper-hole${shape === 'circle' ? '' : ` ${shape}`}`} style={{ width: box, height: box }} aria-hidden="true" />}
       </div>
       <label className="cropper-zoom">
         <span className="sr-only">Zoom</span>

@@ -100,7 +100,7 @@ it('shows which version this phone is running at the bottom of More', () => {
   expect(screen.getByText(/^Version: built [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/)).toBeTruthy();
 });
 
-it('opens the Log sheet when asked from elsewhere (the welcome card, Help)', () => {
+it('opens the Log sheet when asked from elsewhere (the tour, Help)', () => {
   const h = handlers();
   render(<AppNav {...base} {...h} active="home" />);
   act(() => openLogSheet());
@@ -115,4 +115,16 @@ it('lists Help in More', () => {
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
   fireEvent.click(screen.getByRole('button', { name: 'Help' }));
   expect(onHelp).toHaveBeenCalled();
+});
+
+it('closes the Log and More sheets with Escape', () => {
+  render(<AppNav {...base} {...handlers()} active="home" />);
+  for (const name of ['Log something', 'More']) {
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'a' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  }
 });

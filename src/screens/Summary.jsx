@@ -52,7 +52,7 @@ export default function Summary({
   }
 
   return (
-    <section className="stack" ref={page}>
+    <section className="stack summary-page" ref={page}>
       <div className="spread no-print" style={{ flexWrap: 'wrap' }}>
         <button className="btn ghost small" onClick={onBack}><Icon name="back" size={16} />Back</button>
         <div className="row">

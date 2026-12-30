@@ -9,7 +9,8 @@ import { LONG_SEIZURE_SEC } from '../lib/summary.js';
 import Icon from '../components/Icon.jsx';
 import SeizureInfo from '../components/SeizureInfo.jsx';
 import EmergencyInfo from '../components/EmergencyInfo.jsx';
-import { SEIZURE_INFO } from '../lib/seizureInfo.js';
+import { useFitScreen } from '../lib/useFitScreen.js';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 
 const STEPS = 4;
@@ -27,7 +28,9 @@ export default function LogSeizure({ circle, me, onDone }) {
   const [showInfo, setShowInfo] = useState(false);
   const [showEmergency, setShowEmergency] = useState(false);
   const emergencySheet = useSwipeDismiss(() => setShowEmergency(false));
+  useEscape(showEmergency, emergencySheet.dismiss);
   const stepHeading = useRef(null);
+  const form = useFitScreen();
   const [seizureType, setSeizureType] = useState(draft?.seizureType ?? null);
   const [rescue, setRescue] = useState(draft?.rescue ?? null);
   const [triggers, setTriggers] = useState(draft?.triggers ?? []);
@@ -215,21 +218,23 @@ export default function LogSeizure({ circle, me, onDone }) {
   // the step on screen is left out, since its answer is right there.
   const answers = [
     [1, 'Type', seizureType ? labelOf(SEIZURE_TYPES, seizureType) : 'Skipped', !!seizureType],
-    [2, 'Rescue medication', rescue === null ? 'Skipped' : rescue ? 'Given' : 'Not given', rescue !== null],
-    [3, 'Possible triggers', triggers.map((t) => labelOf(TRIGGERS, t)).join(', ') || 'None picked', triggers.length > 0],
-    [4, 'Asleep when it started', 'Yes', duringSleep],
+    [2, 'Rescue med', rescue === null ? 'Skipped' : rescue ? 'Given' : 'Not given', rescue !== null],
+    [3, 'Triggers', triggers.map((t) => labelOf(TRIGGERS, t)).join(', ') || 'None picked', triggers.length > 0],
+    [4, 'Asleep', 'Yes', duringSleep],
     [4, 'Notes', note.trim(), !!note.trim()],
     [4, 'Video clip', file?.name, !!file],
   ].filter(([n, , , answered]) => n !== step && (answered || n < step));
   const heading = (text) => <h1 ref={stepHeading} tabIndex={-1}>{text}</h1>;
 
   return (
-    <section className="stack">
+    // Each step tightens itself to fit the phone without scrolling (useFitScreen, .seizure-form).
+    <section ref={form} className={`stack seizure-form step-${step}${answers.length ? ' has-answers' : ''}`}>
       <div className="spread">
         {step > 1
           ? <button className="btn ghost small" onClick={() => setStep(step - 1)}><Icon name="back" size={16} />Back</button>
           : <button className="btn small" onClick={() => setStopMs(null)}>Resume</button>}
         <span className="muted small">Step {step} of {STEPS}</span>
+        <button className="btn ghost small" onClick={cancel}>Discard</button>
       </div>
       <span className="step-dots" aria-hidden="true">
         {Array.from({ length: STEPS }, (_, i) => <span key={i} className={i < step ? 'on' : ''} />)}
@@ -242,11 +247,10 @@ export default function LogSeizure({ circle, me, onDone }) {
         {answers.length > 0 && (
           <ul className="recap-list" aria-label="Your answers so far">
             {answers.map(([n, label, value]) => (
-              <li key={label}>
+              <li key={label} className={label === 'Notes' ? 'wide' : undefined}>
                 <button type="button" className="recap-row" onClick={() => setStep(n)} aria-label={`Change ${label}: ${value}`}>
-                  <span className="recap-label">{label}</span>
+                  <span className="recap-label">{label}<Icon name="chevron" size={10} /></span>
                   <span className="recap-value">{value}</span>
-                  <Icon name="chevron" size={14} />
                 </button>
               </li>
             ))}
@@ -268,7 +272,6 @@ export default function LogSeizure({ circle, me, onDone }) {
                   onClick={() => choose(setSeizureType, key)}
                 >
                   <strong>{label}</strong>
-                  <span>{SEIZURE_INFO[key].short}</span>
                   {seizureType === key && <Icon name="check" size={18} className="choice-check" />}
                 </button>
               ))}
@@ -294,10 +297,9 @@ export default function LogSeizure({ circle, me, onDone }) {
 
         {step === 3 && (
           <>
-            {heading('Anything that might have set it off?')}
+            {heading('What might have set it off?')}
             <p className="muted">Pick any that apply, or none.</p>
             <ChipGroup options={TRIGGERS} value={triggers} onChange={setTriggers} multi />
-            <button className="btn" onClick={next}>Next</button>
           </>
         )}
 
@@ -306,8 +308,7 @@ export default function LogSeizure({ circle, me, onDone }) {
             {heading('How are they now?')}
             <button type="button" className={`choice${duringSleep ? ' on' : ''}`} aria-pressed={duringSleep}
               onClick={() => setDuringSleep(!duringSleep)}>
-              <strong>It happened while they were asleep</strong>
-              <span>Tap if it started during sleep</span>
+              <strong>Happened while asleep</strong>
               {duringSleep && <Icon name="check" size={18} className="choice-check" />}
             </button>
             <label>
@@ -323,11 +324,13 @@ export default function LogSeizure({ circle, me, onDone }) {
         )}
       </div>
 
-      {step < 3 && <button className="btn ghost small skip" onClick={next}>Skip<Icon name="chevron" size={14} /></button>}
-      {/* Small, set apart and plain until the last step, so it isn't tapped by accident while answering. */}
+      {/* Always in reach. Save keeps its own corner on every step, small and plain until the last one, so
+          tapping Skip or Next (even twice) never lands on it. */}
       <div className="seizure-finish">
-        <button className="btn ghost small" onClick={cancel}>Discard this seizure</button>
         <button className={`btn small${step === STEPS ? ' primary' : ''}`} onClick={save}>Save seizure</button>
+        {step < STEPS && (
+          <button className={`btn small ${step === 3 ? 'primary' : 'ghost'}`} onClick={next}>{step === 3 ? 'Next' : 'Skip'}<Icon name="chevron" size={14} /></button>
+        )}
       </div>
 
       {showInfo && <SeizureInfo onClose={() => setShowInfo(false)} />}

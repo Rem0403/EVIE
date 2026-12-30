@@ -10,7 +10,7 @@ beforeEach(() => {
 it("clears EVIE's saved state but keeps appearance and other sites' data", () => {
   localStorage.setItem('evie.session', '{"circleId":"c1"}');
   localStorage.setItem('evie.seizureDraft', '{}');
-  localStorage.setItem('evie.gettingStarted.hidden.c1', '1');
+  localStorage.setItem('evie.tour', 'done');
   localStorage.setItem('evie.theme', 'dark');
   localStorage.setItem('evie.palette', 'blue');
   localStorage.setItem('other', 'x');

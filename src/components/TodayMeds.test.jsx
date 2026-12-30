@@ -93,3 +93,12 @@ describe('when reminders sent from this phone are out of date', () => {
     expect(onSetUp).not.toHaveBeenCalled();
   });
 });
+
+it('shows a due dose’s amount, note and photo, so the right medicine is given', () => {
+  const med = { ...circle.meds[0], notes: 'Give with food', photoId: 'p1' };
+  render(<TodayMeds circle={{ ...circle, meds: [med] }} me={me} entries={[]} photos={{ p1: 'data:image/jpeg;base64,AAAA' }} onSetUp={vi.fn()} />);
+  expect(screen.getByText('250 mg · Give with food')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'See the photo of Keppra' }));
+  expect(screen.getByRole('dialog', { name: 'Preview of Keppra' })).toBeTruthy();
+  expect(addEntry).not.toHaveBeenCalled();
+});

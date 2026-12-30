@@ -62,8 +62,9 @@ export function cleanMeds(rows) {
       times: [...new Set(r.times.filter(Boolean))].sort(),
       purpose: (r.purpose || '').trim(),
       notes: (r.notes || '').trim(),
+      ...(r.photoId ? { photoId: r.photoId } : {}),
     }))
-    .filter((r) => r.name || r.dose || r.times.length || r.purpose || r.notes);
+    .filter((r) => r.name || r.dose || r.times.length || r.purpose || r.notes || r.photoId);
   const unnamed = meds.find((m) => !m.name);
   if (unnamed) return [null, 'Give each medication a name.'];
   const untimed = meds.find((m) => !m.times.length);

@@ -1,5 +1,6 @@
 import Media from './Media.jsx';
 import Icon from './Icon.jsx';
+import { SHARED_PHOTO } from '../lib/medPhotos.js';
 import { entryTitle, formatTime, TYPE_META } from '../lib/format.js';
 
 // One timeline entry in the summary-card pattern: type icon and label, time, then the entry itself.
@@ -17,6 +18,7 @@ export default function EntryCard({ entry, onClick }) {
         <span className="card-value sm">{entryTitle(entry)}</span>
         <span className="entry-meta">
           Logged by {entry.createdByName || 'someone'}
+          {entry.photoStatus === SHARED_PHOTO && ' · Photo'}
           {entry.attachments?.length > 0 && ` · ${entry.attachments.length} file${entry.attachments.length > 1 ? 's' : ''}`}
         </span>
         {uploading && <span className="entry-meta">Saving…</span>}

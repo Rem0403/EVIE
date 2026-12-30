@@ -22,3 +22,10 @@ it('shows the code big and copies just the code', async () => {
   expect(await screen.findByText('Code copied.')).toBeTruthy();
   expect(writeText).toHaveBeenCalledWith('MAYA-7KQ4-M2XP');
 });
+
+it('closes with Escape', () => {
+  const onClose = vi.fn();
+  render(<InviteSheet circle={circle} onClose={onClose} />);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

@@ -4,6 +4,7 @@ import { formatTime } from '../lib/format.js';
 import { addEntry, deleteEntry } from '../data/entries.js';
 import { showToast } from '../lib/toast.js';
 import Icon from './Icon.jsx';
+import MedPhoto from './MedPhoto.jsx';
 import { remindersStale } from '../lib/googleCalendar.js';
 
 // Today's scheduled doses. Once someone logs a dose, everyone sees who gave it, which stops
@@ -22,7 +23,7 @@ function StaleReminders({ onReminders, card = false }) {
   );
 }
 
-export default function TodayMeds({ circle, me, entries, now = Date.now(), onSetUp, resources = [], onReminders }) {
+export default function TodayMeds({ circle, me, entries, now = Date.now(), onSetUp, resources = [], onReminders, photos = {} }) {
   const [showAll, setShowAll] = useState(false);
   const stale = !!onReminders && remindersStale(circle, resources, now);
 
@@ -65,11 +66,11 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
 
   const missed = rows.filter((r) => r.state === 'missed').length;
   const due = next?.state === 'due';
+  // While the next dose isn't due yet, its own row says when it is; the count sits in the corner.
+  const waiting = next && !due;
   const headline = !next
-    ? <span className="with-icon"><Icon name="check" size={16} />All {rows.length} doses logged today</span>
-    : due
-      ? `${formatSlot(next.slot)} ${next.med.name} is due`
-      : `${given} of ${rows.length} given · next ${formatSlot(next.slot)}`;
+    ? <span className="with-icon"><Icon name="check" size={16} />{rows.length === 1 ? 'Today’s dose is logged' : `All ${rows.length} doses logged today`}</span>
+    : `${formatSlot(next.slot)} ${next.med.name} is due`;
 
   // In the medication color. Size follows what needs doing: big with a strong outline while a dose
   // is due, one calm line otherwise.
@@ -77,19 +78,23 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
     <section className={`summary-card feature tint-med ${due ? 'due' : 'compact'}`} aria-labelledby="today-meds-title">
       <span className="card-head">
         <span className="card-label" id="today-meds-title"><Icon name="med" size={18} />Medications</span>
-        <span className="card-time">Today</span>
+        <span className="card-time">{waiting ? `${given} of ${rows.length} given` : 'Today'}</span>
       </span>
-      <span className={due ? 'card-value' : 'card-value sm'}>{headline}</span>
+      {!waiting && <span className={due ? 'card-value' : 'card-value sm'}>{headline}</span>}
+      {due && [next.med.dose, next.med.notes].some(Boolean) && (
+        <span className="dose-detail">{[next.med.dose, next.med.notes].filter(Boolean).join(' · ')}</span>
+      )}
       {missed > 0 && <span className="card-sub">{missed} missed today</span>}
       {stale && <StaleReminders onReminders={onReminders} />}
       {shown.map((row) => {
         const { med, slot, entry, state } = row;
         return (
           <div key={doseKey(row)} className={`dose dose-${state}`}>
+            <MedPhoto photo={photos[med.photoId]} name={med.name} />
             {/* When only the due dose is shown, the headline already names it. */}
             {(showAll || !due) && (
               <div className="dose-what">
-                <span className="dose-time">{formatSlot(slot)}</span>
+                <span className="dose-time">{showAll ? '' : 'Next: '}{formatSlot(slot)}</span>
                 <span>{[med.name, med.dose].filter(Boolean).join(' · ')}</span>
               </div>
             )}

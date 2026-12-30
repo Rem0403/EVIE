@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { detailRows, TYPE_META } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { deleteEntry } from '../data/entries.js';
 import { attachMedia } from '../data/clips.js';
+import { saveMedPhotos, subscribeMedPhoto } from '../data/medPhotos.js';
+import { SHARED_PHOTO } from '../lib/medPhotos.js';
+import MedPhoto from '../components/MedPhoto.jsx';
 import Media from '../components/Media.jsx';
 import AttachmentList from '../components/AttachmentList.jsx';
 import Icon from '../components/Icon.jsx';
@@ -10,6 +13,12 @@ import Icon from '../components/Icon.jsx';
 export default function EntryDetail({ circle, entry, me, onBack }) {
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState('');
+  const hasMedPhoto = entry.type === 'med' && entry.photoStatus === SHARED_PHOTO;
+  const [medPhoto, setMedPhoto] = useState('');
+  useEffect(() => {
+    if (!hasMedPhoto) return undefined;
+    return subscribeMedPhoto(circle.id, entry.id, (_, photo) => setMedPhoto(photo), (err) => console.error('dose photo', err));
+  }, [circle.id, entry.id, hasMedPhoto]);
   const meta = TYPE_META[entry.type] || TYPE_META.note;
   const canAttachClip = entry.type === 'seizure' && entry.clipStatus !== 'done' && progress === null;
   // "uploading" with no save running here means a save was cut off (or another phone is mid-save).
@@ -38,6 +47,7 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
 
   function remove() {
     if (!window.confirm('Delete this entry for everyone?')) return;
+    if (hasMedPhoto) saveMedPhotos(circle.id, me.uid, { add: [], remove: [entry.id] });
     deleteEntry(circle.id, entry.id).catch((err) => console.error('delete failed', err));
     onBack();
   }
@@ -48,7 +58,9 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
       <h1 className={`with-icon type-${entry.type}`}><Icon name={entry.type} size={28} />{meta.label}</h1>
 
       <Media entry={entry} kind="clip" preload="metadata" shareable />
-      <Media entry={entry} kind="photo" />
+      {hasMedPhoto
+        ? <MedPhoto photo={medPhoto} name={entry.medName} large />
+        : <Media entry={entry} kind="photo" />}
       <AttachmentList items={entry.attachments} on={entry.attachmentsOn} />
 
       <dl className="detail-rows card">

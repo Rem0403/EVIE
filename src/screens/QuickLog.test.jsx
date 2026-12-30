@@ -3,6 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'n1') }));
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
+vi.mock('../components/MedPhotoField.jsx', () => ({ default: ({ onChange }) => <button type="button" onClick={() => onChange({ photoId: 'x', photo: 'data:x' })}>Fake photo</button> }));
 vi.mock('../lib/attachments.js', async (orig) => ({ ...(await orig()), saveAttachments: vi.fn() }));
 vi.mock('../lib/medicines.js', async (orig) => {
   const real = await orig();
@@ -12,6 +14,7 @@ vi.mock('../lib/medicines.js', async (orig) => {
 
 import QuickLog from './QuickLog.jsx';
 import { addEntry } from '../data/entries.js';
+import { saveMedPhotos } from '../data/medPhotos.js';
 import { saveAttachments } from '../lib/attachments.js';
 
 URL.createObjectURL = vi.fn(() => 'blob:x');
@@ -125,4 +128,21 @@ it('picks a medication from the list and saves both names and the strength', asy
   fireEvent.click(await screen.findByRole('option', { name: 'Keppra · Oral Pill · levetiracetam' }));
   fireEvent.click(screen.getByText('Save'));
   expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({ type: 'med', medName: 'Keppra (levetiracetam)', dose: '250 mg' }));
+});
+
+it('saves a photo with a logged dose, under the entry’s own id', () => {
+  const med = () => render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="med" entries={[]} onDone={vi.fn()} />);
+  med();
+  fireEvent.change(screen.getByLabelText('Medication'), { target: { value: 'Keppra' } });
+  fireEvent.click(screen.getByText('Fake photo'));
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry.mock.calls[0][1]).toMatchObject({ type: 'med', medName: 'Keppra', photoStatus: 'shared' });
+  expect(saveMedPhotos).toHaveBeenCalledWith('c1', 'u1', { add: [{ id: 'n1', photo: 'data:x' }], remove: [] });
+  cleanup();
+  vi.clearAllMocks();
+  med();
+  fireEvent.change(screen.getByLabelText('Medication'), { target: { value: 'Keppra' } });
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry.mock.calls[0][1].photoStatus).toBeUndefined();
+  expect(saveMedPhotos).not.toHaveBeenCalled();
 });

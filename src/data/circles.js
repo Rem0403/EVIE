@@ -169,12 +169,12 @@ export async function removeMember(circle, uid) {
 const BATCH_LIMIT = 400; // Firestore allows 500 writes in one batch
 
 // Deletes the circle and everything in it, for everyone: entries (all of them, not just the ones
-// loaded), goals, resources, member records and its code, then the circle itself last, because
+// loaded), goals, resources, medicine photos, member records and its code, then the circle itself last, because
 // the rules check membership against it. Only whoever started the circle may (firestore.rules).
 export async function deleteCircle(circle) {
   const ref = doc(circlesRef, circle.id);
   const refs = [];
-  for (const sub of ['entries', 'goals', 'resources', 'members']) {
+  for (const sub of ['entries', 'goals', 'resources', 'medPhotos', 'members']) {
     const snap = await getDocs(collection(ref, sub));
     refs.push(...snap.docs.map((d) => d.ref));
   }

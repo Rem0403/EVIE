@@ -1,16 +1,18 @@
 import { COMMUNICATION, diagnosisText, labelOf } from '../lib/format.js';
-import { CONTACT_ROLES } from '../lib/careplan.js';
+import { CONTACT_ROLES, missingEmergencyInfo } from '../lib/careplan.js';
 import { formatSlot } from '../lib/meds.js';
 import { telHref } from '../lib/resources.js';
 import AttachmentList from './AttachmentList.jsx';
+import MedPhoto from './MedPhoto.jsx';
 
 // What a caregiver, babysitter or paramedic needs first. Built from the care plan, and readable
 // offline because the circle is in Firestore's local cache.
-export default function EmergencyInfo({ circle, onEditPlan }) {
+export default function EmergencyInfo({ circle, photos = {}, onEditPlan }) {
   const p = circle.profile || {};
   const meds = circle.meds || [];
   const contacts = p.contacts || [];
   const empty = !p.rescuePlan && !p.allergies && !contacts.length && !meds.length && !diagnosisText(p);
+  const missing = missingEmergencyInfo(circle);
 
   return (
     <div className="stack emergency">
@@ -20,6 +22,13 @@ export default function EmergencyInfo({ circle, onEditPlan }) {
         <div className="card">
           <p>Nothing here yet. Add their seizure plan, allergies and emergency contacts in the care plan.</p>
           {onEditPlan && <button className="btn small" onClick={onEditPlan}>Open care plan</button>}
+        </div>
+      )}
+
+      {!empty && missing.length > 0 && (
+        <div className="card spread no-print">
+          <span>Still to add: {missing.join(' and ')}</span>
+          {onEditPlan && <button className="btn small" onClick={onEditPlan}>Add</button>}
         </div>
       )}
 
@@ -60,12 +69,15 @@ export default function EmergencyInfo({ circle, onEditPlan }) {
         <section>
           <h3>Daily medications</h3>
           {meds.map((m) => (
-            <p key={m.name} className="med-line">
-              <strong>{[m.name, m.dose].filter(Boolean).join(' · ')}</strong>
-              <span className="muted small"> {m.times.map(formatSlot).join(', ')}</span>
-              {m.purpose && <span className="small"> · for {m.purpose}</span>}
-              {m.notes && <span className="small"> · {m.notes}</span>}
-            </p>
+            <div key={m.name} className="med-line">
+              <MedPhoto photo={photos[m.photoId]} name={m.name} />
+              <p>
+                <strong>{[m.name, m.dose].filter(Boolean).join(' · ')}</strong>
+                <span className="muted small"> {m.times.map(formatSlot).join(', ')}</span>
+                {m.purpose && <span className="small"> · for {m.purpose}</span>}
+                {m.notes && <span className="small"> · {m.notes}</span>}
+              </p>
+            </div>
           ))}
         </section>
       )}

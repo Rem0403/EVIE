@@ -1,7 +1,7 @@
 import EmergencyInfo from '../components/EmergencyInfo.jsx';
 import Icon from '../components/Icon.jsx';
 
-export default function Emergency({ circle, onBack, onEditPlan }) {
+export default function Emergency({ circle, photos, onBack, onEditPlan }) {
   return (
     <section className="stack">
       <div className="spread no-print">
@@ -12,7 +12,7 @@ export default function Emergency({ circle, onBack, onEditPlan }) {
         </div>
       </div>
       <h1>Emergency info: {circle.personName}</h1>
-      <EmergencyInfo circle={circle} onEditPlan={onEditPlan} />
+      <EmergencyInfo circle={circle} photos={photos} onEditPlan={onEditPlan} />
     </section>
   );
 }

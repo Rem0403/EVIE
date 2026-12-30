@@ -42,18 +42,27 @@ export async function openPhoto(file) {
 
 // Draws the chosen square of the photo (see lib/crop.js) as a small JPEG data URL. Throws with
 // a message that can be shown as is if it can't be made small enough.
-export function squareToDataUrl(img, { sx, sy, size }) {
+export function squareToDataUrl(img, square, px = PHOTO_PX) {
+  // A bigger photo with too much detail to fit is tried again smaller.
+  for (const side of new Set([px, Math.min(px, 360), PHOTO_PX])) {
+    const data = drawSquare(img, square, side);
+    if (data) return data;
+  }
+  throw new Error("Couldn't use that photo. Try a different one.");
+}
+
+function drawSquare(img, { sx, sy, size }, px) {
   const canvas = document.createElement('canvas');
-  canvas.width = PHOTO_PX;
-  canvas.height = PHOTO_PX;
+  canvas.width = px;
+  canvas.height = px;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff'; // a transparent PNG gets a white background, not black
-  ctx.fillRect(0, 0, PHOTO_PX, PHOTO_PX);
+  ctx.fillRect(0, 0, px, px);
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(img, sx, sy, size, size, 0, 0, PHOTO_PX, PHOTO_PX);
+  ctx.drawImage(img, sx, sy, size, size, 0, 0, px, px);
   for (const quality of [0.85, 0.7, 0.5]) {
     const data = canvas.toDataURL('image/jpeg', quality);
     if (isAllowedPhoto(data)) return data;
   }
-  throw new Error("Couldn't use that photo. Try a different one.");
+  return null;
 }

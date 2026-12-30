@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../data/circles.js', () => ({ createCircle: vi.fn() }));
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 
 import Setup from './Setup.jsx';
 import { createCircle } from '../data/circles.js';
@@ -34,7 +35,7 @@ it('saves the care team and medications with the new circle, in one go', async (
 
   expect(screen.getByRole('heading', { name: 'Who helps care for Maya?' })).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ms. Lee' } });
-  fireEvent.click(screen.getByText('Caregiver'));
+  fireEvent.change(screen.getByLabelText('Who they are'), { target: { value: 'caregiver' } });
   fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '985-555-0142' } });
   fireEvent.click(screen.getByText('Next'));
 

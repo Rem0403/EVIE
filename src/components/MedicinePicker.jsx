@@ -122,8 +122,10 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
           {kind === 'liquid' && !mlOk(picked)
             ? <p className="med-hint">Enter 0.5 to 100 ml.</p>
             : kind && kind !== 'other' && <p className="med-readout" aria-live="polite">{doseText(parseStrength(strengths[picked.index]), opts(picked)).readout}</p>}
-          <p className="muted med-hint">Use the dose on the prescription label.</p>
-          <button type="button" className="btn ghost small" onClick={() => { setPicked(null); doseRef.current?.focus(); }}>Other dose</button>
+          <div className="spread">
+            <p className="muted med-hint">Use the dose on the prescription label.</p>
+            <button type="button" className="btn ghost small" onClick={() => { setPicked(null); doseRef.current?.focus(); }}>Other dose</button>
+          </div>
         </div>
       )}
       <label>

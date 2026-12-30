@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 vi.mock('../data/circles.js', () => ({ createCircle: vi.fn(), joinCircleByCode: vi.fn() }));
 vi.mock('../data/demo.js', () => ({ seedDemo: vi.fn() }));
 

@@ -3,6 +3,7 @@ import { newJoinCode } from '../data/circles.js';
 import { shareJoinCode, shareMessage } from '../lib/share.js';
 import { withTimeout } from '../lib/timeout.js';
 import { useFlash } from '../lib/useFlash.js';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 
 // The join code, big, with Share (a link that fills the code in) and Copy.
@@ -38,6 +39,7 @@ export default function InviteSheet({ circle, onClose }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const sheet = useSwipeDismiss(onClose);
+  useEscape(true, sheet.dismiss);
 
   // For a code that reached the wrong person: the old one stops working for anyone not yet in.
   async function renew() {

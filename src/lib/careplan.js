@@ -24,6 +24,12 @@ export function cleanContacts(rows) {
   return [contacts, null];
 }
 
+// What a babysitter or paramedic would look for on Emergency info and not find.
+export function missingEmergencyInfo(circle) {
+  const p = circle.profile || {};
+  return [!p.contacts?.length && 'emergency contacts', !p.rescuePlan && 'the seizure plan'].filter(Boolean);
+}
+
 // Refuse a care plan that contains something that looks like an ID number (see privacy.js).
 export function planIdError(profile, meds, contacts) {
   const text = [

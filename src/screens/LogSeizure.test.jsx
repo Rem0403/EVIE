@@ -113,11 +113,11 @@ it('keeps a running list of earlier answers, and tapping one goes back to change
   fireEvent.click(screen.getByText('Fever'));
   fireEvent.click(screen.getByText('Illness'));
   fireEvent.click(screen.getByText('Next'));
-  expect(list()).toMatch(/Rescue medicationSkipped/);
-  expect(list()).toMatch(/Possible triggers.*Fever/);
+  expect(list()).toMatch(/Rescue medSkipped/);
+  expect(list()).toMatch(/Triggers.*Fever/);
   expect(list()).toMatch(/Illness/);
   fireEvent.change(screen.getByLabelText(/Notes/), { target: { value: 'Sleepy' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Change Rescue medication: Skipped' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Change Rescue med: Skipped' }));
   expect(screen.getByText('Step 2 of 4')).toBeTruthy();
   expect(list()).toMatch(/NotesSleepy/); // later answers aren't lost by going back
   expect(list()).not.toMatch(/Rescue/);
@@ -154,7 +154,6 @@ it('keeps the earlier answer when going back', () => {
 it('shows each type with a short summary and a full guide behind the info button', () => {
   render(<LogSeizure {...props()} />);
   fireEvent.click(screen.getByText('Stop'));
-  expect(screen.getByRole('button', { name: /^Atonic/ }).textContent).toMatch(/goes limp/);
   fireEvent.click(screen.getByRole('button', { name: 'About seizure types' }));
   const guide = screen.getByRole('dialog', { name: 'About seizure types' });
   expect(guide.textContent).toMatch(/postictal/);
@@ -178,6 +177,10 @@ it('opens emergency info over the timer without stopping it', () => {
   render(<LogSeizure {...{ ...props(), circle: { id: 'c1', profile: { allergies: 'Penicillin' } } }} />);
   fireEvent.click(screen.getByText('Emergency info'));
   expect(screen.getByRole('dialog', { name: 'Emergency info' }).textContent).toMatch(/Penicillin/);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByText('Stop')).toBeTruthy(); // only the sheet closes; the timer is still running
+  fireEvent.click(screen.getByText('Emergency info'));
   act(() => vi.advanceTimersByTime(3_000));
   expect(screen.getByText('00:03')).toBeTruthy();
 });

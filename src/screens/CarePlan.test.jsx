@@ -3,10 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 vi.mock('../data/circles.js', () => ({ updateCircle: vi.fn(() => Promise.resolve()) }));
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 vi.mock('../lib/attachments.js', async (orig) => ({ ...(await orig()), saveAttachments: vi.fn(() => Promise.resolve([])), removeAttachment: vi.fn() }));
 
 import CarePlan from './CarePlan.jsx';
 import { updateCircle } from '../data/circles.js';
+import { saveMedPhotos } from '../data/medPhotos.js';
+import { okToLeave } from '../lib/unsaved.js';
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
@@ -69,6 +72,8 @@ it('does not warn when only the key order of the saved plan changed', async () =
 it('starts from the saved plan', () => {
   render(<CarePlan circle={{ ...circle, profile: { diagnoses: ['adhd'] }, meds: [{ name: 'Melatonin', dose: '', times: ['19:30'] }] }} onDone={vi.fn()} />);
   expect(screen.getByText('ADHD').getAttribute('aria-pressed')).toBe('true');
+  expect(screen.queryByLabelText('Medication')).toBeNull(); // a short row until it's tapped
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Melatonin' }));
   expect(screen.getByLabelText('Medication').value).toBe('Melatonin');
 });
 
@@ -77,7 +82,7 @@ it('saves emergency contacts and details', async () => {
   fireEvent.change(screen.getByLabelText('Allergies (optional)'), { target: { value: 'Penicillin' } });
   fireEvent.click(screen.getByText('+ Add contact'));
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Dr. Patel' } });
-  fireEvent.click(screen.getByText('Neurologist'));
+  fireEvent.change(screen.getByLabelText('Who they are'), { target: { value: 'neurologist' } });
   fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '985-555-0110' } });
   fireEvent.click(screen.getByText('Save'));
   await waitFor(() => expect(updateCircle).toHaveBeenCalled());
@@ -104,4 +109,34 @@ it('adds documents to the care plan, saved on this phone and listed for everyone
   fireEvent.click(screen.getByText('Save'));
   await waitFor(() => expect(updateCircle).toHaveBeenCalled());
   expect(updateCircle.mock.calls[0][1].documents).toEqual([{ id: 'd1', name: 'Seizure plan.pdf', type: 'application/pdf', size: 2048, on: 'Mom' }]);
+});
+
+it('keeps a medicine’s photo id when saving, and drops the photo of one that was removed', async () => {
+  const meds = [
+    { name: 'Keppra', dose: '', times: ['08:00'], purpose: '', notes: '', photoId: 'p1' },
+    { name: 'Melatonin', dose: '', times: ['20:00'], purpose: '', notes: '', photoId: 'p2' },
+  ];
+  render(<CarePlan circle={{ ...circle, meds }} me={{ uid: 'u1', name: 'Mom' }} photos={{}} onDone={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Melatonin' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Melatonin' }));
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => expect(saveMedPhotos).toHaveBeenCalledWith('c1', 'u1', { add: [], remove: ['p2'] }));
+  expect(updateCircle.mock.calls[0][1].meds).toEqual([meds[0]]);
+});
+
+it('asks before Cancel loses changes, but not when there are none', () => {
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  const onDone = vi.fn();
+  const { unmount } = render(<CarePlan circle={circle} onDone={onDone} />);
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(confirm).not.toHaveBeenCalled();
+  expect(onDone).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText('Autism'));
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(confirm).toHaveBeenCalledTimes(1);
+  expect(onDone).toHaveBeenCalledTimes(1);
+  unmount(); // gone, so nothing is left to lose
+  expect(okToLeave()).toBe(true);
+  expect(confirm).toHaveBeenCalledTimes(1);
+  confirm.mockRestore();
 });

@@ -439,7 +439,7 @@ body:has(.bottom-nav) .sheet { padding-bottom: calc(120px + env(safe-area-inset-
 .run-actions .summary-card { margin: 0; animation: rise var(--dur-slide) var(--ease) backwards; }
 .run-actions .stop-btn { animation: stop-grow var(--dur-slide) var(--ease-slide) backwards; }
 @keyframes stop-grow { from { clip-path: inset(calc(50% - 40px) calc(50% - 40px) round 40px); } to { clip-path: inset(0 round 32px); } }
-@media (max-height: 640px) {   /* the smallest iPhones: everything, alert included, still fits on one screen */
+@media (max-height: 720px) {   /* smaller phones, or the browser's bars showing: everything, alert included, still fits on one screen */
   .run-clock .timer { font-size: min(3.75rem, 22vw); }
   .seizure-run, .run-clock { gap: 8px; }
   .run-card { gap: 6px; padding: 12px; }
@@ -535,21 +535,60 @@ video { background: var(--media-bg); }
 /* Guided seizure details */
 .step { animation: rise var(--dur) var(--ease) both; }
 .step h1:focus, .sheet.info h2:focus { outline: none; }
-.seizure-recap { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; cursor: default; }
-.recap-list { list-style: none; margin: 0 0 -8px; padding: 0; }
+.seizure-recap { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin: 0; cursor: default; }
+.recap-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(5.6rem, 1fr)); column-gap: 8px; }
 .recap-row {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 0; text-align: left; cursor: pointer;
-  background: none; border: none; border-top: 1px solid color-mix(in srgb, var(--seizure) 25%, transparent); color: var(--text); font: inherit; font-size: 0.9375rem;
+  display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 48px; padding: 4px 0; text-align: left; cursor: pointer;
+  background: none; border: none; border-top: 1px solid color-mix(in srgb, var(--seizure) 25%, transparent); color: var(--text); font: inherit; line-height: 1.3;
 }
-.recap-label { flex: none; max-width: 50%; color: var(--muted); }
+.recap-label { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--muted); }
 .recap-value {   /* long notes stop at two lines; tapping opens the whole note */
-  flex: 1; min-width: 0; text-align: right; font-weight: 600; overflow-wrap: anywhere;
+  font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
-.recap-row .icon { color: var(--muted); }
-.seizure-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 24px; }
-.seizure-finish .btn:last-child { margin-left: auto; }   /* stays on the right when it wraps */
+/* The questions after Stop: each step fits one phone screen, Safari's bars included. There's no nav
+   here, so the room kept for it goes. Save and Skip/Next stay at the bottom edge, and stay in view
+   if big text makes a step scroll. Tap targets never go under 44px. */
+.app:has(.seizure-form) { padding-top: 12px; padding-bottom: env(safe-area-inset-bottom); }
+.seizure-form { gap: 10px; min-height: calc(100svh - 12px - var(--banner-h, 0px) - env(safe-area-inset-bottom)); }
+body:has(.offline-banner) .seizure-form { --banner-h: calc(1.35rem + 16px); }
+/* Small cards on every phone, so a step looks the same each time it's opened. */
+.seizure-form .step { gap: 8px; }
+.seizure-form h1 { font-size: 1.25rem; line-height: 1.25; }
+.seizure-form .step p { margin: 0; }
+.seizure-form .seizure-recap { padding: 8px 14px 6px; }
+.seizure-form .recap-row { min-height: 44px; padding: 2px 0; }
+.seizure-form .recap-label { gap: 3px; font-size: 0.8125rem; white-space: nowrap; }
+.seizure-form .choices { gap: 8px; grid-template-columns: 1fr 1fr; }
+.seizure-form.step-1 .choice:last-child { grid-column: 1 / -1; }
+.seizure-form .recap-list .wide { grid-column: 1 / -1; }
+.seizure-form .choices .choice, .seizure-form .choice { padding: 4px 14px; min-height: 48px; border-radius: 16px; }
+.seizure-form .choice strong { font-size: 1rem; }
+.seizure-form .choice:has(.choice-check) { padding-right: 36px; }
+.seizure-form .choice-check { right: 12px; }
+.seizure-form .chips { gap: 6px; }
+.seizure-form .chip { min-height: 44px; padding: 0 12px; font-size: 0.875rem; }
+.seizure-form textarea { min-height: 60px; resize: none; }
+.seizure-finish { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding: 8px 0 12px; background: var(--bg); }
 .step label.btn { white-space: normal; text-align: center; }
+/* data-fit, for tiny screens and large text: 0 normal, 1 tighter gaps, 2 answers without the
+   seizure's own line, 3 answers squeezed onto one line, 4 without them (Back still shows each). */
+.seizure-form:not([data-fit="0"]), .seizure-form:not([data-fit="0"]) .step { gap: 6px; }
+.seizure-form:not([data-fit="0"]) .choices { gap: 6px; }
+.seizure-form:not([data-fit="0"]) .chips { gap: 4px; }
+.seizure-form:not([data-fit="0"]) .seizure-finish { padding: 4px 0 8px; }
+.seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) :is(.step-dots, .step > .muted) { display: none; }
+.seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]):not(.has-answers) .seizure-recap, .seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .seizure-recap > .spread { display: none; }
+.seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .seizure-recap { padding: 2px 14px; }
+.seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) h1 { font-size: 1.125rem; }
+.seizure-form:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) textarea { min-height: 52px; }
+.seizure-form[data-fit="3"] .recap-list { display: flex; gap: 12px; }
+.seizure-form[data-fit="3"] .recap-list li { flex: 0 1 auto; min-width: 0; }
+.seizure-form[data-fit="3"] .recap-row { border-top: none; }
+.seizure-form[data-fit="3"] .recap-label { font-size: 0.75rem; white-space: nowrap; overflow: hidden; }
+.seizure-form[data-fit="3"] .recap-label .icon { display: none; }
+.seizure-form[data-fit="3"] .recap-value { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.seizure-form[data-fit="4"] .seizure-recap { display: none; }
 .step-dots { display: flex; gap: 6px; }
 .step-dots span { flex: 1; height: 6px; border-radius: var(--pill); background: var(--border); transition: background-color var(--dur); }
 .step-dots span.on { background: var(--brand); }
@@ -562,7 +601,7 @@ video { background: var(--media-bg); }
   font: inherit; box-shadow: var(--shadow-card);
   transition: transform var(--dur-press) var(--ease), background-color var(--dur), border-color var(--dur);
 }
-.choices.two .choice { align-items: center; min-height: 80px; }
+.choices.two .choice { align-items: center; }
 .choice { position: relative; }
 .choice:has(.choice-check) { padding-right: 48px; }
 .choice-check { position: absolute; right: 16px; top: 50%; margin-top: -9px; color: var(--brand); }
@@ -570,7 +609,6 @@ video { background: var(--media-bg); }
 .choice span { font-size: 0.875rem; color: var(--muted); }
 .choice:active { transform: scale(0.98); }
 .choice.on { background: var(--lavender); border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
-.skip { align-self: flex-end; }
 .info-btn {
   flex: none; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
   border: 1px solid var(--lavender-line); background: var(--lavender); color: var(--brand);
@@ -586,15 +624,40 @@ video { background: var(--media-bg); }
 .field-label { font-weight: 500; font-size: 0.95rem; }
 .med-edit { display: flex; flex-direction: column; gap: 10px; margin: 0; min-width: 0; }
 
+/* Medications and contacts: a short row each; tapping one opens its fields (EditCards.jsx). */
+.edit-cards { display: flex; flex-direction: column; gap: 8px; }
+.edit-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); padding: 10px 14px;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.edit-row-text { display: flex; flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.edit-row > .icon { flex: none; color: var(--muted); }
+#plan-meds { scroll-margin-top: calc(16px + env(safe-area-inset-top)); outline: none; }   /* where Home's add-medications card lands */
+.med-edit:focus { outline: none; }   /* focused only to move screen readers into it */
+
+/* A medicine's photo: a button that opens it full size (a plain picture inside a row). */
+.med-photo { flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: var(--fill); }
+button.med-photo { cursor: pointer; }
+.med-photo.large { width: 160px; height: 160px; border-radius: 16px; }
+.med-photo img, img.med-photo { object-fit: cover; }
+.med-photo img { display: block; width: 100%; height: 100%; }
+.med-time { flex-wrap: wrap; justify-content: flex-end; }   /* large text on a small phone: buttons drop below the time */
+.med-time input { flex: 1 1 8rem; min-width: 0; }
+.med-photo-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.contact-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
+.contact-fields :is(input, select) { width: 100%; min-width: 0; }
+
 /* Today's meds */
 .dose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--separator); }
 .dose:last-child { padding-bottom: 0; }
-.dose-what { display: flex; flex-direction: column; min-width: 0; }
+.dose-detail { font-weight: 500; overflow-wrap: anywhere; }
+.dose-what { flex: 1 1 7rem; display: flex; flex-direction: column; min-width: 0; }
 .dose-time { font-weight: 500; font-variant-numeric: tabular-nums; }
 .dose-status { font-size: 0.9rem; color: var(--muted); }
 .dose-given .dose-status { color: var(--ok); font-weight: 500; }
 .dose-missed .dose-status { color: var(--danger); font-weight: 500; }
-.dose-actions { display: flex; align-items: center; gap: 8px; }
+.dose-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .due-badge { font-size: 0.85rem; font-weight: 500; color: var(--banner-text); background: var(--banner-bg); border-radius: var(--pill); padding: 2px 10px; }
 
 /* Support */
@@ -649,7 +712,8 @@ video { background: var(--media-bg); }
 .contact:last-child { border-bottom: none; }
 .contact .btn.small { min-height: 44px; text-decoration: none; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.med-line { margin: 0 0 6px; }
+.med-line { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.med-line p { min-width: 0; overflow-wrap: anywhere; }
 
 /* Schedule */
 .on-now { display: flex; flex-direction: column; gap: 6px; }
@@ -659,15 +723,17 @@ video { background: var(--media-bg); }
 .day-card h2 { font-size: 1.05rem; margin: 0 0 8px; }
 .day-card > .muted { margin: 0; }
 .day-card.today { box-shadow: inset 0 0 0 2px var(--accent-line), var(--shadow-card); }
-.shift-row { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: baseline; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--border); }
+.shift-row { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--border); }
 .shift-row:first-of-type { border-top: none; }
+.shift-row > :first-child { flex: 0 0 9.5em; }
+.shift-row > :nth-child(2) { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }   /* drops under the time when large text leaves no room */
 .shift-name { display: block; font-weight: 500; }
 .shift-note { display: block; font-size: 0.9rem; }
 .check-row { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; }   /* row, over the column every label gets */
 .check-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent-fill); }
 
 /* Seizure chart (care summary): bars grow in once, calmly; still under reduce motion (global rule). */
-.seizure-chart { width: 100%; height: auto; max-height: 220px; display: block; }
+.seizure-chart { width: 100%; height: auto; max-height: 168px; display: block; }
 .chart-bar { fill: var(--seizure); transform-box: fill-box; transform-origin: bottom; animation: bar-grow var(--dur-slide) var(--ease-slide) both; }
 .chart-base { fill: var(--seizure-line); }
 .chart-grid { stroke: var(--border); stroke-width: 0.5; }
@@ -839,6 +905,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .circle-icon-picker > .tablist { align-self: center; }
 .circle-icon-panel { align-self: stretch; display: flex; flex-direction: column; gap: 20px; }
 .circle-icon-panel .photo-picker p { margin: 0; }
+.cropper-hole.square { border-radius: 2%; }   /* a medicine: nearly square, because the corners are saved too and mustn't look hidden */
 .cropper-hole.rounded { border-radius: 28%; }   /* the circle icon's rounded square */
 .circle-icon-sheet h2 { text-align: center; overflow-wrap: anywhere; }
 
@@ -850,6 +917,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
   background: var(--media-bg); color: var(--on-fill); touch-action: none; overscroll-behavior: contain;
   animation: fade var(--dur) ease-out both;
 }
+.cropper-hint { margin: 0 auto; max-width: 400px; text-align: center; font-size: 0.9375rem; }
 .cropper-title { margin: 0; text-align: center; font-size: 17px; font-weight: 600; }
 .cropper-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; outline: none; user-select: none; }
 .cropper-stage:active { cursor: grabbing; }
@@ -892,6 +960,93 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .dose-actions .btn.primary { background: var(--text); border-color: var(--text); color: var(--bg); border-radius: var(--pill); }
 .block-gold .dose-actions .btn.primary { background: var(--on-block); border-color: var(--on-block); color: var(--on-fill); }
 .block-gold .dose-actions .btn:not(.primary) { background: transparent; color: var(--on-block); border-color: color-mix(in srgb, var(--shadow-ink) 30%, transparent); }
+
+#handoff-card .card-action { flex: none; margin-top: 0; }
+/* Home on phones: compact cards, so everything that matters now fits on about one screen. A due dose
+   keeps its big headline. Buttons stay 48px. */
+@media (max-width: 759px) {
+  .app-home .page-title { font-size: 28px; margin-bottom: 10px; }
+  .app-home .bento { gap: 8px; }
+  .app-home .tile { padding: 10px 14px; gap: 2px; border-radius: 18px; }
+  .app-home .tile-label { font-size: 15px; }
+  .app-home .tile-value { margin: 0; font-size: 24px; line-height: 1.2; }
+  .app-home .bento .feature, .app-home .bento .feature.compact { padding: 10px 14px; border-radius: 18px; }
+  .app-home .bento .card-head { margin-bottom: 2px; }
+  .app-home .bento .card-value:not(.sm) { font-size: 24px; }
+  .app-home .bento .dose { padding: 6px 0; }
+  .app-home .bento .tint-med .link-btn { margin: 0 0 -10px; min-height: 44px; }
+  /* Since you last looked: Got it sits beside the title. */
+  .app-home .bento .since-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; padding-block: 2px 8px; }
+  .app-home .bento .since-card .setup-list { grid-row: 2; grid-column: 1 / -1; margin: 0; }
+  .app-home .bento .since-card .link-btn { grid-row: 1; grid-column: 2; margin: 0; min-height: 44px; }
+  .app-home .bento .tour:has(.spread) { padding-block: 2px 8px; }
+  .app-home .bento .setup-row { padding: 6px 0; }
+  .app-home .bento .emergency-row { gap: 12px; padding-block: 8px; }
+  .app-home .bento .emergency-text { gap: 0; }
+  .app-home .bento .list-row { padding-block: 6px; font-size: 16px; }
+  .app-home .bento .list-row:last-child { padding-bottom: 0; }
+  .app-home .skeleton.sk-tile-card { min-height: 92px; }
+  .app-home .sk-card { min-height: 100px; }
+}
+@media (max-width: 380px) {
+  .app-home .tile { padding-inline: 12px; }
+  .app-home .tile-label { font-size: 14px; }
+}
+
+/* Every other page on phones: the same compact cards as Home. Buttons and fields keep their full size;
+   only the space around them shrinks. Screen only, so Print keeps its own layout. */
+@media screen and (max-width: 759px) {
+  :where(.app-nav) .stack { gap: 12px; }
+  .app-nav h1 { font-size: 28px; }
+  .app-nav .card:not(.guide-stage), .card.med-edit { padding: 10px 14px; }
+  .app-nav .callout { padding: 10px 14px; line-height: 1.4; }
+  .app-nav .callout:not(.small) { font-size: 0.9375rem; }
+  .app-nav .card.stack { gap: 8px; }
+  .card.goal, .card.resource { gap: 4px; }
+  /* Edit keeps its 48px tap area but no longer makes the title row taller. */
+  :is(.goal, .resource) > .spread > .btn.ghost.small { margin: -4px -10px -8px 0; }
+  .card.med-edit { gap: 8px; }
+  .card.med-edit > .btn.ghost.small { margin: -4px 0 -6px -14px; }
+  .on-now { gap: 2px; }
+  .on-now-who { font-size: 1.15rem; }
+  .day-list { gap: 8px; }
+  .day-card h2 { font-size: 1rem; margin: 0 0 2px; }
+  .shift-row { min-height: 0; padding: 5px 0; line-height: 1.35; }
+  .guide-toggle { padding: 8px 14px; font-size: 1.0625rem; }
+  .guide-item { padding: 10px 14px 12px; }
+  .guide-item p { line-height: 1.4; }
+  .app-nav .people-list { padding: 0 14px; border-radius: 18px; }
+  .app-nav .person { padding: 6px 0; }
+  .contact { flex-wrap: nowrap; padding: 4px 0; }   /* Call stays beside the name */
+  .contact > span { min-width: 0; overflow-wrap: anywhere; }
+  .contact > .btn { flex: none; }
+  .detail-rows { gap: 6px 14px; }
+  .day-modal-cards { gap: 8px; }
+  .day-modal .summary-card { padding: 8px 14px 10px; }
+  .day-modal .card-head { margin-bottom: 0; }
+  .sheet .log-type { padding: 8px 10px; gap: 2px; }
+  .sheet .list-row { padding-block: 9px; }
+  .app-nav .setup-row { padding: 6px 0; }
+  .sk-item { gap: 10px; min-height: 120px; }
+}
+
+/* Care summary on phones: compact like Home, so all eight numbers show at once. Screen only: Print keeps
+   its own roomier layout. */
+@media screen and (max-width: 759px) {
+  .summary-page, .summary-page .tab-panel { gap: 10px; }
+  .summary-page h1 { font-size: 28px; }
+  .summary-page h2 { font-size: 18px; margin-top: 6px; }
+  .summary-page .stats { gap: 8px; }
+  .summary-page .stat { padding: 8px 12px; }
+  .summary-page .stat-value { font-size: 1.375rem; line-height: 1.2; }
+  .summary-page .stat-label { margin-top: 0; line-height: 1.3; }
+  .summary-page .callout { padding: 8px 12px; font-size: 0.9375rem; line-height: 1.4; }
+  .summary-page .strip { padding: 2px 12px; }
+  .summary-page .strip-row { padding: 5px 0; }
+  .summary-page .fold .card { padding: 8px 12px; margin-bottom: 8px; }
+  .sk-stats { gap: 8px; }
+  .sk-stats .sk-tile { min-height: 62px; }
+}
 
 /* Emergency: red, always. */
 .summary-card.block-danger { background: var(--danger-fill); color: var(--on-fill); }
@@ -1024,7 +1179,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
   background: color-mix(in srgb, var(--shadow-ink) 60%, transparent); animation: fade var(--dur) ease-out both;
 }
 .preview { position: relative; }
-.preview img { display: block; max-width: 90vw; max-height: 85svh; border-radius: 16px; object-fit: contain; }
+.preview img { display: block; max-width: calc(100vw - 48px); max-height: 85svh; border-radius: 16px; object-fit: contain; }
 .preview-close {
   position: absolute; top: -14px; right: -14px; display: grid; place-items: center; width: var(--tap); height: var(--tap);
   border: 0; border-radius: 50%; background: var(--surface); color: var(--text); cursor: pointer; box-shadow: 0 4px 14px color-mix(in srgb, var(--shadow-ink) 30%, transparent);
@@ -1068,7 +1223,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 /* Setup: which step you're on. */
 .setup-step { margin: 0; }
 
-/* Getting started checklist on a new circle's home. */
+/* Rows in Help and Since you last looked. */
 .setup-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .setup-list li + li { border-top: 1px solid var(--separator); }
 .setup-row {
@@ -1198,35 +1353,24 @@ button.setup-row { cursor: pointer; }
 .med-options [aria-selected="true"] { background: var(--accent-soft); }
 @media (hover: hover) { .med-options [role="option"]:hover { background: var(--fill); } }
 .med-option-meta { color: var(--muted); font-size: 0.875rem; }
-.med-dose { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; border-radius: 0.75rem; background: var(--surface-2); }
+.med-dose { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: var(--surface-2); }
 .med-count { display: flex; align-items: center; gap: 0.5rem; }
 .med-count .field-label { flex: 1; white-space: nowrap; }
 .med-count output { min-width: 2.5rem; text-align: center; font-size: 1.125rem; font-weight: 700; }
 .med-readout { margin: 0; font-size: 1.125rem; font-weight: 700; }
 .med-hint { margin: 0; font-size: 0.875rem; }
-.med-dose > .btn { align-self: flex-start; }
+.med-dose .spread .btn { flex: none; }
 /* End medicine picker */
 
-/* Seizure tip: a one-time bubble pointing down at the Seizure button, sitting clear of it (the button
-   rises 30px above the bar). It stays still. Nav colors, so it reads 15:1 like the bar's icons. */
-.seizure-tip {
-  position: absolute; left: 50%; bottom: calc(100% + 2.75rem); transform: translateX(-50%);
-  width: min(20rem, calc(100vw - 2rem)); display: flex; align-items: flex-start; gap: 0.25rem;
-  padding: 0.75rem 0.25rem 0.75rem 1rem; border-radius: 1rem; background: var(--nav-bg); color: var(--on-nav);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
-}
-.seizure-tip p { margin: 0; flex: 1; font-size: 0.9375rem; line-height: 1.4; }
-.seizure-tip::after {
-  content: ''; position: absolute; left: 50%; top: 100%; margin-left: -0.5rem;
-  border: 0.5rem solid transparent; border-top-color: var(--nav-bg);
-}
-.seizure-tip-close {
-  min-width: var(--tap); min-height: var(--tap); margin: -0.75rem 0; display: grid; place-items: center;
-  border: none; border-radius: 50%; background: transparent; color: var(--on-nav); cursor: pointer;
-}
-/* Never over a sheet or a photo, including ones Home opens itself (Take over). */
-body:has(.sheet-backdrop, .preview-backdrop) .seizure-tip { display: none; }
-/* End seizure tip */
+/* The optional tour: a card in Home's own flow, so it never covers anything. */
+.tour-title { margin: 0; font-size: 1.0625rem; }
+.tour-title:focus { outline: none; }
+.tour-text { min-height: 2.9em; }   /* two lines, so the buttons hold still between steps */
+.tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-top: 4px; }
+.tour-count { margin-right: auto; }
+.tour .spread { min-height: 44px; }
+.tour .tour-end { flex: none; align-self: center; color: var(--accent); }
+/* End tour */
 
 /* Reminders (More → Reminders): checkbox rows with a line of help under each, shift picks indented. */
 .reminder-choices { border: none; margin: 0; padding: 0; min-width: 0; }

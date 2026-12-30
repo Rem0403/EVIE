@@ -50,10 +50,14 @@ export default function Goals({ circle, goals, loading = false, entries, onBack,
             <p className="small">
               {p.total ? `Last 2 weeks: ${progressText(p) || timesText(p.total)}` : 'No practice logged in the last 2 weeks.'}
             </p>
-            {last && <p className="small muted">Last practiced {whenText(last.occurredAt, now)}</p>}
-            {g.status === 'active' && (
-              <button className="btn small primary" style={{ alignSelf: 'flex-start' }} onClick={() => onPractice(g.id)}
-                aria-label={`Log practice for ${g.title}`}>Log practice</button>
+            {(last || g.status === 'active') && (
+              <div className="spread">
+                {last && <p className="small muted">Last practiced {whenText(last.occurredAt, now)}</p>}
+                {g.status === 'active' && (
+                  <button className="btn small primary" style={{ marginLeft: 'auto' }} onClick={() => onPractice(g.id)}
+                    aria-label={`Log practice for ${g.title}`}>Log practice</button>
+                )}
+              </div>
             )}
           </article>
         );

@@ -14,6 +14,8 @@ import { inviteCodeFrom } from './lib/share.js';
 import { subscribeEntries } from './data/entries.js';
 import { subscribeResources } from './data/resources.js';
 import { subscribeGoals } from './data/goals.js';
+import { subscribeMedPhoto } from './data/medPhotos.js';
+import { okToLeave } from './lib/unsaved.js';
 import { clearSession, loadSession, saveSession } from './lib/session.js';
 import { loadSeizureDraft } from './lib/seizureDraft.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
@@ -48,7 +50,7 @@ import GoalForm from './screens/GoalForm.jsx';
 import People from './screens/People.jsx';
 import Privacy from './screens/Privacy.jsx';
 import Help from './screens/Help.jsx';
-import { isTipSeen, isWelcomeHidden, markTipSeen, showSeizureTip } from './lib/involvement.js';
+import { saveTour } from './lib/tour.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SYNC_TIMEOUT_MS = 8000;
@@ -82,8 +84,6 @@ export default function App() {
   const [demo, setDemo] = useState(false); // a "Try a demo" circle full of sample data
   const [inviteCode, setInviteCode] = useState(() => inviteCodeFrom());
   const [inviting, setInviting] = useState(false);
-  const [tipSeen, setTipSeen] = useState(isTipSeen); // the Seizure-button tip, once per phone
-  const [, setWelcomeTick] = useState(0); // re-render after the welcome card's Got it
   const [exited, setExited] = useState(null); // null | 'saving' | 'synced' | 'queued'
   const [notice, setNotice] = useState(takeNotice); // shown on the welcome screen, e.g. after leaving
   const [clearing, setClearing] = useState(''); // what's happening while this phone is cleared
@@ -96,6 +96,7 @@ export default function App() {
   const [resourcesLoaded, setResourcesLoaded] = useState(false);
   const [goals, setGoals] = useState([]);
   const [goalsLoaded, setGoalsLoaded] = useState(false);
+  const [medPhotos, setMedPhotos] = useState({}); // medicine photos by id
   // This visit to the circle on this phone: the last one's time (for "Since you last looked"), and
   // when this one began. Cleared by Got it.
   const [visit, setVisit] = useState(null);
@@ -199,6 +200,19 @@ export default function App() {
       (err) => { console.error('goals subscription', err); setGoalsLoaded(true); },
     );
   }, [circle?.id]);
+
+  // Only the photos the schedule uses, so circles without any read nothing extra.
+  const photoIds = (circle?.meds || []).map((m) => m.photoId).filter(Boolean).join(' ');
+  useEffect(() => {
+    if (!photoIds) {
+      setMedPhotos({});
+      return undefined;
+    }
+    const stops = photoIds.split(' ').map((id) => subscribeMedPhoto(circle.id, id,
+      (key, photo) => setMedPhotos((all) => ({ ...all, [key]: photo })),
+      (err) => console.error('medicine photo subscription', err)));
+    return () => stops.forEach((stop) => stop());
+  }, [circle?.id, photoIds]);
 
   // Widening the window re-subscribes but keeps what's on screen until the wider list arrives.
   useEffect(() => {
@@ -414,7 +428,7 @@ export default function App() {
   // With no goal to log against yet, Goal opens the goals list, which explains them.
   const quickLog = (type) => go(type === 'goal' && !goals.some((g) => g.status === 'active') ? { name: 'goals' } : { name: 'quick', type });
   const home = () => setScreen({ name: 'timeline' });
-  // Help's rows act like the welcome card's; the ones on Home go there, then scroll to the card.
+  // Help's rows: the ones on Home go there, then scroll to the card.
   const helpAction = (action) => {
     if (action === 'emergency') go({ name: 'emergency' });
     else if (action === 'log') openLogSheet();
@@ -423,8 +437,9 @@ export default function App() {
       setTimeout(() => jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline'));
     }
   };
-  // Mirrors Timeline's rule, so the tip waits until the welcome card is gone (undefined: record not loaded yet).
-  const welcomeShowing = member ? circle.memberIds?.[0] !== user.uid && !isWelcomeHidden(circle.id) : undefined;
+  // The bar and More: asks first when the page has unsaved changes.
+  const leaving = (action) => (...args) => { if (okToLeave()) action(...args); };
+  const startTour = () => { saveTour(0); home(); }; // from Help; it runs as a card at the top of Home
 
   let body;
   if (!circle) {
@@ -511,7 +526,7 @@ export default function App() {
         break;
       case 'help':
         body = (
-          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home}
+          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onTour={startTour} onBack={home}
             onReminders={() => go({ name: 'reminders', back: { name: 'help' } })} />
         );
         break;
@@ -528,10 +543,10 @@ export default function App() {
         );
         break;
       case 'emergency':
-        body = <Emergency circle={circle} onBack={home} onEditPlan={() => go({ name: 'careplan' })} />;
+        body = <Emergency circle={circle} photos={medPhotos} onBack={home} onEditPlan={() => go({ name: 'careplan' })} />;
         break;
       case 'careplan':
-        body = <CarePlan circle={circle} me={me} onDone={home} />;
+        body = <CarePlan circle={circle} me={me} photos={medPhotos} toMeds={!!screen.toMeds} onDone={home} />;
         break;
       case 'summary':
         body = (
@@ -558,7 +573,9 @@ export default function App() {
             historyDays={loadedDays}
             onShowOlder={needHistory}
             onOpen={(id) => go({ name: 'detail', id })}
+            medPhotos={medPhotos}
             onCarePlan={() => go({ name: 'careplan' })}
+            onMeds={() => go({ name: 'careplan', toMeds: true })}
             onEmergency={() => go({ name: 'emergency' })}
             onSchedule={() => go({ name: 'schedule' })}
             onReminders={() => go({ name: 'reminders' })}
@@ -575,7 +592,6 @@ export default function App() {
             onCircleIcon={() => setIconOpen(true)}
             involvement={member ? member.involvement ?? '' : undefined}
             onLog={openLogSheet}
-            onWelcomeDone={() => setWelcomeTick((t) => t + 1)}
           />
         );
     }
@@ -633,24 +649,22 @@ export default function App() {
           photo={myPhoto}
           onProfile={() => setProfileOpen(true)}
           active={screen.name === 'summary' ? 'summary' : atHome ? 'home' : null}
-          onHome={() => { setScreen({ name: 'timeline' }); scrollToTop(); }}
-          onSummary={() => go({ name: 'summary' })}
+          onHome={leaving(() => { setScreen({ name: 'timeline' }); scrollToTop(); })}
+          onSummary={leaving(() => go({ name: 'summary' }))}
           onSeizure={() => go({ name: 'seizure' })}
-          onQuickLog={quickLog}
-          onGoals={() => go({ name: 'goals' })}
-          onCarePlan={() => go({ name: 'careplan' })}
-          onSchedule={() => go({ name: 'schedule' })}
-          onReminders={() => go({ name: 'reminders' })}
-          onSupport={() => go({ name: 'support' })}
+          onQuickLog={leaving(quickLog)}
+          onGoals={leaving(() => go({ name: 'goals' }))}
+          onCarePlan={leaving(() => go({ name: 'careplan' }))}
+          onSchedule={leaving(() => go({ name: 'schedule' }))}
+          onReminders={leaving(() => go({ name: 'reminders' }))}
+          onSupport={leaving(() => go({ name: 'support' }))}
           onInvite={() => setInviting(true)}
-          onPeople={() => go({ name: 'people' })}
-          onPrivacy={() => go({ name: 'privacy' })}
-          onHelp={() => go({ name: 'help' })}
-          tip={showSeizureTip({ screen: atHome ? 'home' : 'other', sheetOpen: profileOpen || iconOpen || inviting, welcomeShowing, seen: tipSeen })}
-          onTipClose={() => { markTipSeen(); setTipSeen(true); }}
+          onPeople={leaving(() => go({ name: 'people' }))}
+          onPrivacy={leaving(() => go({ name: 'privacy' }))}
+          onHelp={leaving(() => go({ name: 'help' }))}
           onGoogle={signInWithGoogle}
           onSignOut={signOutOfGoogle}
-          onExit={exitApp}
+          onExit={leaving(exitApp)}
           onLeave={leaveCircle}
         />
       )}

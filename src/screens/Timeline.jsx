@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { missingEmergencyInfo } from '../lib/careplan.js';
 import Skeleton from '../components/Skeleton.jsx';
 import ChipGroup from '../components/ChipGroup.jsx';
 import ActivityCalendar from '../components/ActivityCalendar.jsx';
@@ -6,20 +7,16 @@ import DayModal from '../components/DayModal.jsx';
 import TodayMeds from '../components/TodayMeds.jsx';
 import Handoff from '../components/Handoff.jsx';
 import FollowUps from '../components/FollowUps.jsx';
-import GettingStarted from '../components/GettingStarted.jsx';
+import Tour from '../components/Tour.jsx';
 import Icon from '../components/Icon.jsx';
 import Avatar from '../components/Avatar.jsx';
 import { CircleIcon } from '../components/CircleIconPicker.jsx';
 import { circleIconOf } from '../lib/circleIcon.js';
 import { dayLabel, formatTime, groupByDay, labelOf, SLEEP_QUALITY, startOfDay } from '../lib/format.js';
-import {
-  gettingStarted, hideGettingStarted, isGettingStartedHidden, lastSleep, recentSeizures,
-} from '../lib/home.js';
-import WelcomeCard from '../components/WelcomeCard.jsx';
+import { lastSleep, recentSeizures } from '../lib/home.js';
+import { tourSteps } from '../lib/tour.js';
 import SinceCard from '../components/SinceCard.jsx';
 import { sinceLastLooked } from '../lib/sinceLastLooked.js';
-import { remindersStale } from '../lib/googleCalendar.js';
-import { hideWelcome, isWelcomeHidden, welcomeRows } from '../lib/involvement.js';
 import { jumpTo, scrollToId } from '../lib/scroll.js';
 import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
 import { firstLoadedDay, historyFor, neighborDays } from '../lib/heatCalendar.js';
@@ -41,8 +38,8 @@ const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
 // Navigation (Seizure, Log, More…) is the floating AppNav, shown on every screen.
 export default function Timeline({
   circle, me, entries, resources = [], loading = false, historyDays, onShowOlder,
-  onOpen, onCarePlan, onOpenResource, onEmergency, onSchedule, onReminders, onSupport, visit, onVisitDone, onInvite, photo = '', onProfile, onCircleIcon,
-  involvement, onLog, onWelcomeDone,
+  medPhotos, onOpen, onCarePlan, onMeds, onOpenResource, onEmergency, onSchedule, onReminders, onSupport, visit, onVisitDone, onInvite, photo = '', onProfile, onCircleIcon,
+  involvement, onLog,
 }) {
   const [filter, setFilter] = useState(null);
   // Re-render each minute so doses turn "Due", and handoffs end, while the app sits open.
@@ -52,20 +49,12 @@ export default function Timeline({
     return () => clearInterval(t);
   }, []);
 
-  const [setupHidden, setSetupHidden] = useState(() => isGettingStartedHidden(circle.id));
-  const [welcomeHidden, setWelcomeHidden] = useState(() => isWelcomeHidden(circle.id));
-  // Someone who joined (not whoever started the circle) is welcomed once their record has loaded
-  // (involvement undefined until then, '' with no answer). One card at a time: welcome, then the checklist.
-  const joined = !!circle.memberIds?.includes(me.uid) && circle.memberIds[0] !== me.uid;
-  const showWelcome = !loading && joined && involvement !== undefined && !welcomeHidden;
-  const steps = gettingStarted(circle, entries);
-  const showSetup = !loading && !showWelcome && !setupHidden && steps.some((s) => !s.done);
-  // A new circle shows the checklist instead of cards that would only say "nothing yet".
+  const missing = missingEmergencyInfo(circle);
   const empty = !loading && entries.length === 0;
   const hasHandoff = !loading && (!empty || circle.schedule?.length > 0);
-  const welcomeAction = (action) => {
-    if (action === 'emergency') onEmergency();
-    else if (action === 'log') onLog();
+  const tourAction = (action) => {
+    const open = { emergency: onEmergency, log: onLog, carePlan: onCarePlan, meds: onMeds, invite: onInvite }[action];
+    if (open) open();
     else jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline');
   };
 
@@ -146,19 +135,7 @@ export default function Timeline({
         {sinceLines && (
           <SinceCard lines={sinceLines} onFilter={showType} onSupport={onSupport} onDone={onVisitDone} />
         )}
-        {showWelcome && (
-          <WelcomeCard person={circle.personName} rows={welcomeRows(involvement, circle.personName)} onAction={welcomeAction}
-            canDo={(action) => action !== 'handoff' || hasHandoff}
-            onDone={() => { hideWelcome(circle.id); setWelcomeHidden(true); onWelcomeDone?.(); }} />
-        )}
-        {showSetup && (
-          <GettingStarted
-            steps={steps}
-            onCarePlan={onCarePlan}
-            onInvite={onInvite}
-            onHide={() => { hideGettingStarted(circle.id); setSetupHidden(true); }}
-          />
-        )}
+        {!loading && <Tour steps={tourSteps({ circle, uid: me.uid, involvement, canHandoff: hasHandoff })} onAction={tourAction} />}
         {/* Where the stat tiles, Medications and Who's with will be, so Emergency info doesn't jump
             down when they arrive. The timeline's placeholder below announces the wait. */}
         {loading && (
@@ -181,9 +158,8 @@ export default function Timeline({
             </button>
           </>
         )}
-        {/* Out-of-date reminders keep it on Home even with no medicines, as their alerts still come. */}
-        {!loading && (circle.meds?.length > 0 || !showSetup || remindersStale(circle, resources, now)) && (
-          <TodayMeds circle={circle} me={me} entries={entries} now={now} onSetUp={onCarePlan} resources={resources} onReminders={onReminders} />
+        {!loading && (
+          <TodayMeds circle={circle} me={me} entries={entries} now={now} photos={medPhotos} onSetUp={onMeds} resources={resources} onReminders={onReminders} />
         )}
         {hasHandoff && (
           <Handoff circle={circle} me={me} entries={entries} now={now} />
@@ -193,7 +169,7 @@ export default function Timeline({
           <Icon name="phone" size={22} />
           <span className="emergency-text">
             <span className="feature-title">Emergency info</span>
-            <span className="card-sub">Contacts, seizure plan, allergies</span>
+            <span className="card-sub">{missing.length ? `Still to add: ${missing.join(' and ')}` : 'Contacts, seizure plan, allergies'}</span>
           </span>
           <Icon name="chevron" size={20} />
         </button>

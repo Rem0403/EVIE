@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanContacts, planIdError } from './careplan.js';
+import { cleanContacts, planIdError, missingEmergencyInfo } from './careplan.js';
 
 describe('cleanContacts', () => {
   it('trims, drops empty rows and keeps the role', () => {
@@ -23,4 +23,10 @@ describe('planIdError', () => {
     expect(planIdError({ ...profile, routine: 'Medicaid ID 12345678901' }, [], [])).toMatch(/Social Security or Medicaid/);
     expect(planIdError(profile, [{ name: 'Keppra', notes: 'SSN 123-45-6789' }], [])).toMatch(/ID numbers/);
   });
+});
+
+it('says what Emergency info is still missing', () => {
+  expect(missingEmergencyInfo({})).toEqual(['emergency contacts', 'the seizure plan']);
+  expect(missingEmergencyInfo({ profile: { contacts: [{}] } })).toEqual(['the seizure plan']);
+  expect(missingEmergencyInfo({ profile: { contacts: [{}], rescuePlan: 'x' } })).toEqual([]);
 });

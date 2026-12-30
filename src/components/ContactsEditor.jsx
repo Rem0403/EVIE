@@ -1,31 +1,36 @@
-import ChipGroup from './ChipGroup.jsx';
+import EditCards from './EditCards.jsx';
 import { CONTACT_ROLES } from '../lib/careplan.js';
+import { labelOf } from '../lib/format.js';
 
 export const blankContact = () => ({ name: '', role: 'family', phone: '' });
 
+const summary = (c) => ({ title: c.name, sub: [labelOf(CONTACT_ROLES, c.role), c.phone || 'No phone number yet'].filter(Boolean).join(' · ') });
+
 // Rows of name, role and phone. Used by the care plan and by setup; cleanContacts() checks them.
 export default function ContactsEditor({ contacts, onChange, addLabel = '+ Add contact' }) {
-  const setContact = (i, patch) => onChange(contacts.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   return (
-    <>
-      {contacts.map((c, i) => (
-        <fieldset key={i} className="card med-edit">
-          <legend className="sr-only">Contact {i + 1}</legend>
+    <EditCards items={contacts} onChange={onChange} blank={blankContact} noun="Contact" addLabel={addLabel} summary={summary}>
+      {(c, change) => (
+        <>
           <label>
             Name
-            <input value={c.name} onChange={(e) => setContact(i, { name: e.target.value })} maxLength={80} placeholder="e.g. Dr. Patel" />
+            <input value={c.name} onChange={(e) => change({ name: e.target.value })} maxLength={80} placeholder="e.g. Dr. Patel" />
           </label>
-          <ChipGroup options={CONTACT_ROLES} value={c.role} onChange={(role) => setContact(i, { role })} />
-          <label>
-            Phone
-            <input type="tel" value={c.phone} onChange={(e) => setContact(i, { phone: e.target.value })} maxLength={40} />
-          </label>
-          <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }}
-            aria-label={`Remove ${c.name || `contact ${i + 1}`}`}
-            onClick={() => onChange(contacts.filter((_, j) => j !== i))}>Remove contact</button>
-        </fieldset>
-      ))}
-      <button type="button" className="btn" onClick={() => onChange([...contacts, blankContact()])}>{addLabel}</button>
-    </>
+          {/* A menu, not chips: eight roles took three rows on every contact. */}
+          <div className="contact-fields">
+            <label>
+              Who they are
+              <select value={c.role} onChange={(e) => change({ role: e.target.value })}>
+                {CONTACT_ROLES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </label>
+            <label>
+              Phone
+              <input type="tel" value={c.phone} onChange={(e) => change({ phone: e.target.value })} maxLength={40} />
+            </label>
+          </div>
+        </>
+      )}
+    </EditCards>
   );
 }

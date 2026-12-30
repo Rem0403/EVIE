@@ -12,7 +12,7 @@ export default function Privacy({ onBack }) {
       <ul>
         <li>The names you type: yours, and the first name of the person the circle is for.</li>
         <li>How you’re involved, if you say: caregiver, family or friend, or your own words.</li>
-        <li>The care plan: seizure plan, allergies, diagnoses, medications, contacts, routines and documents’ names.</li>
+        <li>The care plan: seizure plan, allergies, diagnoses, medications and their photos, contacts, routines and documents’ names.</li>
         <li>Logs: seizures, medications, sleep, behavior, goals, notes and handoffs, with who logged them and when.</li>
         <li>The caregiver schedule and the family’s list of support programs.</li>
         <li>If you choose Continue with Google, your Google email address, to recognise you on another phone.</li>
@@ -21,7 +21,8 @@ export default function Privacy({ onBack }) {
       <h2>Where it’s kept</h2>
       <ul>
         <li>Circle information is stored in Google Firebase, sent over encrypted connections, and encrypted by Google where it’s stored.</li>
-        <li><strong>Videos, photos and files never leave the phone that added them</strong>, unless you share them yourself. Others see only that they exist and whose phone has them.</li>
+        <li><strong>Videos, photos and files added to a log or the care plan’s documents never leave the phone that added them</strong>, apart from the shared photos below and anything you share yourself. Others see only that they exist and whose phone has them.</li>
+        <li><strong>Three kinds of photo are shared with the circle:</strong> profile pictures, the circle’s icon, and photos of medicines, in the care plan or with a logged dose. Before taking a medicine’s photo, keep the full name, address and prescription number out of the frame.</li>
         <li>Each phone keeps a copy of the circle so EVIE works without a signal.</li>
         <li>Medicine search happens on this phone: the medicine list comes with EVIE, so nothing you type in it is sent anywhere.</li>
         <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>

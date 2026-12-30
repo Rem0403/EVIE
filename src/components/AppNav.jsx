@@ -6,6 +6,7 @@ import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 import { showToast } from '../lib/toast.js';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 import { loadPalette, loadTheme, PALETTES, savePalette, saveTheme, THEMES } from '../lib/theme.js';
 import { seedDemo } from '../data/demo.js';
@@ -24,13 +25,12 @@ const QUICK_TYPES = [
 
 // The floating nav on every screen (except the seizure timer), with its Log menu and More sheet.
 // onGoogle resolves to an error message, or '' when done.
-// Opens the Log sheet from outside the bar (the welcome card, Help), like showToast's event.
+// Opens the Log sheet from outside the bar (the tour, Help), like showToast's event.
 export const openLogSheet = () => window.dispatchEvent(new Event('evie-open-log'));
 
 export default function AppNav({
   circle, me, resources = [], goals = [], demo, active, email = '', photo = '', onProfile,
   onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onReminders, onSupport, onGoals, onInvite, onPeople, onPrivacy, onHelp,
-  tip = false, onTipClose,
   onGoogle, onSignOut, onExit, onLeave,
 }) {
   const [chooser, setChooser] = useState(false);
@@ -45,6 +45,8 @@ export default function AppNav({
   const [seeding, setSeeding] = useState(false);
   const chooserSheet = useSwipeDismiss(() => setChooser(false));
   const moreSheet = useSwipeDismiss(() => setMore(false));
+  useEscape(chooser, chooserSheet.dismiss);
+  useEscape(more, moreSheet.dismiss);
 
   async function google() {
     const message = await onGoogle();
@@ -96,8 +98,6 @@ export default function AppNav({
         onLog={fromNav(() => setChooser(true))}
         onSummary={fromNav(onSummary)}
         onMore={fromNav(() => setMore(true))}
-        tip={tip && !chooser && !more}
-        onTipClose={onTipClose}
       />
 
       {chooser && (

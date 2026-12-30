@@ -114,6 +114,7 @@ Rules: at most one hero block per screen. The Seizures, Sleep and Medications ca
 - **Sizes are in rem**, so they follow the phone's text size setting. Screen titles 2.125rem (34px) bold, section titles 1.25rem (20px) bold, card values 1.75rem (28px) bold, card labels 0.9375rem (15px) semibold.
 - **Text must scale.** Every screen still works with text at 200%: nothing is cut off or overlaps, and content scrolls instead of shrinking (WCAG 1.4.4 and 1.4.10).
 - **The running seizure timer fills one screen.** Cancel top left, away from Stop; the time in a purple-tinted card with a bar that fills toward 5 minutes, one line of guidance and the "Started earlier?" adjustments in the middle; Stop and Emergency info at the bottom, under the thumb. At default text size it fits without scrolling on the smallest supported iPhone, alert included. At larger text sizes it may scroll, but Stop and Emergency info stay pinned at the bottom.
+- **Each question after Stop fits one screen too,** with small cards on every phone: names only, 48px tall, seizure types two across (the i guide describes them). On tiny screens or with larger text or zoom, the screen measures itself and tightens until it fits (`lib/useFitScreen.js`). At very large text it scrolls instead of hiding answers. One question per step, never all four on one page: together they're over two screens tall. Save keeps its own corner, away from Skip and Next, and tap targets stay at least 44px.
 - **The seizure timer uses Verdana/Arial.** Lexend's digits vary in width, so a ticking clock in Lexend jiggles; Verdana's and Arial's are fixed-width.
 - **The PDF uses Helvetica.**
 
@@ -124,7 +125,7 @@ Rules: at most one hero block per screen. The Seizures, Sleep and Medications ca
 4. The last seizure, if any today.
 5. Everything else as plain one-line rows, each tappable as a whole with a small chevron.
 
-A card's size follows its state: a dose that's due is big; everything already logged shrinks to one line. The emergency card is always red. The timeline is centered, and its filter chips are neutral with a small colored dot (there's no "All" chip; tapping a selected chip clears it).
+A card's size follows its state: a dose that's due is big; everything already logged shrinks to one line. On phones Home's cards are compact (10px by 14px padding, 8px gaps, 24px numbers) and a card's action sits beside its title rather than on its own line, so what matters now fits on about one screen. The Care summary's cards are compact on phones too (8px by 12px padding, 22px numbers); print keeps its own layout. Every other page uses 10px by 14px card padding on phones; buttons and fields never shrink. A choice of more than about six inside a repeated card (a contact's role) is a menu, not chips. The emergency card is always red. The timeline is centered, and its filter chips are neutral with a small colored dot (there's no "All" chip; tapping a selected chip clears it).
 
 **Navigation.** A bottom nav bar holds at most five items, with Start seizure as the one round button, a raised 80px circle in the middle. It is the only round button on any screen. The nav stays visible above every sheet and preview, so Start seizure is always one tap away; tapping the nav closes any open sheet.
 

@@ -5,7 +5,7 @@ import Help from './Help.jsx';
 
 afterEach(cleanup);
 
-it('lists every welcome row, the Seizure tip, and opens the seizure-type guide', () => {
+it('lists what to know, the Seizure tip, and opens the seizure-type guide', () => {
   const onAction = vi.fn();
   const onBack = vi.fn();
   render(<Help person="Maya" hasHandoff onAction={onAction} onBack={onBack} />);
@@ -36,4 +36,11 @@ it('points to Reminders', () => {
   expect(screen.getByRole('heading', { name: 'Reminders' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Set up reminders' }));
   expect(onReminders).toHaveBeenCalled();
+});
+
+it('starts the tour again', () => {
+  const onTour = vi.fn();
+  render(<Help person="Maya" onAction={vi.fn()} onTour={onTour} onBack={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
+  expect(onTour).toHaveBeenCalled();
 });

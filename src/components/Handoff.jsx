@@ -36,22 +36,24 @@ export default function Handoff({ circle, me, entries, now = Date.now() }) {
             <span className="card-label">Who’s with {circle.personName}</span>
             <span className="card-time">since {when(current.occurredAt, now)}</span>
           </span>
-          <span className="card-value">With {current.createdByName || 'someone'}</span>
+          <span className="spread">
+            <span className="card-value">With {current.createdByName || 'someone'}</span>
+            <span className="card-action">{mine ? 'Update' : 'Take over'}<Icon name="chevron" size={16} /></span>
+          </span>
           {current.until && <span className="card-sub">until {when(current.until, now)}</span>}
           {current.note && <span className="card-sub handoff-note">“{current.note}”</span>}
           {schedule}
-          <span className="card-action">{mine ? 'Update' : 'Take over'}<Icon name="chevron" size={16} /></span>
         </button>
       ) : (
         <button id="handoff-card" className="summary-card feature compact" onClick={() => setOpen(true)}>
           <span className="card-head">
             <span className="card-label">Who’s with {circle.personName}</span>
+            <span className="card-action">Take over<Icon name="chevron" size={16} /></span>
           </span>
           <span className="card-sub">
             {current ? `Was with ${current.createdByName || 'someone'} until ${when(current.until, now)}` : 'No one has taken over yet.'}
           </span>
           {schedule}
-          <span className="card-action">Take over<Icon name="chevron" size={16} /></span>
         </button>
       )}
       {open && <TakeOverSheet circle={circle} me={me} entries={entries} current={current} onClose={() => setOpen(false)} />}

@@ -62,41 +62,6 @@ it('shows a still loading placeholder, marked busy', () => {
   expect(container.querySelector('[aria-busy="true"]')).toBeTruthy();
 });
 
-it('guides a new circle with a checklist instead of empty cards', () => {
-  localStorage.clear();
-  const onCarePlan = vi.fn();
-  const onInvite = vi.fn();
-  render(<Timeline {...props} loading={false} onCarePlan={onCarePlan} onInvite={onInvite} />);
-  expect(screen.getByText('Getting started')).toBeTruthy();
-  for (const step of ['Add daily medications', 'Add emergency contacts and the seizure plan', 'Invite family and caregivers', 'Log something']) {
-    expect(screen.getByText(step)).toBeTruthy();
-  }
-  // The Seizures and Sleep tiles stay; the medication prompt and handoff card wait while the checklist covers them.
-  expect(screen.getByText('None logged')).toBeTruthy(); // the Seizures tile
-  expect(screen.getByText('Not logged')).toBeTruthy(); // the Sleep tile
-  expect(screen.queryByText('Add the daily medication schedule')).toBeNull();
-  expect(screen.queryByText(/Who’s with/)).toBeNull();
-  fireEvent.click(screen.getByText('Add daily medications'));
-  expect(onCarePlan).toHaveBeenCalled();
-  fireEvent.click(screen.getByText('Invite family and caregivers'));
-  expect(onInvite).toHaveBeenCalled();
-});
-
-it('leaves out what is already set up, and remembers Hide for this circle', () => {
-  localStorage.clear();
-  const circle = { ...props.circle, meds: [{ name: 'Keppra', dose: '', times: ['08:00'] }], memberIds: ['u1', 'u2'] };
-  const { unmount } = render(<Timeline {...props} circle={circle} loading={false} />);
-  expect(screen.queryByText('Add daily medications')).toBeNull(); // done: there's a schedule
-  expect(screen.queryByText('Invite family and caregivers')).toBeNull(); // done: two members
-  expect(screen.getByText('Log something')).toBeTruthy();
-  expect(screen.getByText('Medications')).toBeTruthy(); // today's doses, since there's a schedule
-  fireEvent.click(screen.getByText('Hide this list'));
-  expect(screen.queryByText('Getting started')).toBeNull();
-  unmount();
-  render(<Timeline {...props} circle={circle} loading={false} />);
-  expect(screen.queryByText('Getting started')).toBeNull();
-});
-
 it('offers older entries only when the circle is older than what is loaded', () => {
   const onShowOlder = vi.fn();
   const old = { ...props.circle, createdAt: Date.now() - 400 * 24 * 3600 * 1000 };
@@ -109,18 +74,6 @@ it('offers older entries only when the circle is older than what is loaded', () 
   render(<Timeline {...props} circle={{ ...props.circle, createdAt: Date.now() - 1000 }} loading={false} historyDays={30} onShowOlder={onShowOlder} />);
   expect(screen.queryByText('Show older entries')).toBeNull();
   expect(screen.getByText(/Nothing logged yet/)).toBeTruthy();
-});
-
-it('drops the checklist once everything is done', () => {
-  localStorage.clear();
-  const circle = {
-    ...props.circle, memberIds: ['u1', 'u2'], meds: [{ name: 'Keppra', dose: '', times: ['08:00'] }],
-    profile: { rescuePlan: 'Call 911 at 5 minutes', contacts: [{ name: 'Mom', role: 'family', phone: '555-0101' }] },
-  };
-  const entries = [{ id: 'a', type: 'note', occurredAt: Date.now() - 1000, note: 'First', createdByName: 'Mom' }];
-  render(<Timeline {...props} circle={circle} entries={entries} loading={false} />);
-  expect(screen.queryByText('Getting started')).toBeNull();
-  expect(screen.getByText(/Who’s with/)).toBeTruthy();
 });
 
 const DAY = 24 * 3600 * 1000;
@@ -247,67 +200,55 @@ it('hides the calendar while loading and when nothing is logged', () => {
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
 });
 
-describe('the welcome card for someone who joined', () => {
-  const joined = { ...props, circle: { ...props.circle, memberIds: ['u0', 'u1'] }, loading: false };
+describe('the optional tour', () => {
   beforeEach(() => localStorage.clear());
+  const card = () => document.querySelector('.tour');
 
-  it('welcomes a caregiver with three rows that open the real screens', () => {
-    const onEmergency = vi.fn();
-    const onLog = vi.fn();
-    render(<Timeline {...joined} involvement="care" onEmergency={onEmergency} onLog={onLog} />);
-    const card = screen.getByRole('region', { name: 'Welcome to Evie’s circle' });
+  it('only asks, once: No thanks puts it away for good', () => {
+    const { unmount } = render(<Timeline {...props} loading={false} />);
+    expect(card().textContent).toContain('New to EVIE?');
     expect(screen.queryByText('Getting started')).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: /If a seizure starts/ }));
-    expect(onEmergency).toHaveBeenCalled();
-    fireEvent.click(within(card).getByRole('button', { name: /Log what happens/ }));
-    expect(onLog).toHaveBeenCalled();
-    // No one has a shift on a new circle, so there's no card to jump to: the row only explains.
-    expect(within(card).queryByRole('button', { name: /Starting a shift/ })).toBeNull();
-    expect(within(card).getByText('Starting a shift')).toBeTruthy();
-  });
-
-  it('jumps to the handoff card when there is one', () => {
-    const entries = [{ id: 'a', type: 'note', occurredAt: Date.now() - 1000, note: 'Calm', createdByName: 'Dad' }];
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    render(<Timeline {...joined} entries={entries} involvement="care" />);
-    fireEvent.click(screen.getByRole('button', { name: /Starting a shift/ }));
-    expect(scroll).toHaveBeenCalled();
-    expect(scroll.mock.instances[0].id).toBe('handoff-card');
-    expect(document.activeElement.id).toBe('handoff-card'); // keyboard and screen readers move there too
-  });
-
-  it('uses the family rows when there’s no answer', () => {
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    render(<Timeline {...joined} involvement="" />);
-    const card = screen.getByRole('region', { name: 'Welcome to Evie’s circle' });
-    expect([...card.querySelectorAll('.setup-row strong')].map((s) => s.textContent))
-      .toEqual(['See how Evie’s doing', 'Evie’s Emergency info']);
-    fireEvent.click(within(card).getByRole('button', { name: /See how Evie’s doing/ }));
-    expect(scroll.mock.instances[0].id).toBe('timeline');
-    expect(document.activeElement.id).toBe('timeline');
-  });
-
-  it('goes for good after Got it, then the checklist can show', () => {
-    const { unmount } = render(<Timeline {...joined} involvement="family" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
-    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
-    expect(screen.getByText('Getting started')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'No thanks' }));
+    expect(card()).toBeNull();
     unmount();
-    render(<Timeline {...joined} involvement="family" />);
-    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+    render(<Timeline {...props} loading={false} />);
+    expect(card()).toBeNull();
   });
 
-  it('isn’t shown to whoever started the circle', () => {
-    render(<Timeline {...joined} me={{ uid: 'u0', name: 'Mom' }} involvement="care" />);
-    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
-    expect(screen.getByText('Getting started')).toBeTruthy();
+  it('steps through, opens the real screens, and is still on that step when you come back', () => {
+    const onEmergency = vi.fn();
+    const { unmount } = render(<Timeline {...props} loading={false} onEmergency={onEmergency} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start tour' }));
+    expect(document.activeElement.textContent).toBe('Time a seizure');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'See it' }));
+    expect(onEmergency).toHaveBeenCalled();
+    unmount();
+    render(<Timeline {...props} loading={false} />);
+    expect(card().textContent).toContain('2 of 7');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(card().textContent).toContain('Time a seizure');
+    fireEvent.click(screen.getByRole('button', { name: 'End tour' }));
+    expect(card()).toBeNull();
   });
 
-  it('waits for your record before choosing rows', () => {
-    render(<Timeline {...joined} />);
-    expect(screen.queryByRole('region', { name: 'Welcome to Evie’s circle' })).toBeNull();
+  it('ends with Done', () => {
+    render(<Timeline {...props} loading={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start tour' }));
+    for (let i = 0; i < 6; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(card()).toBeNull();
+  });
+
+  it('shows who’s with them by moving to that card', () => {
+    localStorage.setItem('evie.tour', '3');
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const entries = [{ id: 'a', type: 'note', occurredAt: Date.now() - 1000, note: 'Calm', createdByName: 'Dad' }];
+    render(<Timeline {...props} entries={entries} loading={false} />);
+    fireEvent.click(within(card()).getByRole('button', { name: 'Show me' }));
+    expect(scroll.mock.instances[0].id).toBe('handoff-card');
+    expect(document.activeElement.id).toBe('handoff-card');
   });
 });
 

@@ -322,6 +322,7 @@ describe('entries', () => {
       { type: 'goal', goalId: 'g1', goalTitle: 'Ask for more', result: 'help' },
       { type: 'note', note: 'Rash', attachments: [{ id: 'a1', name: 'rash.png', type: 'image/png', size: 3 }], attachmentsOn: 'Bob' },
       { type: 'note', note: 'From an older app version', photoStatus: 'uploading' },
+      { type: 'med', medName: 'Keppra', status: 'given', photoStatus: 'shared' },
       { type: 'handoff', until: Date.UTC(2026, 8, 30, 15), note: 'Slept OK' },
     ];
     for (const [i, k] of kinds.entries()) await assertSucceeds(put('bob', `k${i}`, by('bob', 'Bob', k)));
@@ -463,6 +464,36 @@ describe('profile pictures', () => {
     join2.update(doc(eve, 'circles/c1'), { memberIds: arrayUnion('eve') });
     join2.set(doc(eve, 'circles/c1/members/eve'), { displayName: 'Eve', joinCode: CODE, photo: GOOGLE });
     await assertSucceeds(join2.commit());
+  });
+});
+
+describe('medicine photos', () => {
+  const JPEG = `data:image/jpeg;base64,/9j/${'A'.repeat(59900)}==`; // near the 60,000 limit
+  const add = (uid, data) => setDoc(doc(as(uid), 'circles/c1/medPhotos/p1'), { photo: JPEG, createdBy: uid, ...data });
+
+  it('any member can add one, and everyone in the circle can see or remove it', async () => {
+    await assertSucceeds(add('bob'));
+    await assertSucceeds(getDocs(collection(as('alice'), 'circles/c1/medPhotos')));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'circles/c1/medPhotos/p1')));
+  });
+  it('strangers can’t see, add or remove one', async () => {
+    await assertSucceeds(add('bob'));
+    await assertFails(getDoc(doc(as('eve'), 'circles/c1/medPhotos/p1')));
+    await assertFails(getDocs(collection(as('eve'), 'circles/c1/medPhotos')));
+    await assertFails(deleteDoc(doc(as('eve'), 'circles/c1/medPhotos/p1')));
+    await assertFails(setDoc(doc(as('eve'), 'circles/c1/medPhotos/p2'), { photo: JPEG, createdBy: 'eve' }));
+  });
+  it('only takes a small JPEG made by the app, signed by whoever added it', async () => {
+    await assertFails(add('bob', { photo: 'data:image/svg+xml;base64,PHN2Zz4=' }));
+    await assertFails(add('bob', { photo: 'https://tracker.example/pixel.jpg' }));
+    await assertFails(add('bob', { photo: `data:image/jpeg;base64,${'A'.repeat(60000)}` }));
+    await assertFails(add('bob', { photo: '' }));
+    await assertFails(add('bob', { createdBy: 'alice' }));
+    await assertFails(add('bob', { note: 'extra' }));
+  });
+  it('is never changed once added: a new photo is a new record', async () => {
+    await assertSucceeds(add('bob'));
+    await assertFails(updateDoc(doc(as('bob'), 'circles/c1/medPhotos/p1'), { photo: 'data:image/jpeg;base64,/9j/AAAA' }));
   });
 });
 

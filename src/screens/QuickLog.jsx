@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
 import MedicinePicker from '../components/MedicinePicker.jsx';
+import MedPhotoField from '../components/MedPhotoField.jsx';
 import {
   BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, BEHAVIOR_LENGTH, defaultSleepTimes, fromLocalInput, INTENSITY,
   MED_STATUS, SLEEP_QUALITY, toLocalInput, TYPE_META,
 } from '../lib/format.js';
 import { addEntry, deleteEntry } from '../data/entries.js';
+import { saveMedPhotos } from '../data/medPhotos.js';
+import { SHARED_PHOTO } from '../lib/medPhotos.js';
 import { showToast } from '../lib/toast.js';
 import Icon from '../components/Icon.jsx';
 import AttachmentUpload from '../components/AttachmentUpload.jsx';
@@ -22,6 +25,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
   const [when, setWhen] = useState(toLocalInput(now));
   const [medName, setMedName] = useState(lastMed?.medName || '');
   const [dose, setDose] = useState(lastMed?.dose || '');
+  const [medPhoto, setMedPhoto] = useState('');
   const [status, setStatus] = useState('given');
   const [bed, setBed] = useState(toLocalInput(sleepDefaults.bedtime));
   const [wake, setWake] = useState(toLocalInput(sleepDefaults.wakeTime));
@@ -57,7 +61,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
     if (!occurredAt) return [null, 'Enter a valid time.'];
     if (type === 'med') {
       if (!medName.trim()) return [null, 'Enter the medication name.'];
-      return [{ ...base, occurredAt, medName: medName.trim(), dose: dose.trim() || undefined, status }];
+      return [{ ...base, occurredAt, medName: medName.trim(), dose: dose.trim() || undefined, status, photoStatus: medPhoto ? SHARED_PHOTO : undefined }];
     }
     if (type === 'behavior') {
       if (!details) return [{ ...base, occurredAt, kind }];
@@ -90,7 +94,12 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
     }
     if (!files.length) {
       const id = addEntry(circle.id, entry);
-      showToast(`${TYPE_META[type].label} logged`, () => deleteEntry(circle.id, id));
+      const photo = type === 'med' && medPhoto;
+      if (photo) saveMedPhotos(circle.id, me.uid, { add: [{ id, photo }], remove: [] });
+      showToast(`${TYPE_META[type].label} logged`, () => {
+        if (photo) saveMedPhotos(circle.id, me.uid, { add: [], remove: [id] });
+        return deleteEntry(circle.id, id);
+      });
       onDone();
       return;
     }
@@ -139,6 +148,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
         <>
           <MedicinePicker idBase="quick-med" name={medName} dose={dose}
             onChange={(p) => { if ('name' in p) setMedName(p.name); if ('dose' in p) setDose(p.dose); }} />
+          <MedPhotoField name={medName.trim() || 'the medicine'} photo={medPhoto} onChange={(p) => setMedPhoto(p.photo)} />
           <ChipGroup options={MED_STATUS} value={status} onChange={setStatus} />
         </>
       )}

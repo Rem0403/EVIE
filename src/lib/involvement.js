@@ -24,8 +24,8 @@ export const involvementLabel = (m) => (m.involvement === 'other' ? m.involvemen
 // For updating your record: switching away from Other removes the old note.
 export const involvementPatch = (answer) => ({ involvementNote: deleteField(), ...answer });
 
-// The welcome card for someone who joined: caregivers get what to do on a shift, everyone else
-// (and anyone who hasn't answered) where to look. Each row opens the real place (Timeline wires actions).
+// More → Help: caregivers get what to do on a shift, everyone else where to look.
+// Each row opens the real place (App wires the actions).
 export function welcomeRows(involvement, person) {
   if (involvement === 'care') {
     return [
@@ -40,25 +40,4 @@ export function welcomeRows(involvement, person) {
   ];
 }
 
-// Remembered on this phone only, like "Hide this list". If the phone blocks storage they're
-// remembered until the app reloads, so Got it still lets the Seizure tip show.
-const blockedFlags = new Set();
-function flag(key, set) {
-  try {
-    if (set) localStorage.setItem(key, '1');
-    return localStorage.getItem(key) === '1';
-  } catch {
-    if (set) blockedFlags.add(key);
-    return blockedFlags.has(key);
-  }
-}
-export const isWelcomeHidden = (circleId) => flag(`evie.welcome.hidden.${circleId}`);
-export const hideWelcome = (circleId) => flag(`evie.welcome.hidden.${circleId}`, true);
-export const isTipSeen = () => flag('evie.seizureTip.seen');
-export const markTipSeen = () => flag('evie.seizureTip.seen', true);
-
 export const SEIZURE_TIP = 'Tap Seizure the moment one starts. EVIE times it and walks you through what to note.';
-
-// The tip over the Seizure button: Home only, nothing open over it, after the welcome card, once per phone.
-// welcomeShowing is undefined until your member record loads, so the tip can't flash before the card.
-export const showSeizureTip = ({ screen, sheetOpen, welcomeShowing, seen }) => screen === 'home' && !sheetOpen && welcomeShowing === false && !seen;
