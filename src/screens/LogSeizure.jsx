@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
-import { elapsedSec, formatClock, formatDuration, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
+import { elapsedSec, formatClock, formatDuration, formatTime, labelOf, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { clearSeizureDraft, loadSeizureDraft, saveSeizureDraft } from '../lib/seizureDraft.js';
 import { addEntry } from '../data/entries.js';
@@ -134,28 +134,41 @@ export default function LogSeizure({ circle, me, onDone }) {
   if (!stopMs) {
     return (
       // Laid out like the iPhone Stopwatch: Cancel up top, away from Stop; the time in the middle;
-      // Stop and Emergency info at the bottom, where a thumb already is.
+      // Stop and Emergency info at the bottom, where a thumb already is. The entrance is only
+      // looks: the clock is running and every button works from the first frame.
       <section className="seizure-run">
         <button className="btn ghost small run-cancel" onClick={cancel}>Cancel</button>
         <div className="run-clock">
-          <p className="run-status">Seizure in progress</p>
-          <div className={`timer${overLimit ? ' over' : ''}`} aria-live="off">{formatClock(elapsed)}</div>
-          {overLimit
-            ? (
-              <p className="alert-msg" role="alert">
-                5 minutes. Follow their seizure plan. If you don’t have one, call emergency services now.
-              </p>
-            )
-            : <p className="hint">Stay with them and note what you see.</p>}
-          <div className="run-adjust">
-            <span className="hint small">Started earlier?</span>
+          <div className={`summary-card feature tint-seizure run-card${overLimit ? ' over' : ''}`}>
+            <p className="card-label run-status"><Icon name="seizure" size={20} />Seizure in progress</p>
+            <div className={`timer${overLimit ? ' over' : ''}`} aria-live="off">{formatClock(elapsed)}</div>
+            <div className="run-limit" aria-hidden="true">
+              <span className="run-bar"><span style={{ transform: `scaleX(${Math.min(elapsed / LONG_SEIZURE_SEC, 1)})` }} /></span>
+              <span className="run-marks"><span>Started {formatTime(startMs)}</span><span>5 min</span></span>
+            </div>
+            {overLimit
+              ? (
+                <p className="run-alert" role="alert">
+                  5 minutes. Follow their seizure plan. If you don’t have one, call emergency services now.
+                </p>
+              )
+              : <p className="hint">Stay with them and note what you see.</p>}
+          </div>
+          <div className="run-adjust" role="group" aria-label="Started earlier?">
+            <span className="hint small" aria-hidden="true">Started earlier?</span>
             <button className="btn small" onClick={() => adjust(15)}>+15s</button>
             <button className="btn small" onClick={() => adjust(30)}>+30s</button>
             <button className="btn small" onClick={() => adjust(60)}>+1m</button>
           </div>
         </div>
-        <button className="btn stop-btn" onClick={() => setStopMs(Date.now())}>Stop</button>
-        <button className="btn" onClick={() => setShowEmergency(true)}><Icon name="phone" size={18} />Emergency info</button>
+        <div className="run-actions">
+          <button className="btn stop-btn" onClick={() => setStopMs(Date.now())}>Stop</button>
+          <button className="summary-card feature block-danger emergency-row" onClick={() => setShowEmergency(true)}>
+            <Icon name="phone" size={22} />
+            <span className="emergency-text"><span className="feature-title">Emergency info</span></span>
+            <Icon name="chevron" size={20} />
+          </button>
+        </div>
         {showEmergency && (
           <div className="sheet-backdrop" onClick={emergencySheet.dismiss}>
             <div ref={emergencySheet.ref} {...emergencySheet.handlers} className="sheet panel" role="dialog" aria-modal="true" aria-label="Emergency info" onClick={(e) => e.stopPropagation()}>
@@ -198,6 +211,16 @@ export default function LogSeizure({ circle, me, onDone }) {
     set(value);
     next();
   };
+  // What the other steps hold so far: [step, label, answer]. A step passed without an answer says so;
+  // the step on screen is left out, since its answer is right there.
+  const answers = [
+    [1, 'Type', seizureType ? labelOf(SEIZURE_TYPES, seizureType) : 'Skipped', !!seizureType],
+    [2, 'Rescue medication', rescue === null ? 'Skipped' : rescue ? 'Given' : 'Not given', rescue !== null],
+    [3, 'Possible triggers', triggers.map((t) => labelOf(TRIGGERS, t)).join(', ') || 'None picked', triggers.length > 0],
+    [4, 'Asleep when it started', 'Yes', duringSleep],
+    [4, 'Notes', note.trim(), !!note.trim()],
+    [4, 'Video clip', file?.name, !!file],
+  ].filter(([n, , , answered]) => n !== step && (answered || n < step));
   const heading = (text) => <h1 ref={stepHeading} tabIndex={-1}>{text}</h1>;
 
   return (
@@ -206,13 +229,29 @@ export default function LogSeizure({ circle, me, onDone }) {
         {step > 1
           ? <button className="btn ghost small" onClick={() => setStep(step - 1)}><Icon name="back" size={16} />Back</button>
           : <button className="btn small" onClick={() => setStopMs(null)}>Resume</button>}
-        <span className="muted">Seizure · {formatDuration(elapsed)}</span>
-      </div>
-      <div className="step-progress">
-        <span className="step-dots" aria-hidden="true">
-          {Array.from({ length: STEPS }, (_, i) => <span key={i} className={i < step ? 'on' : ''} />)}
-        </span>
         <span className="muted small">Step {step} of {STEPS}</span>
+      </div>
+      <span className="step-dots" aria-hidden="true">
+        {Array.from({ length: STEPS }, (_, i) => <span key={i} className={i < step ? 'on' : ''} />)}
+      </span>
+      <div className="summary-card feature tint-seizure seizure-recap">
+        <div className="spread">
+          <span className="card-label tc-seizure"><Icon name="seizure" size={20} /><span>Seizure · {formatDuration(elapsed)}</span></span>
+          <span className="card-time">{formatTime(startMs)}</span>
+        </div>
+        {answers.length > 0 && (
+          <ul className="recap-list" aria-label="Your answers so far">
+            {answers.map(([n, label, value]) => (
+              <li key={label}>
+                <button type="button" className="recap-row" onClick={() => setStep(n)} aria-label={`Change ${label}: ${value}`}>
+                  <span className="recap-label">{label}</span>
+                  <span className="recap-value">{value}</span>
+                  <Icon name="chevron" size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div key={step} className="step stack">
@@ -230,6 +269,7 @@ export default function LogSeizure({ circle, me, onDone }) {
                 >
                   <strong>{label}</strong>
                   <span>{SEIZURE_INFO[key].short}</span>
+                  {seizureType === key && <Icon name="check" size={18} className="choice-check" />}
                 </button>
               ))}
             </div>
@@ -268,6 +308,7 @@ export default function LogSeizure({ circle, me, onDone }) {
               onClick={() => setDuringSleep(!duringSleep)}>
               <strong>It happened while they were asleep</strong>
               <span>Tap if it started during sleep</span>
+              {duringSleep && <Icon name="check" size={18} className="choice-check" />}
             </button>
             <label>
               Notes (optional)
@@ -283,8 +324,11 @@ export default function LogSeizure({ circle, me, onDone }) {
       </div>
 
       {step < 3 && <button className="btn ghost small skip" onClick={next}>Skip<Icon name="chevron" size={14} /></button>}
-      <button className="btn primary big" onClick={save}>Save seizure</button>
-      <button className="btn ghost small" onClick={cancel}>Discard this seizure</button>
+      {/* Small, set apart and plain until the last step, so it isn't tapped by accident while answering. */}
+      <div className="seizure-finish">
+        <button className="btn ghost small" onClick={cancel}>Discard this seizure</button>
+        <button className={`btn small${step === STEPS ? ' primary' : ''}`} onClick={save}>Save seizure</button>
+      </div>
 
       {showInfo && <SeizureInfo onClose={() => setShowInfo(false)} />}
     </section>

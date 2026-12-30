@@ -77,6 +77,15 @@ it('alerts at 5 minutes, not before', () => {
   expect(document.querySelector('.timer.over')).toBeTruthy();
 });
 
+it('fills the bar toward 5 minutes and stops at full', () => {
+  render(<LogSeizure {...props()} />);
+  const bar = () => document.querySelector('.run-bar > span').style.transform;
+  act(() => vi.advanceTimersByTime(150_000));
+  expect(bar()).toBe('scaleX(0.5)');
+  act(() => vi.advanceTimersByTime(300_000));
+  expect(bar()).toBe('scaleX(1)');
+});
+
 it('walks through the steps and saves each answer', () => {
   render(<LogSeizure {...props()} />);
   vi.setSystemTime(T0 + 80_000);
@@ -91,6 +100,38 @@ it('walks through the steps and saves each answer', () => {
   expect(addEntry).toHaveBeenCalledWith('c1', expect.objectContaining({
     durationSec: 80, seizureType: 'focal', rescueMedGiven: true, triggers: ['illness'], note: 'Sleepy after',
   }));
+});
+
+it('keeps a running list of earlier answers, and tapping one goes back to change it', () => {
+  render(<LogSeizure {...props()} />);
+  fireEvent.click(screen.getByText('Stop'));
+  expect(screen.queryByRole('list', { name: 'Your answers so far' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /^Focal/ }));
+  const list = () => screen.getByRole('list', { name: 'Your answers so far' }).textContent;
+  expect(list()).toBe('TypeFocal');
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+  fireEvent.click(screen.getByText('Fever'));
+  fireEvent.click(screen.getByText('Illness'));
+  fireEvent.click(screen.getByText('Next'));
+  expect(list()).toMatch(/Rescue medicationSkipped/);
+  expect(list()).toMatch(/Possible triggers.*Fever/);
+  expect(list()).toMatch(/Illness/);
+  fireEvent.change(screen.getByLabelText(/Notes/), { target: { value: 'Sleepy' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Change Rescue medication: Skipped' }));
+  expect(screen.getByText('Step 2 of 4')).toBeTruthy();
+  expect(list()).toMatch(/NotesSleepy/); // later answers aren't lost by going back
+  expect(list()).not.toMatch(/Rescue/);
+});
+
+it('only makes Save stand out on the last step', () => {
+  render(<LogSeizure {...props()} />);
+  fireEvent.click(screen.getByText('Stop'));
+  const primary = () => screen.getByText('Save seizure').classList.contains('primary');
+  expect(primary()).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+  fireEvent.click(screen.getByText('Next'));
+  expect(primary()).toBe(true);
 });
 
 it('saves straight after Stop with unanswered steps defaulted', () => {
