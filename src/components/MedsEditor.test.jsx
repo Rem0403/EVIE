@@ -71,6 +71,23 @@ it('shows a saved medicine as one row, and moves focus as it opens and closes', 
   expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Keppra' }));
 });
 
+it('“Done” waits for an amount that was started, since closing would hide what’s missing', async () => {
+  function Host() {
+    const [meds, setMeds] = useState([{ name: 'Keppra (levetiracetam)', dose: '500 mg', times: ['08:00'] }]);
+    return <MedsEditor meds={meds} onChange={setMeds} />;
+  }
+  render(<Host />);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Edit/ })); });
+  fireEvent.click(await screen.findByRole('button', { name: 'Use the slider for the dose' }));
+  const count = screen.getByRole('spinbutton', { name: 'How many tablets' });
+  fireEvent.change(count, { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Done/ }));
+  expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
+  fireEvent.change(count, { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: /^Done/ }));
+  expect(screen.getByRole('button', { name: /^Edit/ }).textContent).toContain('1000 mg (2 × 500 mg tablets)');
+});
+
 it('stays open while a new medicine is being named', () => {
   function Host() {
     const [meds, setMeds] = useState([]);
@@ -92,7 +109,7 @@ it('offers the phone’s back camera and the photo library; a saved photo can be
   expect(screen.getByRole('button', { name: 'Choose photo' })).toBeTruthy();
   expect(container.querySelector('input[capture="environment"]').accept).toBe('image/*');
   rerender(<MedsEditor meds={[{ ...med, photoId: 'p1' }]} photos={{ p1: JPEG }} onChange={onChange} />);
-  fireEvent.click(screen.getByRole('button', { name: 'See the photo of medication 1' }));
+  fireEvent.click(screen.getByRole('button', { name: 'See the photo of the medicine' }));
   expect(screen.getByRole('dialog').querySelector('img').getAttribute('src')).toBe(JPEG);
   fireEvent.click(screen.getByRole('button', { name: 'Close preview' }));
   fireEvent.click(screen.getByRole('button', { name: 'Remove photo' }));

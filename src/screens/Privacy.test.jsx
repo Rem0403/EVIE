@@ -20,6 +20,7 @@ it('credits NLM for the medicine list, says how current it is, and carries NLMâ€
   expect(text).toMatch(/Medicine list: RxTerms, December 2026\. It may not include the newest medicines; you can always type a name\./);
   expect(text).toMatch(/It is not the intention of NLM to provide specific medical advice, but rather to provide users with information to better understand their health and their medications\. NLM urges you to consult with a qualified physician for medical advice\./);
   expect(text).toMatch(/Medicine search happens on this phone/);
+  expect(text).toMatch(/Medicine labels are read on this phone too/);
 });
 
 it('says it keeps how youâ€™re involved, if you say', () => {

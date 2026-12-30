@@ -1,6 +1,5 @@
 import EditCards from './EditCards.jsx';
 import MedicinePicker from './MedicinePicker.jsx';
-import MedPhotoField from './MedPhotoField.jsx';
 import { formatSlot } from '../lib/meds.js';
 
 export const blankMed = () => ({ name: '', dose: '', times: ['08:00'], purpose: '', notes: '' });
@@ -21,7 +20,7 @@ export default function MedsEditor({ meds, onChange, photos = {} }) {
         const name = m.name || `medication ${i + 1}`;
         return (
           <>
-            <MedicinePicker idBase={`med-${i}`} name={m.name} dose={m.dose} onChange={change} />
+            <MedicinePicker idBase={`med-${i}`} name={m.name} dose={m.dose} onChange={change} photo={photoOf(m)} onPhoto={change} />
             <div className="contact-fields">
               <label>
                 What it’s for
@@ -49,7 +48,6 @@ export default function MedsEditor({ meds, onChange, photos = {} }) {
                 )}
               </div>
             ))}
-            <MedPhotoField name={name} photo={photoOf(m)} onChange={change} />
           </>
         );
       }}

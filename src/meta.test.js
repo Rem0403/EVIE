@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
@@ -22,6 +23,16 @@ it('points link previews at a 1200x630 image that exists', () => {
   const png = readFileSync(new URL('../public/og.png', import.meta.url));
   expect(png.readUInt32BE(16)).toBe(1200); // PNG width
   expect(png.readUInt32BE(20)).toBe(630); // PNG height
+});
+
+it('sets the saved colors before the first paint, with a script the security policy allows', () => {
+  const [, script] = html.match(/<script>(.*)<\/script>/); // one line, so line endings can't change its hash
+  const policy = readFileSync(new URL('../firebase.json', import.meta.url), 'utf8');
+  expect(policy).toContain(`'sha256-${createHash('sha256').update(script).digest('base64')}'`);
+  const root = { dataset: {} };
+  const saved = { 'evie.theme': 'light', 'evie.palette': 'blue' };
+  new Function('document', 'localStorage', script)({ documentElement: root }, { getItem: (k) => saved[k] ?? null });
+  expect(root.dataset).toEqual({ theme: 'light', palette: 'blue' });
 });
 
 it('keeps button labels on one line', () => {

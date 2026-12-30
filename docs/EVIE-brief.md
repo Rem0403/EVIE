@@ -20,8 +20,9 @@ EVIE is a shared care timeline for families caring for someone with **epilepsy a
 | Backend | Firebase: anonymous Auth (optional Google sign-in, linked to the same uid) + Cloud Firestore with offline cache. Free Spark plan. No server of its own |
 | Media | Clips and log photos stored only on the recording phone (IndexedDB); profile, circle icon and medicine photos shared with the circle as small JPEGs |
 | PDF | jsPDF, lazy-loaded when "Download PDF" is tapped |
+| Label reading | Tesseract (tesseract.js), a small neural network that runs on the phone, loaded only when a label is photographed |
 | Offline / install | Hand-written service worker (`public/sw.js`) + web manifest |
-| Tests | Vitest + Testing Library (312 tests); Firestore rules tests on the emulator (45 tests, `npm run test:rules`, needs Java) |
+| Tests | Vitest + Testing Library (779 tests); Firestore rules tests on the emulator (45 tests, `npm run test:rules`, needs Java) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): unit tests, build and rules tests on every push |
 | Hosting | Firebase Hosting (free). Docker + nginx is kept for local use and as a demo backup |
 
@@ -42,6 +43,7 @@ Commands: `npm run dev`, `npm test`, `npm run test:rules`, `npm run build`, `npx
 - **Handoff:** a banner showing who is with the person and until when. "Take over" summarizes what happened since the last handoff.
 - **Caregiver schedule:** a weekly schedule, including overnight shifts. The banner shows who is scheduled now.
 - **Quick logs:** medication, sleep, notes (with a photo), goal practice, and autism **behavior logs**: meltdown, shutdown, self-injury, anxious, good day, with what happened before, what helped, length and intensity.
+- **Label reading:** photograph a medicine's label and the phone reads its name and strength; a person confirms them, then slides, taps or types how much. The photo isn't sent anywhere to be read.
 - **Goals** (More → Goals): what they're working on (speech, social, daily living…), kept apart from notes. Each practice is logged as on their own / with help / not yet; the goal shows the last 2 weeks and the summary lists practice per goal.
 - **Guided start:** names → who helps care (contacts with phones) → daily medications, each skippable; then the invite code. Home then offers an optional tour, once (also in More → Help).
 - A live, shared timeline: the last 30 days first, with Show older entries (up to two years).

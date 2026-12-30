@@ -20,9 +20,27 @@ export function brandCase(s) {
 // keeping release letters as written on the box ("levetiracetam XR").
 export const genericCase = (s) => s.split(' ').map((w) => (KEEP_CAPS.has(w.toUpperCase()) ? w.toUpperCase() : w.toLowerCase())).join(' ');
 
+// A generic is shown with its first listed brand. When it has several, that one can be a product it isn't
+// the generic of (Elepsia XR, for levetiracetam XR), so these show the brand people know instead...
+export const BRAND = { carbamazepine: 'Tegretol', 'levetiracetam XR': 'Keppra XR', vigabatrin: 'Sabril', buspirone: 'Buspar' };
+// ...and these show none, because theirs are different products that can't stand in for each other.
+export const NO_BRAND = new Set((
+  'carbamazepine XR|topiramate XR|methylphenidate XR|amphetamine XR|baclofen|prednisolone|prednisone|duloxetine|levothyroxine|'
+  + 'cyclosporine|everolimus|tacrolimus XR|sildenafil|tadalafil|desmopressin|cholecalciferol|budesonide XR|mesalamine|mesalamine XR|'
+  + 'metoprolol XR|diltiazem XR|rosuvastatin|fenofibrate|sitagliptin|metformin/sitagliptin|carbidopa/levodopa XR|amantadine XR|'
+  + 'hydroxychloroquine|doxycycline|nitrofurantoin|itraconazole|isotretinoin|diclofenac|colchicine|oxycodone|morphine XR|'
+  + 'buprenorphine/naloxone|oxybate|tolvaptan|estradiol'
+).split('|'));
+// The other name it goes by, or ''. printed: the brand a label named (see labelReader.js).
+export function otherName({ name, other = [], printed }) {
+  if (printed || other.length < 2) return printed || other[0] || '';
+  return NO_BRAND.has(name) ? '' : BRAND[name] || other[0];
+}
+
 // "Keppra (levetiracetam)", "levetiracetam (Keppra)", or just "melatonin" with no other name.
 export function savedName(entry) {
-  return entry.other?.length ? `${entry.name} (${entry.other[0]})` : entry.name;
+  const also = otherName(entry);
+  return also ? `${entry.name} (${also})` : entry.name;
 }
 
 const STRENGTH = /^(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|unt)(?:\/(\d+(?:\.\d+)?)?\s*ml)?(?:\s+(.*))?$/i;
@@ -71,6 +89,33 @@ export function doseText(strength, { count = 1, ml = 5 } = {}) {
   return { readout: text, saved: text };
 }
 
+// The slider's position for a saved name and dose, so it can open where the text already is:
+// { entry, index, count, ml }, or null if the dose isn't one it could have made. `entry` alone when
+// only the name is known.
+export function pickFor(entries, name, dose) {
+  const n = name.trim().toLowerCase();
+  if (!n) return null;
+  const listed = entries.filter((e) => e.strengths.length);
+  const bare = n.replace(/ \([^()]*\)$/, '');
+  const ways = [
+    (e) => n.startsWith(e.name.toLowerCase()) && [e.name, ...e.other.map((o) => `${e.name} (${o})`)].some((s) => s.toLowerCase() === n),
+    (e) => e.name.toLowerCase() === bare, // the brand off a label isn't always one that's listed for it
+    (e) => e.folded.includes(n), // "divalproex" is listed as valproate
+  ];
+  let named = [];
+  for (const is of ways) if (!named.length) named = listed.filter(is);
+  named.sort((a, b) => routeOf(a) - routeOf(b));
+  const want = dose.trim().toLowerCase();
+  const half = want.match(/\(([\d.]*½?) ×/)?.[1] || '';
+  const ml = want.match(/\(([\d.]+) ml of/)?.[1] || '';
+  const count = half ? (parseFloat(half) || 0) + (half.includes('½') ? 0.5 : 0) : 1;
+  for (const entry of named) {
+    const index = want ? entry.strengths.findIndex((s) => doseText(parseStrength(s), { count, ml: Number(ml) || 5 }).saved.toLowerCase() === want) : -1;
+    if (index >= 0) return { entry, index, count, ml: ml || '5', exact: true };
+  }
+  return named.length ? { entry: named[0], index: 0, count: 1, ml: '5', exact: false } : null;
+}
+
 // Epilepsy and autism medicines sort first within each group (spec §2).
 export const PRIORITY = [
   'levetiracetam', 'valproate', 'divalproex', 'lamotrigine', 'oxcarbazepine', 'carbamazepine', 'lacosamide', 'topiramate',
@@ -79,10 +124,14 @@ export const PRIORITY = [
 ];
 const ROUTE_ORDER = ['Oral Pill', 'Oral Liquid', 'Chewable', 'Oral Disintegrating', 'Oral Suspension Tablet'];
 
+const routeOf = (e) => { const i = ROUTE_ORDER.indexOf(e.form); return i < 0 ? ROUTE_ORDER.length : i; };
+
 // [name, form, isBrand, other, strengths] rows from src/data/medicines.json -> objects.
 export function toEntries(json) {
   return json.meds.map(([name, form, isBrand, other, strengths]) => {
     const folded = [fold(name), ...other.map(fold)]; // folded once here, not on every keystroke
+    // The list calls these valproate, but bottles say divalproex or valproic acid.
+    if (folded.some((n) => /^valproate\b/.test(n))) folded.push('divalproex', 'valproic acid');
     return { name, form, brand: !!isBrand, other, strengths, folded, priority: folded.some((n) => PRIORITY.some((p) => n.includes(p))) ? 0 : 1 };
   });
 }

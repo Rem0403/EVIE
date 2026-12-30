@@ -5,7 +5,7 @@ import { usePhotoChooser } from './usePhotoChooser.jsx';
 // Choose photo opens the system picker (photo library or camera), then Move and scale to frame
 // it. Used in setup, joining and your profile. onChange gets the new photo, or '' when removed.
 export default function PhotoPicker({ name, photo, googlePhoto = '', onChange, size = 96 }) {
-  const chooser = usePhotoChooser(onChange);
+  const chooser = usePhotoChooser((next) => onChange(next));
 
   function choose(next) {
     chooser.setError('');

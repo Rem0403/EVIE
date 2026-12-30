@@ -48,7 +48,10 @@ export default function EditCards({ items, onChange, blank, noun, addLabel, summ
                 Remove {noun.toLowerCase()}
               </button>
               <button type="button" className="btn small" aria-label={`Done with ${label(item, i)}`}
-                onClick={() => show(-1, `button[data-item="${i}"]`)}>Done</button>
+                onClick={(e) => {
+                  // Closing hides the fields, so anything the form couldn't be saved with is pointed out now.
+                  if ([...e.currentTarget.closest('fieldset').elements].every((field) => field.reportValidity())) show(-1, `button[data-item="${i}"]`);
+                }}>Done</button>
             </div>
           </fieldset>
         );

@@ -16,6 +16,7 @@ Care information ends up scattered across group texts, paper notes and a camera 
 - **Quick logs.** Medication (given, missed or rescue), sleep, behavior, goal practice and notes each take a few taps, with big buttons designed for stressful moments.
 - **Care plan.** An "About" page for the person: their seizure plan, allergies, emergency contacts, diagnoses (the conditions most often seen alongside epilepsy and autism are listed first), how they communicate, what helps them, what to avoid, their daily routine, and the daily medications with what each is for. Everyone in the circle sees it, and the diagnoses print on the doctor summary.
 - **Medicine photos.** Take a photo of a bottle or pill in the care plan, and everyone in the circle sees it beside the dose on Home and on the emergency info. The app reminds you to keep names and prescription numbers out of the frame.
+- **Reads the label for you.** Take a photo of a medicine's label when you add or log it. The phone reads the name and strength and, once you've checked them, fills them in. Then slide, tap − and +, or type how much was given. The photo isn't sent anywhere to be read, and it works offline after the first time.
 - **Attachments and documents.** Notes can hold several photos, PDFs or documents (drag and drop, or tap to choose; up to 10 files, 25 MB each). The care plan has a **Documents** section for the doctor's seizure plan, letters, the IEP and test results, which also appears in Emergency info. Files stay on the phone that added it; others see the list and whose phone has each file, and can ask for it to be shared.
 - **Emergency info.** One tap from the timeline, and from the seizure timer without stopping it: Call 911, their seizure plan, contacts with tap-to-call, allergies, diagnoses, how to communicate with them, and their medications. It works offline and can be printed for the fridge.
 - **Caregiver schedule.** A weekly schedule of who is with them when (paid caregivers, family, respite), including overnight shifts. It opens on **On now** (who is with them and until when, then who's next today), followed by the week starting today, with today highlighted and empty days marked "No one scheduled". The handoff banner shows who is scheduled now. **Send to Google Calendar** copies the shifts into a separate "EVIE – <name> care shifts" calendar in your own Google account, as weekly repeating private events with no reminders, then offers **Open Google Calendar**; send again after changing the schedule. **Import from Google Calendar** shows a calendar's next 7 days so you can tick the care shifts, then opens them in the editor to check before saving (event descriptions aren't imported). It's the family's own plan, not a timesheet: the app says that Medicaid-paid personal care has to be recorded in the state's electronic visit verification (EVV) system.
@@ -62,9 +63,10 @@ Care information ends up scattered across group texts, paper notes and a camera 
 | Backend | Firebase (anonymous Authentication with optional Google sign-in, and Cloud Firestore with an offline cache), on the free Spark plan |
 | Media | IndexedDB, so clips and photos stay on the device |
 | PDF | jsPDF, loaded only when a PDF is downloaded |
+| Label reading | [Tesseract](https://github.com/naptha/tesseract.js) (Apache 2.0), a small neural network that runs in the browser, loaded only when a label is photographed |
 | Font | Lexend, bundled with the app (SIL Open Font License, see `src/assets/fonts/Lexend-OFL.txt`) |
 | Icons | Font Awesome Free Solid icons from the `@fortawesome/free-solid-svg-icons` package (icons CC BY 4.0, code MIT, https://fontawesome.com/license/free), drawn as inline SVG by `src/components/Icon.jsx`, plus EVIE's own seizure mark. Only the icons used are bundled; no icon font is loaded |
-| Tests | Vitest and Testing Library (312 tests), plus 45 security-rules tests on the Firestore emulator |
+| Tests | Vitest and Testing Library (779 tests), plus 45 security-rules tests on the Firestore emulator |
 | Deployment | Docker (nginx) or Firebase Hosting |
 
 ## Getting started
@@ -110,7 +112,7 @@ The medication picker searches a list built from the U.S. National Library of Me
 ```bash
 node scripts/build-medicines.mjs path/to/RxTermsYYYYMM.txt "RxTerms YYYYMM"
 ```
-This rewrites `src/data/medicines.json`. Update the date in the Privacy page's medicine-list line to match.
+This rewrites `src/data/medicines.json`. Update the date in the Privacy page's medicine-list line to match, then run `npm test`: it checks that the brands picked by hand (`BRAND` and `NO_BRAND` in `src/lib/medicines.js`) still fit the list.
 
 ## Run with Docker
 
@@ -174,7 +176,7 @@ docs/brand-guidelines.md  voice, messaging and visual identity
 - Unit tests run with the Firebase config blanked (`vite.config.js`), so a test that forgets to mock the data layer fails locally just as it would in CI.
 - The **Privacy** page (More, and the welcome screen) says what's kept, where, who sees it, and how to remove it.
 - Circles created before the longer codes get a new code the first time a member opens the app. The old 4-digit code then stops working for new joins.
-- Videos and photos never leave the phone they were added on.
+- Videos and photos never leave the phone they were added on, apart from profile pictures, circle icons and medicine photos, which the circle shares. Medicine labels are read on the phone.
 - Google Calendar send and import happen only when tapped, use a short-lived token that isn't stored, and ask for the narrowest scopes: EVIE can write only to the calendar it creates, and only reads the calendar you pick (see `docs/DECISIONS.md`).
 - The Firebase web config in `.env.local` is designed to be public; access is controlled by the security rules. For a public deployment, also restrict the API key to your domains in the Google Cloud console.
 

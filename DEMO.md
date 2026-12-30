@@ -57,6 +57,7 @@
 - [ ] Quick log each of med / sleep / behavior (with before and what helped) / goal practice / note.
 - [ ] Care plan: add a diagnosis and a medication with two times → both phones show it in Today's meds; **Given** on one phone shows on the other.
 - [ ] Care plan: tap that medication → **Take photo** opens the camera → **Choose**, **Done**, **Save** → both phones show the photo beside the dose; **Remove photo** and Save clears it from both.
+- [ ] Log medication → **Take photo** of a medicine's label → check the name and strength on the card → **Yes, fill it in** → set how many → **Save**. Do this once on each demo phone beforehand: the first time downloads the reader (about 4.4 MB), and after that it works offline.
 - [ ] Take over on the second phone → banner updates on both.
 - [ ] Emergency info: contacts call, allergies and seizure plan show; it opens over the seizure timer without stopping it; Print works.
 - [ ] Schedule: add a shift covering now → the banner shows "Scheduled: … until …"; the EVV notice is at the top.

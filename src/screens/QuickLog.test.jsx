@@ -62,8 +62,11 @@ it('accepts a note that is only an attachment', async () => {
 it('logs a behavior with what came before, what helped, length and intensity', () => {
   render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
   fireEvent.click(screen.getByText('Shutdown'));
+  fireEvent.click(screen.getByText('What happened before?'));
   fireEvent.click(screen.getByText('Sensory (noise, light, crowds)'));
   fireEvent.click(screen.getByText('Pain or unwell'));
+  expect(screen.getByText('Sensory (noise, light, crowds), Pain or unwell')).toBeTruthy(); // on the row, still readable once it's closed
+  fireEvent.click(screen.getByText('What helped?'));
   fireEvent.click(screen.getByText('Quiet or dim space'));
   fireEvent.click(screen.getByText('5–15 min'));
   fireEvent.click(screen.getByText('Severe'));
@@ -77,7 +80,7 @@ it('logs a behavior with what came before, what helped, length and intensity', (
 it('asks nothing more for a good day', () => {
   render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
   fireEvent.click(screen.getByText('Good day'));
-  expect(screen.queryByText('What happened before? (optional)')).toBeNull();
+  expect(screen.queryByText('What happened before?')).toBeNull();
   fireEvent.click(screen.getByText('Save'));
   expect(addEntry.mock.lastCall[1]).not.toHaveProperty('before');
 });
@@ -145,4 +148,13 @@ it('saves a photo with a logged dose, under the entry’s own id', () => {
   fireEvent.click(screen.getByText('Save'));
   expect(addEntry.mock.calls[0][1].photoStatus).toBeUndefined();
   expect(saveMedPhotos).not.toHaveBeenCalled();
+});
+
+it('offers the care plan’s medicines to tap when nothing is filled in', () => {
+  render(<QuickLog circle={{ id: 'c1', meds: [{ name: 'Keppra', dose: '500 mg', times: ['08:00'] }, { name: 'Clobazam', times: ['20:00'] }] }}
+    me={{ uid: 'u1', name: 'Remy' }} type="med" entries={[]} onDone={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Keppra · 500 mg' }));
+  expect(screen.queryByRole('button', { name: 'Clobazam' })).toBeNull();
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({ medName: 'Keppra', dose: '500 mg' }));
 });

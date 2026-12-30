@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
 import MedicinePicker from '../components/MedicinePicker.jsx';
-import MedPhotoField from '../components/MedPhotoField.jsx';
+import PickMenu from '../components/PickMenu.jsx';
 import {
   BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, BEHAVIOR_LENGTH, defaultSleepTimes, fromLocalInput, INTENSITY,
   MED_STATUS, SLEEP_QUALITY, toLocalInput, TYPE_META,
@@ -16,10 +16,18 @@ import { saveAttachments } from '../lib/attachments.js';
 import { findIdNumber, ID_NUMBER_MESSAGE } from '../lib/privacy.js';
 import { GOAL_RESULTS, sortGoals } from '../lib/goals.js';
 
+const LINED = ['med', 'behavior']; // laid out to fit a phone's screen: .log-lined in styles.css
+
 // goals and goalId are for type 'goal': the goals to choose from, and the one to start on.
 export default function QuickLog({ circle, me, type, entries, goals = [], goalId, onDone }) {
   const [now] = useState(() => Date.now());
   const lastMed = entries.find((e) => e.type === 'med' && e.status !== 'rescue');
+  // What they usually take, to choose from and to recognize on a label. The care plan's names come first:
+  // the schedule matches a dose by its name.
+  const usualMeds = [
+    ...(circle.meds || []).map((m) => ({ name: m.name, dose: m.dose || '', from: 'as in the care plan' })),
+    ...(lastMed?.medName ? [{ name: lastMed.medName, dose: lastMed.dose || '', from: 'like last time' }] : []),
+  ];
   const sleepDefaults = defaultSleepTimes(now);
 
   const [when, setWhen] = useState(toLocalInput(now));
@@ -130,7 +138,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
   }
 
   return (
-    <form className="stack" onSubmit={save}>
+    <form className={`stack${LINED.includes(type) ? ` log-lined log-${type}` : ''}`} onSubmit={save}>
       <h1 className={`with-icon type-${type}`}>
         <Icon name={type} size={28} />Log {meta.label.toLowerCase()}
       </h1>
@@ -146,10 +154,9 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
 
       {type === 'med' && (
         <>
-          <MedicinePicker idBase="quick-med" name={medName} dose={dose}
-            onChange={(p) => { if ('name' in p) setMedName(p.name); if ('dose' in p) setDose(p.dose); }} />
-          <MedPhotoField name={medName.trim() || 'the medicine'} photo={medPhoto} onChange={(p) => setMedPhoto(p.photo)} />
-          <ChipGroup options={MED_STATUS} value={status} onChange={setStatus} />
+          <MedicinePicker idBase="quick-med" name={medName} dose={dose} photo={medPhoto} onPhoto={(p) => setMedPhoto(p.photo)} prefilled usual={usualMeds}
+            onChange={(p) => { setError(''); if ('name' in p) setMedName(p.name); if ('dose' in p) setDose(p.dose); }} />
+          <ChipGroup className="even" options={MED_STATUS} value={status} onChange={setStatus} />
         </>
       )}
 
@@ -174,14 +181,12 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
           <ChipGroup options={BEHAVIOR_KINDS} value={kind} onChange={setKind} />
           {details && (
             <>
-              <span className="field-label">What happened before? (optional)</span>
-              <ChipGroup options={BEHAVIOR_BEFORE} value={before} onChange={setBefore} multi />
-              <span className="field-label">What helped? (optional)</span>
-              <ChipGroup options={BEHAVIOR_HELPED} value={helped} onChange={setHelped} multi />
+              <PickMenu title="What happened before?" options={BEHAVIOR_BEFORE} value={before} onChange={setBefore} />
+              <PickMenu title="What helped?" options={BEHAVIOR_HELPED} value={helped} onChange={setHelped} />
               <span className="field-label">How long? (optional)</span>
-              <ChipGroup options={BEHAVIOR_LENGTH} value={length} onChange={(v) => setLength(v === length ? null : v)} />
+              <ChipGroup className="even" options={BEHAVIOR_LENGTH} value={length} onChange={(v) => setLength(v === length ? null : v)} />
               <span className="field-label">How intense? (optional)</span>
-              <ChipGroup options={INTENSITY} value={intensity} onChange={(v) => setIntensity(v === intensity ? null : v)} />
+              <ChipGroup className="even" options={INTENSITY} value={intensity} onChange={(v) => setIntensity(v === intensity ? null : v)} />
             </>
           )}
         </>
@@ -190,13 +195,13 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
       {type !== 'sleep' && (
         <label>
           When
-          <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
+          <span className="when-box"><input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></span>
         </label>
       )}
 
       <label>
-        {type === 'note' ? 'Note' : 'Note (optional)'}
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+        {type === 'note' || LINED.includes(type) ? 'Note' : 'Note (optional)'}
+        <textarea value={note} placeholder={LINED.includes(type) ? 'Optional' : undefined} onChange={(e) => setNote(e.target.value)} />
       </label>
 
       {type === 'note' && <AttachmentUpload files={files} onChange={setFiles} />}

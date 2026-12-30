@@ -214,11 +214,18 @@ input, textarea, select {
   transition: border-color 200ms, box-shadow 200ms;
 }
 input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* An iPhone gives its own date box a width of its own (past the edge of the page), 2px more height and centered
+   text. With its styling off, it's a box like the others; tapping it still opens the date wheel. */
+input[type="datetime-local"] { -webkit-appearance: none; appearance: none; }
+.when-box { display: flex; min-width: 0; }
+.when-box input { flex: 1 1 0; width: 0; min-width: 0; }   /* sized by the row, whatever width the browser asks for */
+input[type="datetime-local"]::-webkit-date-and-time-value { margin-block: 0; margin-left: 0; text-align: inherit; }
 textarea { min-height: 96px; resize: vertical; }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
 
 /* Chips */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips.even .chip { flex: 1 1 0; }
 .chip {
   min-height: var(--tap); padding: 0 16px; border-radius: var(--pill); border: 1.5px solid var(--chip, var(--separator));
   background: transparent; font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; color: var(--chip, var(--text));
@@ -643,7 +650,8 @@ button.med-photo { cursor: pointer; }
 .med-photo img { display: block; width: 100%; height: 100%; }
 .med-time { flex-wrap: wrap; justify-content: flex-end; }   /* large text on a small phone: buttons drop below the time */
 .med-time input { flex: 1 1 8rem; min-width: 0; }
-.med-photo-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.med-photo-field, .med-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.med-photo-actions { flex: 1; }
 
 .contact-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
 .contact-fields :is(input, select) { width: 100%; min-width: 0; }
@@ -1274,8 +1282,7 @@ button.setup-row { cursor: pointer; }
 }
 
 /* Loader: three dots rising and falling in turn (components/Loader.jsx). Only movement, never a
-   change in brightness, and slow enough to read as calm. Also used as static markup in index.html
-   while the app itself loads. */
+   change in brightness, and slow enough to read as calm. Opening the app has its own screen (.splash). */
 .loader { display: inline-flex; flex-direction: column; align-items: center; gap: 14px; color: var(--muted); font-weight: 500; }
 .loader-dots { display: flex; align-items: flex-end; gap: 8px; height: 30px; }
 .loader-dots span {
@@ -1292,46 +1299,93 @@ button.setup-row { cursor: pointer; }
 }
 .loader-row { display: flex; justify-content: center; padding: 24px 0; }
 
-/* Strength slider: a native range input over a drawn rail with a dot at each stop (beui.dev's Stepped
-   Range Slider). The 48px-tall input is the hit area; the rail and thumb are thin and round. The rail is
-   accent up to the thumb and --muted after it, so it reads at 3:1 on cards and on the --surface-2 dose panel. */
-.strength-slider { --thumb: 1.5rem; display: flex; flex-direction: column; gap: 0.25rem; container: strength / inline-size; }
+/* The opening screen (index.html, lib/splash.js): the brain and bolt fills with the Seizure button's purple.
+   It rises once and slows down, never loops, and stops short of full until the app is ready. Only
+   transforms, which stay smooth while the app is starting. */
+.splash { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 1rem; background: var(--bg); }
+.splash-mark { position: relative; width: 7rem; height: 7rem; color: color-mix(in srgb, var(--seizure-fill) 30%, var(--bg)); }
+.splash-mark svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.splash-level { position: absolute; inset: 0; overflow: hidden; color: var(--seizure-fill); animation: splash-rise 9s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+.splash-level svg { animation: splash-hold 9s cubic-bezier(0.15, 0.6, 0.3, 1) both; }
+@keyframes splash-rise { from { transform: translateY(90%); } to { transform: translateY(25%); } }
+@keyframes splash-hold { from { transform: translateY(-90%); } to { transform: translateY(-25%); } }
+.splash-label { color: var(--muted); font-weight: 500; }
+@media (prefers-reduced-motion: reduce) {   /* simply full, and still */
+  .splash-level, .splash-level svg { animation: none !important; }
+}
+/* End opening screen */
+
+/* Strength slider: the bar both dose sliders share (components/SlideBar.jsx), after two of beui.dev's Range
+   Sliders. Strengths move like Stepped: the soft fill and slim handle glide from stop to stop, and the handle
+   stretches while it's held. The ml of a liquid (.fluid) move like Fluid: a pill that fills up and swells a
+   little while it's held. One element carries fill and handle, moved by a transform, so they never part.
+   The springs are beui's own (glide 700/50/0.5, grab 500/14/0.7, press 500/30/0.6: stiffness, damping, mass)
+   as linear() curves. The glide has no bounce, so the handle never swings past a dose; only its height does.
+   Handle, dots and outline read at 3:1 or better on the bar and the dose panel. */
+:root {
+  --spring-glide: linear(0, 0.153, 0.37, 0.545, 0.674, 0.767, 0.834, 0.881, 0.915, 0.939, 0.957, 0.969, 0.978, 0.984, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 1);
+  --spring-grab: linear(0, 0.123, 0.407, 0.733, 1.014, 1.199, 1.277, 1.266, 1.197, 1.106, 1.02, 0.958, 0.926, 0.922, 0.937, 0.961, 0.987, 1.007, 1.019, 1.022, 1);   /* overshoot 28% */
+  --spring-press: linear(0, 0.119, 0.344, 0.561, 0.731, 0.849, 0.923, 0.966, 0.989, 1, 1.004, 1.004, 1.004, 1.003, 1.002, 1.001, 1);
+}
+.strength-slider { --edge: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; container: strength / inline-size; }   /* --edge: from the bar's end to the first or last stop */
+.strength-slider.fluid { --edge: 1.25rem; }   /* half the bar's height: the handle sits in the middle of the round end */
 .strength-head { display: flex; align-items: center; gap: 0.5rem; }
-.strength-step { width: var(--tap); padding: 0; font-size: 1.25rem; }
+.strength-step { flex: none; width: var(--tap); padding: 0; font-size: 1.25rem; }
 .strength-value { flex: 1; min-width: 0; text-align: center; font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
-.strength-track { position: relative; }
+/* The whole 48px is the hit area, and still scrolls the page up and down. */
+.strength-track { position: relative; height: var(--tap); touch-action: pan-y pinch-zoom; cursor: grab; }
+.strength-track[data-held] { cursor: grabbing; }
+.strength-track input {   /* covers the bar unseen; its borders reach in to the first and the last stop */
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: inherit;
+  border: solid transparent; border-width: 0 var(--edge); border-radius: 0;
+  -webkit-appearance: none; appearance: none;   /* or Firefox drops the borders */
+}
+/* SlideBar moves the value itself. So that the browser's own slider keeps out of it: Chrome's insides can't be
+   touched, and an iPhone's has no thumb to grab (it wouldn't let the page scroll). The input as a whole must
+   stay touchable, or a screen reader can't find it under a finger. */
+.strength-track input::-webkit-slider-container { pointer-events: none; }
+.strength-track input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 0; height: 0; }
+.strength-track input:focus-visible + .strength-rail { outline: 2px solid var(--accent); outline-offset: 2px; }
 .strength-rail {
-  position: absolute; left: 0; right: 0; top: 50%; height: 0.375rem; margin-top: -0.1875rem;
-  --at: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--i) / var(--last));
-  border-radius: var(--pill); background: linear-gradient(to right, var(--accent) var(--at), var(--muted) var(--at));
+  --round: 0.75rem; position: absolute; inset: 0.25rem 0; overflow: hidden; pointer-events: none; border: 1px solid var(--muted);
+  border-radius: var(--round); background: var(--surface); transition: transform var(--dur) var(--ease);
 }
-.strength-dot, .strength-stop { position: absolute; left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--i) / var(--last)); }
-.strength-dot { top: 50%; width: 0.25rem; height: 0.25rem; margin: -0.125rem 0 0 -0.125rem; border-radius: 50%; background: var(--surface); }
-.strength-slider input[type="range"] {
-  position: relative; display: block; width: 100%; min-height: var(--tap); margin: 0; padding: 0;
-  border: 0; border-radius: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: pointer;
+.fluid .strength-rail { --round: var(--pill); }
+.strength-dot, .strength-stop { position: absolute; left: calc(var(--edge) + (100% - 2 * var(--edge)) * var(--at)); }
+.strength-dot { top: 50%; width: 0.25rem; height: 0.25rem; margin: -0.125rem 0 0 -0.125rem; border-radius: 50%; background: var(--muted); }
+.strength-carry { position: absolute; inset: 0 var(--edge); transform: translateX(calc(100% * var(--at))); transition: transform calc(var(--dur-slide) * 1.5) var(--ease); }
+.strength-fill {
+  position: absolute; top: 0; bottom: 0; right: calc(100% - var(--edge)); width: calc(100% + 2 * var(--edge));
+  border-radius: 0 var(--round) var(--round) 0; background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-.strength-slider input[type="range"]:focus { box-shadow: none; }
-.strength-slider input[type="range"]::-webkit-slider-runnable-track { height: var(--thumb); background: transparent; }
-.strength-slider input[type="range"]::-moz-range-track { height: var(--thumb); background: transparent; }
-.strength-slider input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none; appearance: none; width: var(--thumb); height: var(--thumb);
-  border-radius: 50%; border: 0.1875rem solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+.fluid .strength-fill { background: var(--accent-fill); }   /* the Save button's color: --accent would glare in the dark */
+.strength-handle {   /* the border keeps it visible in Windows' high contrast colors, which drop backgrounds */
+  position: absolute; left: -0.15625rem; top: 20%; box-sizing: border-box; width: 0.3125rem; height: 60%;
+  color: var(--accent); border: 0.125rem solid; background: currentColor; border-radius: var(--pill);
+  transition: transform var(--dur-slide) var(--ease);
 }
-.strength-slider input[type="range"]::-moz-range-thumb {
-  width: var(--thumb); height: var(--thumb); box-sizing: border-box;
-  border-radius: 50%; border: 0.1875rem solid var(--surface); background: var(--accent); box-shadow: 0 0 0 1px var(--accent);
+.fluid .strength-handle { color: var(--on-fill); }
+@media (prefers-reduced-motion: no-preference) {
+  .strength-track[data-held] .strength-handle { transform: scaleY(1.35); }
+  .fluid .strength-track[data-held] .strength-rail { transform: scale(1.03); }
 }
-.strength-slider input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 0.3125rem var(--accent-soft); }
-.strength-slider input[type="range"]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 0.3125rem var(--accent-soft); }
-/* Labels sit under their dots; the end ones line up with the rail's edges so they never stick out. */
+/* A tap, − and + glide slowly enough to notice; under a finger it's beui's own speed. The ml go half a ml at
+   a time and every step starts the glide again, so there it runs faster to keep up. */
+.strength-track[data-held] .strength-carry { transition-duration: var(--dur-slide); }
+.fluid .strength-track[data-held] .strength-carry { transition-duration: calc(var(--dur-slide) * 0.6); }
+@supports (transition-timing-function: linear(0, 1)) {
+  .strength-carry { transition-timing-function: var(--spring-glide); }
+  .strength-handle { transition-timing-function: var(--spring-grab); }
+  .strength-rail { transition-timing-function: var(--spring-press); }
+}
+/* Labels sit under their dots; the end ones line up with the bar's edges so they never stick out. */
 .strength-stops { position: relative; height: 1.25rem; }
 .strength-stop {
   top: 0; transform: translateX(-50%); font-size: 0.875rem; line-height: 1.25rem; color: var(--muted); white-space: nowrap;
   transition: color var(--dur-press) var(--ease);
 }
-.strength-stop[data-end="start"] { transform: translateX(calc(var(--thumb) / -2)); }
-.strength-stop[data-end="end"] { transform: translateX(calc(-100% + var(--thumb) / 2)); }
+.strength-stop[data-end="start"] { transform: translateX(calc(-1 * var(--edge))); }
+.strength-stop[data-end="end"] { transform: translateX(calc(-100% + var(--edge))); }
 /* Four labels need about 16rem; narrower (a 320px phone), keep the ends and the selected one. */
 @container strength (max-width: 17rem) {
   .strength-stop[data-extra] { display: none; }
@@ -1354,12 +1408,91 @@ button.setup-row { cursor: pointer; }
 @media (hover: hover) { .med-options [role="option"]:hover { background: var(--fill); } }
 .med-option-meta { color: var(--muted); font-size: 0.875rem; }
 .med-dose { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.625rem 0.75rem; border-radius: 0.75rem; background: var(--surface-2); }
-.med-count { display: flex; align-items: center; gap: 0.5rem; }
-.med-count .field-label { flex: 1; white-space: nowrap; }
-.med-count output { min-width: 2.5rem; text-align: center; font-size: 1.125rem; font-weight: 700; }
+.med-count, .med-count > div { display: flex; align-items: center; gap: 0.25rem 0.5rem; }
+.med-count { flex-wrap: wrap; justify-content: space-between; }   /* large text on a small phone: − and + drop below */
 .med-readout { margin: 0; font-size: 1.125rem; font-weight: 700; }
 .med-hint { margin: 0; font-size: 0.875rem; }
 .med-dose .spread .btn { flex: none; }
+.use-slider { align-self: flex-start; }
+.amount-field { flex: 1; min-width: 0; text-align: center; align-items: center; }
+.amount-field input { width: 100%; max-width: 8rem; }
+.amount-field input, .med-count input { text-align: center; font-weight: 700; background: var(--surface); appearance: textfield; -moz-appearance: textfield; }
+:is(.amount-field, .med-count) input:not(:focus) { border-color: var(--muted); }
+.med-count input { width: 4rem; padding-inline: 0.25rem; }
+:is(.amount-field, .med-count) input::-webkit-inner-spin-button { display: none; } /* − and + do this */
+.med-dose:focus, .label-check:focus, .med-photo-field:focus { outline: none; } /* focused for screen readers, not to be used */
+
+/* Log medication (slider and all) and Log behavior fit a large phone without scrolling: labels sit beside their fields and the
+   note starts one line tall. The labels share one column, as wide as the longest of them at any text size, so
+   every box starts and ends in line. Where that leaves too little room for a date, labels stay above. */
+.log-lined > label > :is(input, textarea) { width: 100%; min-width: 0; }
+.log-lined textarea { min-height: var(--tap); field-sizing: content; }
+.log-lined textarea::placeholder { color: var(--muted); opacity: 1; }   /* it says the note is optional, so it has to be readable */
+.log-lined .med-photo-actions .btn { flex: 1 1 0; padding-inline: 0.375rem; }
+.log-lined > .use-slider { align-self: stretch; }
+.log-lined .btn.big { min-height: 3.5rem; }
+.log-lined > .med-hint:empty { position: absolute; }   /* nothing to say, so no gap; still there for screen readers */
+@supports (grid-template-columns: subgrid) {
+  @media (min-width: 21.75em) {
+    .log-lined { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; }
+    .log-lined > *, .log-lined > .med-photo-field > * { grid-column: 1 / -1; }
+    .log-lined > :is(label, .med-photo-field) { display: grid; grid-template-columns: subgrid; gap: normal; align-items: center; }
+    .log-lined > .med-photo-field > .med-photo { grid-column: 1; }
+    .log-lined > .use-slider, .log-lined > .med-photo-field > .med-photo ~ .med-photo-actions { grid-column: 2; }
+  }
+}
+
+/* Log behavior: the two long lists are menus (Pick menu, below). */
+.log-behavior .field-label { margin-bottom: -0.375rem; }
+.log-behavior .chips { gap: 0.375rem; }
+.log-behavior .chip { min-height: 2.75rem; padding-inline: 0.75rem; font-size: 0.875rem; }
+.log-behavior .chips.even .chip { padding-inline: 0.25rem; }
+
+/* Pick menu (components/PickMenu.jsx), after beui.dev's Dropdown Menu: the panel grows a little out of its row
+   and the check marks pop in, at EVIE's own slower times. It floats, so the page under it stays put. */
+.pick { position: relative; min-width: 0; }
+.pick-row {
+  display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: var(--tap); padding: 0 0.875rem; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: 0.95rem; font-weight: 500; text-align: left; transition: border-color var(--dur);
+}
+.pick[data-state="open"] .pick-row { border-color: var(--accent); }
+.pick-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 0.875rem; }
+.pick-row::after { content: ''; flex: none; width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur) var(--ease-slide); }
+.pick[data-state="open"] .pick-row::after { transform: translateY(4px) rotate(-135deg); }
+.pick-menu {
+  position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; padding: 0.375rem; overflow-y: auto; overscroll-behavior: contain;
+  border: 1px solid var(--muted); border-radius: 1rem; background: var(--surface); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
+  --from: -6px; transform-origin: top; animation: pick-open var(--dur) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.pick-menu[data-up] { top: auto; bottom: calc(100% + 6px); --from: 6px; transform-origin: bottom; }
+.pick[data-state="closing"] .pick-menu { pointer-events: none; animation: pick-close calc(var(--dur) / 2) ease-in both; }
+@keyframes pick-open { from { opacity: 0; transform: translateY(var(--from)) scale(0.94); } }
+@keyframes pick-close { to { opacity: 0; transform: translateY(calc(var(--from) / 2)) scale(0.97); } }
+.pick-menu:focus { outline: none; }
+.pick-menu button {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.75rem;
+  border: 0; border-radius: 0.625rem; background: transparent; color: var(--text); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer;
+  transition: background-color var(--dur);
+}
+.pick-menu button:focus-visible, .pick-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pick-menu [aria-checked="true"] { background: var(--accent-soft); font-weight: 600; }
+.pick-menu .icon { flex: none; color: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.pick-menu [aria-checked="true"] .icon { opacity: 1; transform: none; }
+@media (hover: hover) { .pick-menu button:not([aria-checked="true"]):hover { background: var(--fill); } }
+/* End pick menu */
+
+/* What a photographed label seems to say, to confirm before anything is filled in. */
+.label-check { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem; border: 2px solid var(--accent); border-radius: 0.75rem; background: var(--surface-2); }
+/* A long name goes under the photo rather than breaking in the middle of a word. */
+.label-check-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.label-check-head img { flex: none; width: 7rem; height: 7rem; border-radius: 0.5rem; object-fit: cover; }
+.label-check-head div { flex: 1 1 11rem; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.label-check .chip { padding-block: 0.375rem; white-space: normal; text-align: left; }
+.label-check .chip:not(.on) { border-color: var(--muted); }
+.label-check-name { font-size: 1.125rem; }
+.label-check-actions { display: flex; gap: 0.5rem; }
+.label-check-actions .btn { flex: 1; }
 /* End medicine picker */
 
 /* The optional tour: a card in Home's own flow, so it never covers anything. */

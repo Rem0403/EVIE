@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { brandCase, doseText, genericCase, parseStrength, savedName, searchMedicines, toEntries } from './medicines.js';
+import MEDICINES from '../data/medicines.json';
+import { BRAND, NO_BRAND, brandCase, doseText, genericCase, parseStrength, pickFor, savedName, searchMedicines, toEntries } from './medicines.js';
 
 describe('parseStrength', () => {
   it('reads tablets and capsules as solids', () => {
@@ -38,6 +39,11 @@ describe('names', () => {
     expect(savedName({ name: 'Keppra', brand: true, other: ['levetiracetam'] })).toBe('Keppra (levetiracetam)');
     expect(savedName({ name: 'levetiracetam', brand: false, other: ['Keppra', 'Spritam'] })).toBe('levetiracetam (Keppra)');
     expect(savedName({ name: 'melatonin', brand: false, other: [] })).toBe('melatonin');
+    // the brand people know, or none when its brands are different products
+    expect(savedName({ name: 'carbamazepine', brand: false, other: ['Epitol', 'Tegretol'] })).toBe('carbamazepine (Tegretol)');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'] })).toBe('methylphenidate XR');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Quillivant XR'] })).toBe('methylphenidate XR (Quillivant XR)');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'], printed: 'Concerta XR' })).toBe('methylphenidate XR (Concerta XR)');
   });
 });
 
@@ -101,5 +107,44 @@ describe('searchMedicines', () => {
   });
   it('ignores capitals and accents', () => {
     expect(searchMedicines(entries, 'KÉPPRA')[0].name).toBe('Keppra');
+  });
+});
+
+describe('the brand shown for a generic', () => {
+  it('only makes exceptions for medicines that are listed with several, the shown one among them', () => {
+    const several = toEntries(MEDICINES).filter((e) => !e.brand && e.other.length > 1);
+    for (const name of [...NO_BRAND, ...Object.keys(BRAND)]) expect(several.map((e) => e.name)).toContain(name);
+    for (const e of several.filter((x) => BRAND[x.name])) expect(e.other).toContain(BRAND[e.name]);
+  });
+});
+
+describe('pickFor', () => {
+  const entries = toEntries({ version: 'test', meds: [
+    ['Keppra', 'Oral Pill', 1, ['levetiracetam'], ['250 mg Tab', '500 mg Tab']],
+    ['levetiracetam', 'Oral Liquid', 0, ['Keppra'], ['500 mg/5ml Sol']],
+    ['levetiracetam', 'Oral Pill', 0, ['Keppra'], ['500 mg Tab']],
+    ['valproate', 'Oral Liquid', 0, [], ['250 mg/5ml Sol']],
+  ] });
+  it('finds the strength and count a saved dose was made with', () => {
+    expect(pickFor(entries, 'Keppra (levetiracetam)', '500 mg')).toMatchObject({ index: 1, count: 1, exact: true });
+    expect(pickFor(entries, 'Keppra (levetiracetam)', '375 mg (1½ × 250 mg tablets)')).toMatchObject({ index: 0, count: 1.5, exact: true });
+    expect(pickFor(entries, 'levetiracetam (Keppra)', '750 mg (7.5 ml of 500 mg/5 ml)')).toMatchObject({ entry: entries[1], ml: '7.5', exact: true });
+  });
+  it('says when the dose is one the slider couldn’t have made', () => {
+    expect(pickFor(entries, 'Keppra', 'two in the morning')).toMatchObject({ entry: entries[0], exact: false });
+    expect(pickFor(entries, 'Vitamin gummies', '1')).toBeNull();
+    expect(pickFor(entries, '', '')).toBeNull();
+  });
+  it('reads back a typed count', () => {
+    expect(pickFor(entries, 'Keppra', '125 mg (0.25 × 500 mg tablet)')).toMatchObject({ index: 1, count: 0.25, exact: true });
+  });
+  it('knows a generic by any brand in its brackets, listed or not', () => {
+    for (const brand of ['Keppra', 'Roweepra']) {
+      expect(pickFor(entries, `levetiracetam (${brand})`, '500 mg')).toMatchObject({ entry: entries[2], index: 0, exact: true });
+    }
+  });
+  it('finds valproate by the names on the bottle', () => {
+    expect(pickFor(entries, 'Divalproex', '')).toMatchObject({ entry: entries[3], exact: false });
+    expect(searchMedicines(entries, 'divalp')[0].name).toBe('valproate');
   });
 });

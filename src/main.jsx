@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { missingConfig } from './lib/config.js';
+import { finishSplash } from './lib/splash.js';
 import './styles.css';
 import { applyPalette, applyTheme, loadPalette, loadTheme } from './lib/theme.js';
 
@@ -35,6 +36,7 @@ const missing = missingConfig(import.meta.env);
 // firebase.js throws on import without config, before any error boundary can catch it,
 // so only load the app once the config is known to be there.
 if (missing.length) {
+  finishSplash({ skip: true });
   root.render(
     <div className="center">
       <p>EVIE isn't configured yet.</p>
@@ -56,6 +58,7 @@ if (missing.length) {
     // load fixes. Reloads once only, so a real outage shows a message instead of looping.
     console.error('loading EVIE', err);
     if (reloadOnce()) return;
+    finishSplash({ skip: true });
     root.render(
       <div className="center">
         <p>EVIE couldn't open. Check your connection and try again.</p>

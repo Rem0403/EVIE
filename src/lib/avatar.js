@@ -51,6 +51,36 @@ export function squareToDataUrl(img, square, px = PHOTO_PX) {
   throw new Error("Couldn't use that photo. Try a different one.");
 }
 
+// The same square, bigger and in high-contrast gray, for the label reader. Never saved or sent.
+export function squareForReading(img, { sx, sy, size }) {
+  const side = Math.round(Math.min(1800, Math.max(1200, size)));
+  const canvas = document.createElement('canvas');
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, size, size, 0, 0, side, side);
+  const pixels = ctx.getImageData(0, 0, side, side);
+  const d = pixels.data;
+  const counts = new Array(256).fill(0);
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = Math.round(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
+    counts[d[i]] += 1;
+  }
+  // Stretches the grays between the darkest and lightest 2%, so a dim photo reads like a bright one.
+  const edge = (side * side) * 0.02;
+  let lo = 0;
+  let hi = 255;
+  for (let n = counts[0]; n < edge; n += counts[lo]) lo += 1;
+  for (let n = counts[255]; n < edge; n += counts[hi]) hi -= 1;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = ((d[i] - lo) * 255) / Math.max(1, hi - lo);
+    d[i] = v; d[i + 1] = v; d[i + 2] = v;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
 function drawSquare(img, { sx, sy, size }, px) {
   const canvas = document.createElement('canvas');
   canvas.width = px;

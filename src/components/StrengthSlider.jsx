@@ -1,7 +1,7 @@
 import { parseStrength } from '../lib/medicines.js';
+import SlideBar from './SlideBar.jsx';
 
-// A stepped strength slider (after beui.dev's Range Slider, Stepped) on a native range input,
-// so arrows, Home/End and screen readers work as usual. − and + step one stop: dragging is never needed.
+// A stepped strength slider: one stop per strength. − and + step one stop, so dragging is never needed.
 export default function StrengthSlider({ strengths, index, onChange, label }) {
   if (strengths.length < 2) return <p className="strength-single">{strengths[0]}</p>;
   const last = strengths.length - 1;
@@ -10,22 +10,16 @@ export default function StrengthSlider({ strengths, index, onChange, label }) {
   const sparse = (i) => i === index || ((i === 0 || i === last) && Math.abs(i - index) > 1);
   const n = strengths.length;
   return (
-    <div className="strength-slider" style={{ '--last': last }}>
+    <div className="strength-slider">
       <div className="strength-head">
         <button type="button" className="btn strength-step" aria-label="Lower strength" disabled={index <= 0} onClick={() => onChange(index - 1)}>−</button>
         <span className="strength-value" aria-hidden="true">{strengths[index]}</span>
         <button type="button" className="btn strength-step" aria-label="Higher strength" disabled={index >= last} onClick={() => onChange(index + 1)}>+</button>
       </div>
-      <div className="strength-track">
-        <div className="strength-rail" aria-hidden="true" style={{ '--i': index }}>
-          {strengths.map((s, i) => <span key={i} className="strength-dot" style={{ '--i': i }} />)}
-        </div>
-        <input type="range" min={0} max={last} step={1} value={index} aria-label={label} aria-valuetext={strengths[index]}
-          onChange={(e) => onChange(Number(e.target.value))} />
-      </div>
+      <SlideBar value={index} onChange={onChange} max={last} stops={strengths.map((_, i) => i)} label={label} valueText={strengths[index]} />
       <div className="strength-stops" aria-hidden="true">
         {strengths.map((s, i) => (n <= 4 || sparse(i)) && (
-          <span key={i} className="strength-stop" style={{ '--i': i }} aria-current={i === index ? 'true' : undefined}
+          <span key={i} className="strength-stop" style={{ '--at': i / last }} aria-current={i === index ? 'true' : undefined}
             data-extra={n === 4 && !sparse(i) ? '' : undefined} data-end={i === 0 ? 'start' : i === last ? 'end' : undefined}>
             {amountOf(s)}
           </span>

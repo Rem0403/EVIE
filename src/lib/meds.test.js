@@ -26,6 +26,26 @@ describe('todaysDoses', () => {
     expect(rows[0].state).toBe('due');
   });
 
+  it('counts a dose logged under the medicine’s other name, so nobody is offered a second one', () => {
+    const at8 = (medName) => med(at(28, 8, 10), { status: 'given', medName });
+    const state = (plan, logged) => todaysDoses([{ ...keppra, name: plan }], [at8(logged)], at(28, 9))[0].state;
+    expect(state('Keppra', 'levetiracetam (Keppra)')).toBe('given');
+    expect(state('Keppra', 'Keppra (levetiracetam)')).toBe('given');
+    expect(state('Keppra (levetiracetam)', 'levetiracetam')).toBe('given');
+    expect(state('Keppra', 'keppra')).toBe('given');
+    expect(state('Keppra', 'Keppra XR (levetiracetam XR)')).toBe('due');
+    expect(state('carbamazepine (Epitol)', 'carbamazepine (Tegretol)')).toBe('given'); // the list's old name for it
+    expect(state('methylphenidate XR (Metadate XR)', 'methylphenidate XR')).toBe('given');
+    expect(state('methylphenidate XR (Concerta XR)', 'methylphenidate XR (Ritalin XR)')).toBe('due');
+    expect(state('Zinc (morning)', 'Iron (morning)')).toBe('due'); // the brackets aren't always a name
+  });
+
+  it('gives two rows of one medicine their own dose', () => {
+    const rows = todaysDoses([{ name: 'Keppra (liquid)', dose: '', times: ['08:00'] }, { name: 'Keppra (tablet)', dose: '', times: ['08:00'] }],
+      [med(at(28, 8, 10), { status: 'given', medName: 'Keppra (tablet)' })], at(28, 9));
+    expect(rows.map((r) => [r.med.name, r.state])).toEqual([['Keppra (liquid)', 'due'], ['Keppra (tablet)', 'given']]);
+  });
+
   it('sorts by time across medications', () => {
     const rows = todaysDoses([keppra, { name: 'Melatonin', dose: '', times: ['19:30'] }], [], at(28, 6));
     expect(rows.map((r) => `${r.slot} ${r.med.name}`)).toEqual(['08:00 Keppra', '19:30 Melatonin', '20:00 Keppra']);

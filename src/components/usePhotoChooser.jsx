@@ -34,9 +34,10 @@ export function usePhotoChooser(onChosen, crop) {
     }
   }
 
-  function end(photo) {
+  // square: the part that was framed, so it can also be read (squareForReading in lib/avatar.js).
+  function end(photo, square) {
+    if (photo) onChosen(photo, cropping.img, square);
     setCropping(null);
-    if (photo) onChosen(photo);
     buttonRef.current?.focus(); // back where you were
   }
 

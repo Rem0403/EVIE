@@ -29,6 +29,7 @@ import Loader from './components/Loader.jsx';
 import Skeleton from './components/Skeleton.jsx';
 import PageSkeleton from './components/PageSkeleton.jsx';
 import { usePageSwitch } from './lib/usePageSwitch.js';
+import { finishSplash } from './lib/splash.js';
 import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
@@ -54,6 +55,7 @@ import { saveTour } from './lib/tour.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SYNC_TIMEOUT_MS = 8000;
+const SPLASH_WAIT_MS = 1500;
 
 function googleErrorMessage(err) {
   if (err.code === 'auth/popup-blocked') return 'Allow pop-ups for EVIE, then try again.';
@@ -144,6 +146,17 @@ export default function App() {
   useEffect(() => {
     boot();
   }, []);
+
+  // The opening screen leaves once there's a finished page behind it, but it won't wait long for the
+  // timeline, and not at all when a seizure is being timed.
+  const pageReady = status !== 'loading' && (status === 'error' || !circle || entriesLoaded);
+  useEffect(() => {
+    if (status === 'loading') return undefined;
+    if (screen.name === 'seizure') finishSplash({ skip: true });
+    if (pageReady) finishSplash();
+    const t = setTimeout(finishSplash, SPLASH_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [status, pageReady]);
 
   // Keep the circle live so care plan and medication schedule edits reach every phone.
   useEffect(() => {

@@ -1,20 +1,33 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import StrengthSlider from './StrengthSlider.jsx';
-import { doseText, formatNumber, loadMedicines, parseStrength, savedName, searchMedicines } from '../lib/medicines.js';
+import AmountSlider from './AmountSlider.jsx';
+import ChipGroup from './ChipGroup.jsx';
+import LabelCheck from './LabelCheck.jsx';
+import MedPhotoField from './MedPhotoField.jsx';
+import { doseText, loadMedicines, otherName, parseStrength, pickFor, savedName, searchMedicines } from '../lib/medicines.js';
 
 // The medication name and dose fields, with suggestions from the RxTerms list and, once a medicine is
 // picked, a strength slider and a count (or ml for liquids). Both fields stay plain, editable text:
 // until the list loads, or if it can't, they work exactly as before. EVIE never proposes a dose.
-export default function MedicinePicker({ name, dose, onChange, idBase }) {
+// With onPhoto, a photo comes first: its label is read on this phone and, once the person says it's
+// right, fills in the name and strength; how much is always theirs to set. usual: the medicines they
+// already take ({ name, dose, from }), to choose from and to recognize on a label. prefilled: the name and
+// dose are last time's, so the slider opens there, and a photo clears them.
+export default function MedicinePicker({ name, dose, onChange, idBase, photo = '', onPhoto, prefilled = false, usual = [] }) {
   const [entries, setEntries] = useState(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [chosen, setPicked] = useState(null); // { entry, index, count, ml }
+  const [chosen, setPicked] = useState(null); // { entry, index, count, ml, name }
+  const [reading, setReading] = useState(false);
+  const [label, setLabel] = useState(null); // what a photo's label seems to say: { list, unclear, photo, fill }
+  const [said, setSaid] = useState(''); // how reading it went
+  const [first] = useState({ name, dose });
+  const focusOn = useRef(''); // what gets the focus next, when whatever had it is gone
+  const readId = useRef(0); // only the newest photo's reading counts, and none after leaving
   // A pick only counts while the name is still the one it saved: if the parent shows another
   // medicine in this slot (a row above was removed), its strength picker must not carry over.
-  const picked = chosen && name === savedName(chosen.entry) ? chosen : null;
+  const picked = chosen && name === chosen.name ? chosen : null;
   const loadStarted = useRef(false);
-  const doseRef = useRef(null);
   const listId = `${idBase}-list`;
 
   const typed = name.trim();
@@ -24,26 +37,138 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
   const results = showList ? found : [];
   const rows = showList ? [...results, null] : []; // null: "Use … as typed"
 
+  const latest = useRef(null);
+  latest.current = { name, dose }; // the list can arrive after more typing
   const startLoading = () => {
     if (loadStarted.current) return;
     loadStarted.current = true;
-    loadMedicines().then(setEntries, () => { loadStarted.current = false; });
+    loadMedicines().then((list) => {
+      setEntries(list);
+      const saved = prefilled && pickFor(list, latest.current.name, latest.current.dose);
+      if (saved?.exact) setPicked((now) => now || { ...saved, name: latest.current.name });
+    }, () => { loadStarted.current = false; });
+  };
+  useEffect(() => {
+    if (name.trim()) startLoading(); // so a medicine that's already named can offer the slider
+    return () => { readId.current = -1; };
+  }, []);
+
+  // The slider for a name that was typed or saved, starting where the dose already is.
+  const slider = !picked && entries ? pickFor(entries, name, dose) : null;
+  const useSlider = () => {
+    const next = { ...slider, name };
+    setPicked(next);
+    const part = dosePart(next);
+    if (!slider.exact && part.length <= DOSE_MAX) onChange({ dose: part });
+  };
+
+  // One they already take, with its dose. (Before the list loads, startLoading opens the slider.)
+  const useUsual = (med) => {
+    startLoading();
+    const saved = entries && pickFor(entries, med.name, med.dose);
+    setPicked(saved?.exact ? { ...saved, name: med.name } : null);
+    setSaid('');
+    onChange({ name: med.name, dose: med.dose });
+  };
+
+  async function read(canvas, picture) {
+    const id = readId.current + 1;
+    readId.current = id;
+    setLabel(null);
+    setSaid('');
+    setReading(true);
+    // Last time's medicine mustn't be saved with a photo of another one, so it's chosen again.
+    if (prefilled && latest.current.name === first.name && latest.current.dose === first.dose) {
+      setPicked(null);
+      onChange({ name: '', dose: '' });
+      latest.current = { name: '', dose: '' }; // the label is compared with this, not with what was cleared
+    }
+    try {
+      if (!canvas) throw new Error('no picture to read');
+      const [list, { readText }, reader] = await Promise.all([loadMedicines(), import('../lib/ocr.js'), import('../lib/labelReader.js')]);
+      let best = [];
+      await readText(canvas, (text) => {
+        if (readId.current !== id) return true; // the photo's gone, so stop
+        best = reader.readLabel(list, text);
+        return best.length > 0 && best[0].strength !== null;
+      });
+      if (readId.current !== id) return;
+      setEntries(list);
+      if (!best.length) {
+        setSaid('Couldn’t find a medicine name in that photo. Retake it with the name facing you and filling the frame, or fill it in below.');
+        return;
+      }
+      const [{ entry, strength }] = best;
+      const unclear = best.some((f) => !reader.sameDrug(f.entry, entry));
+      const now = reader.recognize(list, latest.current.name.trim() ? [latest.current] : []);
+      if (!unclear && strength !== null && reader.fillIn(list, entry, strength, now).dose) {
+        setSaid('The label matches what’s filled in.');
+        return;
+      }
+      const known = [...reader.recognize(list, usual), ...now];
+      setLabel({ list: best, unclear, photo: picture, fill: (e, index) => reader.fillIn(list, e, index, known) });
+    } catch (err) {
+      console.error('label reader', err);
+      if (readId.current === id) setSaid('Couldn’t read the label on this phone right now. Fill it in below; the photo is still added.');
+    } finally {
+      if (readId.current === id) setReading(false);
+    }
+  }
+
+  // The photo was removed, so whatever it said, or was about to, goes too.
+  const forgetLabel = () => {
+    readId.current += 1;
+    setReading(false);
+    setLabel(null);
+    setSaid('');
+  };
+
+  // Confirmed. Unless it's one they already take, how much is left empty: the strength came off the label,
+  // so an amount beside it that didn't would look just as certain.
+  const fromLabel = (entry, index) => {
+    const { name: as, dose: usualDose, pick } = label.fill(entry, index);
+    const part = usualDose || (entry.strengths.length && kindOf(pick) === 'other' ? dosePart(pick) : '');
+    setLabel(null);
+    setSaid(part || !entry.strengths.length ? '' : 'Filled in from the label. Now set how much.');
+    setPicked({ ...pick, name: as });
+    onChange({ name: as, dose: part.length <= DOSE_MAX ? part : '' });
+    focusOn.current = 'amount';
+  };
+  const notFromLabel = () => {
+    setLabel(null);
+    setSaid('Nothing was filled in. Retake the photo, or fill it in below.');
+    focusOn.current = 'photo';
+  };
+  // What saying yes would change, when that isn't plain from the card.
+  const noteFor = (entry, index) => {
+    const { name: as, dose: usualDose, from } = label.fill(entry, index);
+    if (from && usualDose) return `Fills in “${as}, ${usualDose}”, ${from}.`;
+    if (typed) return `This replaces “${[typed, dose.trim()].filter(Boolean).join(', ')}”.`;
+    return from ? `Fills in as “${as}”, ${from}.` : '';
   };
 
   const close = () => { setOpen(false); setActive(-1); };
   const choose = (entry) => {
     close();
+    setSaid('');
     if (!entry) return; // as typed: the name is already what they typed
-    const next = { entry, index: 0, count: 1, ml: '5' };
+    const next = { entry, index: 0, count: 1, ml: '5', name: savedName(entry) };
     setPicked(next);
     const dose = entry.strengths.length ? dosePart(next) : '';
     onChange(dose && dose.length <= DOSE_MAX ? { name: savedName(entry), dose } : { name: savedName(entry) });
   };
   const update = (patch) => {
     const next = { ...picked, ...patch };
+    // Slid to another amount before saying how many: one. (The same amount is a slide being undone.)
+    if ('index' in patch && patch.index !== picked.index && next.count === '') next.count = 1;
     setPicked(next);
-    const dose = dosePart(next);
-    if ((kindOf(next) !== 'liquid' || mlOk(next)) && dose.length <= DOSE_MAX) onChange({ dose });
+    setSaid('');
+    if (!amountOk(next)) {
+      onChange({ dose: '' }); // no amount, so no dose: never the last one left behind out of sight
+      return;
+    }
+    const part = dosePart(next);
+    if (part.length <= DOSE_MAX) onChange({ dose: part });
   };
 
   const onKeyDown = (e) => {
@@ -66,10 +191,33 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
 
   const strengths = picked?.entry.strengths ?? [];
   const kind = picked && strengths.length ? kindOf(picked) : null;
+  // The slider and its readout stand in for the dose field, unless it holds something they can't.
+  const showDose = !kind || (kind !== 'liquid' && dosePart(picked).length > DOSE_MAX);
+  useEffect(() => {
+    if (!focusOn.current) return;
+    document.getElementById(`${idBase}-${focusOn.current}`)?.focus();
+    focusOn.current = '';
+  });
+  const choices = usual.filter((m, i) => usual.findIndex((o) => o.name === m.name && o.dose === m.dose) === i);
   const optionId = (i) => `${idBase}-opt-${i}`;
 
   return (
     <>
+      {onPhoto && (
+        <>
+          <MedPhotoField id={`${idBase}-photo`} name={typed || 'the medicine'} photo={photo} reading={reading} onFramed={read}
+            onChange={(p) => { if (!p.photo) forgetLabel(); onPhoto(p); }} />
+          <p className={label ? 'sr-only' : 'muted med-hint'} role="status">
+            {reading ? 'Reading the label on this phone… The first time takes longer.'
+              : label ? 'The label was read. Check it below.'
+                : said || (!photo && 'Take a photo of the label, or fill this in yourself.')}
+          </p>
+          {label && (
+            <LabelCheck key={label.photo} found={label.list} unclear={label.unclear} photo={label.photo} noteFor={noteFor}
+              onUse={fromLabel} onNo={notFromLabel} />
+          )}
+        </>
+      )}
       <label>
         Medication
         <input
@@ -77,7 +225,7 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
           aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
           value={name} placeholder="e.g. Keppra" maxLength={100} autoComplete="off"
           onFocus={startLoading} onBlur={close} onKeyDown={onKeyDown}
-          onChange={(e) => { setPicked(null); setOpen(true); setActive(-1); onChange({ name: e.target.value }); }}
+          onChange={(e) => { setPicked(null); setSaid(''); setOpen(true); setActive(-1); onChange({ name: e.target.value }); }}
         />
       </label>
       {showList && (
@@ -96,8 +244,15 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
       <p className="sr-only" aria-live="polite">
         {showList ? (results.length === 1 ? '1 suggestion' : results.length ? `${results.length} suggestions` : 'No matches') : ''}
       </p>
+      {!typed && !label && choices.length > 0 && (
+        <>
+          <span className="field-label">Or choose one they take</span>
+          <ChipGroup value={null} onChange={(i) => useUsual(choices[i])}
+            options={choices.map((m, i) => [i, [m.name, m.dose].filter(Boolean).join(' · ')])} />
+        </>
+      )}
       {picked && (
-        <div className="med-dose">
+        <div id={`${idBase}-amount`} tabIndex={-1} className="med-dose" role="group" aria-label="How much">
           {kind && (
             <StrengthSlider strengths={strengths} index={picked.index} label={`Strength for ${picked.entry.name}`}
               onChange={(index) => update({ index })} />
@@ -105,42 +260,46 @@ export default function MedicinePicker({ name, dose, onChange, idBase }) {
           {kind === 'solid' && (
             <div className="med-count" role="group" aria-label="How many">
               <span className="field-label" aria-hidden="true">How many</span>
-              <button type="button" className="btn strength-step" aria-label="Fewer" disabled={picked.count <= 0.5}
-                onClick={() => update({ count: picked.count - 0.5 })}>−</button>
-              <output>{formatNumber(picked.count, true)}</output>
-              <button type="button" className="btn strength-step" aria-label="More" disabled={picked.count >= 10}
-                onClick={() => update({ count: picked.count + 0.5 })}>+</button>
+              <div>
+                <button type="button" className="btn strength-step" aria-label="Fewer" disabled={!(Number(picked.count) > 0.5)}
+                  onClick={() => update({ count: Math.max(0.5, Number(picked.count) - 0.5) })}>−</button>
+                <input type="number" inputMode="decimal" required min={0.25} max={10} step="any" value={picked.count}
+                  aria-label={/Cap/i.test(strengths[picked.index]) ? 'How many capsules' : 'How many tablets'}
+                  onChange={(e) => update({ count: e.target.value })} />
+                <button type="button" className="btn strength-step" aria-label="More" disabled={Number(picked.count) >= 10}
+                  onClick={() => update({ count: picked.count === '' ? 1 : Math.min(10, Number(picked.count) + 0.5) })}>+</button>
+              </div>
             </div>
           )}
-          {kind === 'liquid' && (
-            <label>
-              Amount (ml)
-              <input type="number" inputMode="decimal" min={0.5} max={100} step={0.5} value={picked.ml}
-                onChange={(e) => update({ ml: e.target.value })} />
-            </label>
-          )}
-          {kind === 'liquid' && !mlOk(picked)
-            ? <p className="med-hint">Enter 0.5 to 100 ml.</p>
-            : kind && kind !== 'other' && <p className="med-readout" aria-live="polite">{doseText(parseStrength(strengths[picked.index]), opts(picked)).readout}</p>}
+          {kind === 'liquid' && <AmountSlider value={picked.ml} onChange={(ml) => update({ ml })} />}
           <div className="spread">
-            <p className="muted med-hint">Use the dose on the prescription label.</p>
-            <button type="button" className="btn ghost small" onClick={() => { setPicked(null); doseRef.current?.focus(); }}>Other dose</button>
+            {!kind || kind === 'other' ? <span />
+              : amountOk(picked) ? <p className="med-readout" aria-live="polite">{doseText(parseStrength(strengths[picked.index]), opts(picked)).readout}</p>
+                : <p className="med-hint">{kind === 'liquid' ? 'Set how many ml, from 0.1 to 100.' : 'Set how many, from 0.25 to 10.'}</p>}
+            <button type="button" className="btn ghost small" onClick={() => { focusOn.current = 'dose'; setPicked(null); }}>Type the dose</button>
           </div>
+          {!prefilled && <p className="muted med-hint">Use the dose on the prescription label.</p>}
         </div>
       )}
-      <label>
-        Dose
-        <input id={`${idBase}-dose`} ref={doseRef} value={dose} placeholder="e.g. 250 mg" maxLength={60}
-          onChange={(e) => onChange({ dose: e.target.value })} />
-      </label>
+      {showDose && (
+        <label>
+          Dose
+          <input id={`${idBase}-dose`} value={dose} placeholder="e.g. 250 mg" maxLength={60}
+            onChange={(e) => onChange({ dose: e.target.value })} />
+        </label>
+      )}
+      {slider && !showList && (
+        <button type="button" className="btn small use-slider" onClick={useSlider}>Use the slider for the dose</button>
+      )}
     </>
   );
 }
 
 // "Keppra · Oral Pill · levetiracetam"
-const optionText = (e) => [e.name, e.form, e.other[0]].filter(Boolean).join(' · ');
+const optionText = (e) => [e.name, e.form, otherName(e)].filter(Boolean).join(' · ');
 const DOSE_MAX = 60; // the dose field's length; longer strengths (multi-ingredient formulas) are left to the label
-const mlOk = (p) => p.ml !== '' && Number(p.ml) >= 0.5 && Number(p.ml) <= 100;
-const opts = (p) => ({ count: p.count, ml: Number(p.ml) });
+const within = (text, min, max) => text !== '' && Number(text) >= min && Number(text) <= max;
+const amountOk = (p) => ({ liquid: () => within(p.ml, 0.1, 100), solid: () => within(p.count, 0.25, 10) }[kindOf(p)]?.() ?? true);
+const opts = (p) => ({ count: Number(p.count), ml: Number(p.ml) });
 const kindOf = (p) => parseStrength(p.entry.strengths[p.index]).kind;
 const dosePart = (p) => doseText(parseStrength(p.entry.strengths[p.index]), opts(p)).saved;

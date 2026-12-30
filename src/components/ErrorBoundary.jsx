@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { finishSplash } from '../lib/splash.js';
 
 export default class ErrorBoundary extends Component {
   state = { error: null };
@@ -9,6 +10,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     console.error(error, info);
+    finishSplash({ skip: true }); // or the message would be behind it
   }
 
   render() {

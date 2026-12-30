@@ -99,17 +99,32 @@ it('lets the Log sheet’s cards wrap their descriptions so the sheet fits an iP
   expect(rule('.log-type-about')).toMatch(/font-size: 0\.875rem/);
 });
 
-it('sizes the strength slider in rem, with a 48px hit area and only quick press motion', () => {
-  const block = css.slice(css.indexOf('/* Strength slider:'), css.indexOf('/* End strength slider */'));
+const slider = css.slice(css.indexOf('/* Strength slider:'), css.indexOf('/* End strength slider */'));
+
+it('sizes the strength slider in rem, with a 48px hit area that still scrolls the page', () => {
+  const block = slider;
   expect(block.length).toBeGreaterThan(30);
-  expect(rule('.strength-slider input[type="range"]')).toMatch(/min-height: var\(--tap\)/);
+  expect(rule('.strength-track')).toMatch(/height: var\(--tap\)/);
+  expect(rule('.strength-track')).toMatch(/touch-action: pan-y pinch-zoom/);
+  expect(rule('.strength-track input')).not.toMatch(/pointer-events/); // a finger, or a screen reader, finds the slider
+  expect(rule('.strength-rail')).toMatch(/pointer-events: none/); // and not the drawing over it
   for (const m of block.matchAll(/font-size: ([\d.]+)(\w+)/g)) expect(m[2]).toBe('rem');
-  for (const m of block.matchAll(/transition:([^;]*);/g)) expect(m[1]).not.toMatch(/var\(--dur\)|var\(--dur-slide\)|\d+ms/);
-  // The rail must read at 3:1 on the card and on the dose panel (--fill): accent up to the thumb, --muted after.
-  expect(rule('.strength-rail')).toMatch(/linear-gradient\(to right, var\(--accent\) var\(--at\), var\(--muted\) var\(--at\)\)/);
-  expect(rule('.strength-dot')).toMatch(/background: var\(--surface\)/);
+  // Measured at 3:1 or better in every palette: --muted for the outline and dots, --accent for the handle.
+  expect(rule('.strength-rail')).toMatch(/border: 1px solid var\(--muted\)/);
+  expect(rule('.strength-dot')).toMatch(/background: var\(--muted\)/);
   // At 320px four labels overprint (measured): a narrow slider drops the extra ones.
   expect(block).toMatch(/@container strength \(max-width: 17rem\) \{\s*\.strength-stop\[data-extra\] \{ display: none; \}/);
+});
+
+it('glides from dose to dose without ever swinging past one, and stretches only when motion is welcome', () => {
+  const glide = css.match(/--spring-glide: linear\(([^)]*)\)/)[1].split(',').map(Number);
+  expect([glide[0], glide.at(-1)]).toEqual([0, 1]);
+  expect(glide).toEqual([...glide].sort((a, b) => a - b)); // always forward: no bounce past the dose
+  expect(slider).toMatch(/\.strength-carry \{ transition-timing-function: var\(--spring-glide\); \}/);
+  expect(slider).not.toMatch(/\d+ms/); // timed with the motion tokens
+  const held = slider.match(/@media \(prefers-reduced-motion: no-preference\) \{([\s\S]*?)\n\}/)[1];
+  expect(held.match(/transform: scale/g)).toHaveLength(2);
+  expect(slider.match(/transform: scale/g)).toHaveLength(2); // nowhere else
 });
 
 it('sizes the medicine picker in rem, with 48px suggestion rows', () => {

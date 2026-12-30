@@ -196,7 +196,8 @@ it('switches to a year of small months and opens a month from it', () => {
 it('hides the calendar while loading and when nothing is logged', () => {
   const { rerender } = render(<Timeline {...props} loading historyDays={0} />);
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
-  rerender(<Timeline {...props} loading={false} historyDays={30} />);
+  // On the 30th or 31st the month reaches past 30 days, so it asks for older entries.
+  rerender(<Timeline {...props} loading={false} historyDays={30} onShowOlder={() => {}} />);
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
 });
 

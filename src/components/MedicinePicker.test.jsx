@@ -15,7 +15,20 @@ const FIXTURE = toEntries({ version: 'test', meds: [
 
 const load = vi.fn();
 vi.mock('../lib/medicines.js', async (real) => ({ ...(await real()), loadMedicines: () => load() }));
+// The photo itself (camera, framing) has its own tests; here it's one tap. The reader "sees" readText's text.
+const readText = vi.fn();
+vi.mock('../lib/ocr.js', () => ({ readText: (canvas, found) => readText(canvas, found) }));
+let sharp = {};
+vi.mock('./MedPhotoField.jsx', () => ({
+  default: ({ onChange, onFramed }) => (
+    <>
+      <button onClick={() => { onChange({ photoId: 'p', photo: 'data:p' }); onFramed(sharp, 'data:p'); }}>snap</button>
+      <button onClick={() => onChange({ photoId: '', photo: '' })}>remove</button>
+    </>
+  ),
+}));
 const { default: MedicinePicker } = await import('./MedicinePicker.jsx');
+await Promise.all([import('../lib/ocr.js'), import('../lib/labelReader.js')]); // so the first photo here doesn't wait for them
 
 let onChange;
 // A parent that keeps the fields, the way MedsEditor and Quick log do.
@@ -98,10 +111,10 @@ it('keeps a name that is not in the list, with no dose picker', async () => {
   expect(screen.queryByRole('slider')).toBeNull();
 });
 
-it('“Other dose” closes the picker and puts the cursor in the dose field', async () => {
+it('“Type the dose” closes the picker and puts the cursor in the dose field', async () => {
   render(<Host />);
   await pickKeppra();
-  fireEvent.click(screen.getByRole('button', { name: 'Other dose' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Type the dose' }));
   expect(screen.queryByRole('slider')).toBeNull();
   const doseField = screen.getByRole('textbox', { name: 'Dose' });
   expect(document.activeElement).toBe(doseField);
@@ -180,10 +193,10 @@ it('shows the ml range instead of a readout while the amount is empty or out of 
   const ml = screen.getByRole('spinbutton', { name: 'Amount (ml)' });
   for (const v of ['', '0', '150']) {
     fireEvent.change(ml, { target: { value: v } });
-    expect(screen.getByText('Enter 0.5 to 100 ml.')).toBeTruthy();
+    expect(screen.getByText('Set how many ml, from 0.1 to 100.')).toBeTruthy();
     expect(screen.queryByText(/ ml = /)).toBeNull();
   }
-  expect(onChange).toHaveBeenLastCalledWith({ name: 'levetiracetam (Keppra)', dose: '500 mg (5 ml of 500 mg/5 ml)' });
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '' }); // never the last amount, out of sight
 });
 
 it('leaves the dose for the label when a strength is too long to save (over 60 characters)', async () => {
@@ -192,4 +205,192 @@ it('leaves the dose for the label when a strength is too long to save (over 60 c
   fireEvent.click(screen.getByRole('option', { name: 'Lactocal · Oral Pill' }));
   expect(onChange).toHaveBeenLastCalledWith({ name: 'Lactocal' });
   expect(screen.getByRole('textbox', { name: 'Dose' }).value).toBe('');
+});
+
+// ---- From a photo of the label
+
+const onPhoto = vi.fn();
+function PhotoHost({ start = {}, ...rest }) {
+  const [v, setV] = useState({ name: '', dose: '', ...start });
+  return <MedicinePicker name={v.name} dose={v.dose} idBase="t" photo="" onPhoto={onPhoto} {...rest}
+    onChange={(p) => { onChange(p); setV((o) => ({ ...o, ...p })); }} />;
+}
+const sees = (text) => readText.mockReset().mockImplementation(async (canvas, found) => { found(text); return text; });
+const snap = () => act(async () => { fireEvent.click(screen.getByText('snap')); await new Promise((r) => { setTimeout(r, 50); }); });
+
+const yes = () => fireEvent.click(screen.getByRole('button', { name: 'Yes, fill it in' }));
+const howMany = () => screen.getByRole('spinbutton', { name: 'How many tablets' });
+
+it('fills in the name and strength from a photo, only after a yes; how many is left to set', async () => {
+  sees('LEVETIRACETAM 500 MG TABLET');
+  render(<PhotoHost />);
+  await snap();
+  expect(onPhoto).toHaveBeenCalledWith({ photoId: 'p', photo: 'data:p' });
+  expect(onChange).not.toHaveBeenCalled();
+  yes();
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'levetiracetam (Keppra)', dose: '' });
+  expect(document.activeElement).toBe(screen.getByRole('group', { name: 'How much' }));
+  expect(screen.getByText(/Now set how much/)).toBeTruthy();
+  expect(howMany().checkValidity()).toBe(false); // so the form can't be saved without it
+  const more = screen.getByRole('button', { name: 'More' });
+  fireEvent.click(more);
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '500 mg' });
+  expect(howMany().checkValidity()).toBe(true);
+  fireEvent.click(more);
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '750 mg (1½ × 500 mg tablets)' });
+  expect(screen.queryByText(/Now set how much/)).toBeNull();
+});
+
+it('slides to an amount, but a slide the phone interrupts sets nothing, not even how many', async () => {
+  sees('KEPPRA 500 MG TABLETS');
+  render(<PhotoHost />);
+  await snap();
+  yes();
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(100); // 250 mg at 0, 500 mg at 100
+  const touch = (type, clientX) => fireEvent[type](screen.getByRole('slider'), { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX });
+  touch('pointerDown', 90);
+  touch('pointerMove', 10);
+  expect(howMany().value).toBe('1');
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '250 mg' });
+  touch('pointerCancel', 10);
+  vi.restoreAllMocks();
+  expect(howMany().value).toBe('');
+  expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('500 mg Tab');
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '' });
+});
+
+it('takes a typed count, and no dose is kept while it makes no sense', async () => {
+  render(<Host />);
+  await pickKeppra();
+  fireEvent.change(howMany(), { target: { value: '3' } });
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '750 mg (3 × 250 mg tablets)' });
+  fireEvent.change(howMany(), { target: { value: '250' } }); // mg typed as a count
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '' });
+  expect(screen.getByText('Set how many, from 0.25 to 10.')).toBeTruthy();
+  expect(howMany().checkValidity()).toBe(false);
+});
+
+it('leaves a liquid’s amount empty until someone sets it', async () => {
+  sees('LEVETIRACETAM 100 MG/ML SOLN');
+  render(<PhotoHost />);
+  await snap();
+  yes();
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'levetiracetam (Keppra)', dose: '' });
+  fireEvent.change(screen.getByRole('slider', { name: 'Slide to set the ml' }), { target: { value: '5' } });
+  expect(onChange).toHaveBeenLastCalledWith({ dose: '500 mg (5 ml of 500 mg/5 ml)' });
+});
+
+it('“No” changes nothing, and removing the photo takes its reading away', async () => {
+  sees('KEPPRA 500 MG TABLET');
+  render(<PhotoHost />);
+  await snap();
+  fireEvent.click(screen.getByRole('button', { name: 'No' }));
+  fireEvent.click(screen.getByRole('button', { name: 'None of these' }));
+  expect(screen.getByText(/^Nothing was filled in/)).toBeTruthy();
+  await snap();
+  expect(screen.getByRole('button', { name: 'Yes, fill it in' })).toBeTruthy();
+  fireEvent.click(screen.getByText('remove'));
+  expect(screen.queryByRole('button', { name: 'Yes, fill it in' })).toBeNull();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('a photo removed while it is still being read brings nothing back', async () => {
+  let finish;
+  readText.mockReset().mockImplementation((canvas, found) => new Promise((r) => { finish = () => { found('LEVETIRACETAM 500 MG TABLET'); r(''); }; }));
+  render(<PhotoHost />);
+  await snap();
+  expect(screen.getByText(/^Reading the label/)).toBeTruthy();
+  fireEvent.click(screen.getByText('remove'));
+  await act(async () => { finish(); });
+  expect(screen.queryByRole('button', { name: 'Yes, fill it in' })).toBeNull();
+  expect(screen.queryByText(/^Reading the label/)).toBeNull();
+});
+
+it('says so when it finds no medicine, or can’t read at all; the fields still work', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  sees('HAPPY BIRTHDAY');
+  render(<PhotoHost />);
+  await snap();
+  expect(screen.getByText(/^Couldn’t find a medicine name/)).toBeTruthy();
+  sharp = null; // the phone couldn't make the bigger picture
+  await snap();
+  sharp = {};
+  expect(screen.getByText(/the photo is still added/)).toBeTruthy();
+  await type('Keppra');
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'Keppra' });
+  quiet.mockRestore();
+});
+
+it('asks nothing when the label is what’s already filled in, so a photo never resets a saved dose', async () => {
+  sees('LEVETIRACETAM 250 MG TABLET\nGENERIC FOR KEPPRA');
+  load.mockResolvedValue(toEntries({ meds: [
+    ['Keppra', 'Oral Pill', 1, ['levetiracetam'], ['250 mg Tab', '500 mg Tab']],
+    ['levetiracetam', 'Oral Pill', 0, ['Keppra'], ['250 mg Tab', '500 mg Tab']],
+  ] }));
+  render(<PhotoHost start={{ name: 'Keppra', dose: '500 mg (2 × 250 mg tablets)' }} />);
+  await snap();
+  expect(screen.getByText('The label matches what’s filled in.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Yes, fill it in' })).toBeNull();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('says what a yes would replace', async () => {
+  sees('LEVETIRACETAM 500 MG TABLET');
+  render(<PhotoHost start={{ name: 'Diastat', dose: '10 mg' }} />);
+  await snap();
+  expect(screen.getByText('This replaces “Diastat, 10 mg”.')).toBeTruthy();
+  yes();
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'levetiracetam (Keppra)', dose: '' });
+});
+
+it('offers the slider for a saved medicine, at its saved dose', async () => {
+  render(<PhotoHost start={{ name: 'Keppra (levetiracetam)', dose: '500 mg (2 × 250 mg tablets)' }} />);
+  await act(async () => {});
+  expect(screen.queryByRole('slider')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Use the slider for the dose' }));
+  expect(screen.getByText('2 × 250 mg = 500 mg')).toBeTruthy();
+  expect(onChange).not.toHaveBeenCalled(); // opening it changes nothing
+});
+
+// ---- Log medication: last time's medicine is filled in
+
+const LAST = { name: 'Keppra (levetiracetam)', dose: '500 mg' };
+const PLAN = [{ name: 'Keppra', dose: '1000 mg (2 × 500 mg tablets)', from: 'as in the care plan' }];
+
+it('opens with the slider showing, at last time’s dose', async () => {
+  render(<PhotoHost prefilled start={LAST} />);
+  await act(async () => {});
+  expect(screen.getByRole('slider', { name: 'Strength for Keppra' }).getAttribute('aria-valuetext')).toBe('500 mg Tab');
+});
+
+it('a photo clears last time’s medicine, so it can’t be saved with a picture of another', async () => {
+  sees('HAPPY BIRTHDAY');
+  render(<PhotoHost prefilled start={LAST} usual={PLAN} />);
+  await snap();
+  expect(onChange).toHaveBeenLastCalledWith({ name: '', dose: '' });
+  expect(nameField().value).toBe('');
+  expect(screen.queryByRole('slider')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Keppra · 1000 mg (2 × 500 mg tablets)' })); // no typing needed
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'Keppra', dose: '1000 mg (2 × 500 mg tablets)' });
+  expect(screen.getByText('2 × 500 mg = 1000 mg')).toBeTruthy();
+});
+
+it('but leaves alone what someone has already changed', async () => {
+  sees('HAPPY BIRTHDAY');
+  render(<PhotoHost prefilled start={LAST} />);
+  await type('Diastat');
+  onChange.mockClear();
+  await snap();
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+it('fills in the care plan’s own name and dose for its medicine, whatever the label calls it', async () => {
+  sees('LEVETIRACETAM 500 MG TABLET');
+  render(<PhotoHost prefilled start={LAST} usual={PLAN} />);
+  await snap();
+  expect(screen.getByText('levetiracetam (Keppra)')).toBeTruthy();
+  expect(screen.getByText('Fills in “Keppra, 1000 mg (2 × 500 mg tablets)”, as in the care plan.')).toBeTruthy();
+  yes();
+  expect(onChange).toHaveBeenLastCalledWith({ name: 'Keppra', dose: '1000 mg (2 × 500 mg tablets)' });
+  expect(howMany().value).toBe('2');
 });

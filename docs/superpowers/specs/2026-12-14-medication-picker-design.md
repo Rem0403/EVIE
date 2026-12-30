@@ -56,6 +56,8 @@ Shown under the name once a medicine is picked. Kinds of medicine:
   - The saved text stays editable.
 
 ## 4. The strength slider (inspired by beui.dev's Range Slider, Stepped)
+*Changed 2026-12-30: the looks, touch and motion below were replaced; see "The dose sliders" in `docs/DECISIONS.md`.*
+
 - **Built on** `<input type="range">` with `min=0`, `max=stops-1`, `step=1`. The value is the stop's position, so uneven strengths (25, 50, 100, 200 mg) are evenly spaced. This gives the browser's own slider role, keyboard support (arrows, Home and End, Page Up and Down) and screen-reader support.
 - **`aria-valuetext`** is the strength text ("500 mg"). The label reads "Strength for Keppra".
 - **Looks:**

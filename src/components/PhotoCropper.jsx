@@ -94,7 +94,7 @@ export default function PhotoCropper({ img, onChoose, onCancel, shape = 'circle'
 
   function choose() {
     try {
-      onChoose(squareToDataUrl(img, cropSquare(view, w, h, box), px));
+      onChoose(squareToDataUrl(img, cropSquare(view, w, h, box), px), cropSquare(view, w, h, box));
     } catch (err) {
       console.error('crop', err);
       setError(err.message || "Couldn't use that photo. Try a different one.");
