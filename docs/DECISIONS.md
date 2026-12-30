@@ -185,6 +185,11 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Changes from the original:** no opacity pulse (movement only), a 1.4s cycle, still dots under reduce motion (the original pulses instead; a looping animation under the global duration override would also jitter), always a visible label, and no Motion library.
 - **Where:** the first paint (static markup in `index.html`, so the page is never blank while the app loads), app start, clearing the phone, deleting a circle, exiting, People and the care summary's history. The timeline keeps its skeleton cards, which hold the layout.
 
+**Page skeletons when switching pages (`components/PageSkeleton.jsx`, `lib/usePageSwitch.js`).** 2026-12-29.
+- **How it works:** Remy asked for a skeleton on every page switch. Pages are already on the phone and open instantly, so the skeleton is a deliberate 350ms hold (`PAGE_SWITCH_MS`), not a real wait.
+- **Exceptions:** the seizure timer and Emergency info always open at once, as do Help's jumps to a card on Home.
+- **No shimmer:** the shapes hold still, like every skeleton in EVIE (seizure safety).
+
 **Attachments stay on the phone that added them, like clips.** Final. 2026-09-29.
 - **How it works:** notes hold several files, and the care plan has a Documents list. Firestore stores only the name, type, size and whose phone has each file.
 - **What was left out:** the reference component's simulated upload progress (nothing is uploaded), its audio and link attachments, and its spinner and spring animations.

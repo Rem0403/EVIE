@@ -150,7 +150,7 @@ A card's size follows its state: a dose that's due is big; everything already lo
 
 **Motion and safety.** Nothing flashes or pulses; the 5-minute alert is a steady color; no sounds. Motion is slow enough to notice but calm, with no bounce or overshoot: press feedback 140ms, things changing on screen 320ms, things that slide (sheets, tab and nav highlights) 400ms, all with a plain ease. These are set as `--dur-press`, `--dur` and `--dur-slide` in `styles.css`, and all are off under reduced motion.
 - Timeline days fade in as they scroll into view and each day's heading stays pinned. In-app jumps (a stat down to the timeline, Home back to the top) use the browser's own smooth scroll. EVIE never takes over ordinary scrolling.
-- Screens change without an animation, and the Home header stays pinned.
+- Switching pages shows still placeholder shapes in the new page's layout for 350ms, with no shimmer, pulse or slide. The seizure timer and Emergency info open at once. The Home header stays pinned.
 - A day's entries open in a card that unfolds from the middle of the screen (`--dur-slide`) and folds closed (`--dur`). Calendar months and years swap with a short fade; nothing slides.
 - Numbers just show; nothing counts up, since a count ticking from 0 on a medical screen is briefly wrong.
 - Logging something shows a toast with Undo. It stays until it's dismissed or the caregiver does something else, not on a short timer, so a tired or interrupted caregiver can still undo it (WCAG 2.2.1). Undo is also available from the entry itself.

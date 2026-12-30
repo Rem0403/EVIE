@@ -327,6 +327,17 @@ button.summary-card:active { background: var(--fill); }
 .sk-tile-card .sk-value { width: 36px; height: 28px; border-radius: 8px; background: var(--border); display: block; }
 .sk-card { gap: 12px; min-height: 128px; }   /* real cards vary (a due dose is taller); this is the calm, compact size */
 .sk-item { display: flex; flex-direction: column; gap: 12px; min-height: 140px; }
+/* Whole pages, shown briefly when switching between them (PageSkeleton.jsx). */
+.sk-head, .sk-form, .sk-field, .sk-rows { display: flex; flex-direction: column; gap: 12px; }
+.sk-head { margin-bottom: 20px; }
+.sk-form { gap: 24px; }
+.sk-brand .sk-circle:first-child { margin-right: auto; }
+.sk-title, .sk-back, .sk-input { display: block; background: var(--border); }
+.sk-title { width: 60%; height: 28px; border-radius: 8px; }
+.sk-back { width: 84px; height: 36px; border-radius: 999px; }
+.sk-input { height: var(--tap); border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+.sk-details .sk-rows { gap: 22px; margin-bottom: 32px; }
+.sk-row { display: grid; grid-template-columns: 2fr 3fr; gap: 16px; }
 .sk-item .sk-button { display: block; width: 110px; height: 36px; border-radius: 999px; background: var(--border); }
 
 .link-btn { align-self: flex-start; background: none; border: none; padding: 0; min-height: var(--tap); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }

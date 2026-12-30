@@ -25,6 +25,8 @@ import { isAllowedPhoto } from './lib/avatar.js';
 import { showToast } from './lib/toast.js';
 import Loader from './components/Loader.jsx';
 import Skeleton from './components/Skeleton.jsx';
+import PageSkeleton from './components/PageSkeleton.jsx';
+import { usePageSwitch } from './lib/usePageSwitch.js';
 import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
@@ -99,6 +101,7 @@ export default function App() {
   const [visit, setVisit] = useState(null);
   // Reopen an unsaved seizure after a reload so its timing isn't lost.
   const [screen, setScreen] = useState(() => (loadSeizureDraft() ? { name: 'seizure' } : { name: 'timeline' }));
+  const switching = usePageSwitch(screen);
   const swipeStart = useRef(null);
 
   // Sheets belong to the screen they were opened on, e.g. the seizure button leaves them behind.
@@ -416,7 +419,7 @@ export default function App() {
     if (action === 'emergency') go({ name: 'emergency' });
     else if (action === 'log') openLogSheet();
     else {
-      home();
+      setScreen({ name: 'timeline', instant: true }); // the card has to be there to scroll to
       setTimeout(() => jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline'));
     }
   };
@@ -609,7 +612,7 @@ export default function App() {
             <button className="btn small" onClick={endDemo}>End demo</button>
           </p>
         )}
-        {body}
+        {switching && circle ? <PageSkeleton page={screen.name} /> : body}
       </main>
       <Toast />
       {inviting && circle && <InviteSheet circle={circle} onClose={() => setInviting(false)} />}
