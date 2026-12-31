@@ -119,7 +119,7 @@ export default function AppNav({
 
       {sheet === 'log' && (
         <div className="sheet-backdrop" onClick={logSheet.dismiss}>
-          <div ref={logSheet.ref} {...logSheet.handlers} className="sheet" role="dialog" aria-modal="true" aria-label="Log" onClick={(e) => e.stopPropagation()}>
+          <div ref={logSheet.ref} {...logSheet.handlers} className="sheet nav-sheet" role="dialog" aria-modal="true" aria-label="Log" onClick={(e) => e.stopPropagation()}>
             {QUICK_TYPES.map(([type, label]) => (
               <button key={type} className={`btn log-type type-${type}`} onClick={andClose(() => onQuickLog(type))}>
                 <Icon name={type} size={22} />
@@ -132,7 +132,7 @@ export default function AppNav({
 
       {sheet === 'more' && (
         <div className="sheet-backdrop" onClick={moreSheet.dismiss}>
-          <div ref={moreSheet.ref} {...moreSheet.handlers} className="sheet panel grouped" role="dialog" aria-modal="true" aria-label="More" onClick={(e) => e.stopPropagation()}>
+          <div ref={moreSheet.ref} {...moreSheet.handlers} className="sheet nav-sheet panel grouped" role="dialog" aria-modal="true" aria-label="More" onClick={(e) => e.stopPropagation()}>
             <h2>More</h2>
             {onProfile && (
               <div className="group">

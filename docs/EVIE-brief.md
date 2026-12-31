@@ -22,7 +22,7 @@ EVIE is a shared care timeline for families caring for someone with **epilepsy a
 | PDF | jsPDF, lazy-loaded when **PDF** is tapped |
 | Label reading | Tesseract (tesseract.js), a small neural network that runs on the phone, loaded only when a label is scanned or photographed |
 | Offline / install | Hand-written service worker (`public/sw.js`) + web manifest |
-| Tests | Vitest + Testing Library (999 tests); Firestore rules tests on the emulator (71 tests, `npm run test:rules`, needs Java) |
+| Tests | Vitest + Testing Library (1,008 tests); Firestore rules tests on the emulator (71 tests, `npm run test:rules`, needs Java) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): unit tests, build and rules tests on every push |
 | Hosting | Firebase Hosting (free). Docker + nginx is kept for local use and as a demo backup |
 
@@ -94,7 +94,7 @@ DEMO.md            5-minute stage script, checklist, smoke test
 
 - `circles/{id}`:
   - `name`, `personName`, `joinCode`, `memberIds[]`, `createdAt`, `icon`, `iconColor` (a named soft color or `#rrggbb`), `iconPhoto`
-  - `profile{diagnoses[], diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts[{name, role, doctorType, phone}], behaviorBefore[], behaviorHelped[], seizureAfter[]}` (the last three are the family's own choices)
+  - `profile{diagnoses[], diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts[{name, role, doctorType, phone}], behaviorKind[], behaviorBefore[], behaviorHelped[], sideEffects[], seizureAfter[]}` (the last five are the family's own choices)
   - `meds[{name, dose, times['HH:MM'], purpose, notes, photoId}]`
   - `schedule[{name, days[0-6], start, end, note}]`
   - `documents[]`: the name, type and size of each file, and whose phone has it

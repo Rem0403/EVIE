@@ -92,6 +92,25 @@ it('takes a choice of your own, without saving the form or repeating one that is
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
+it('keeps what was typed when the menu is closed without Add, and picks just the one', () => {
+  const One = () => {
+    const [value, setValue] = useState('a');
+    return <><PickMenu title="Before?" options={OPTIONS} value={value} onChange={setValue} required own={['Vacuum']} onAdd={setValue} /><button type="button">Save</button></>;
+  };
+  render(<One />);
+  const type = (value) => { tap(row()); fireEvent.change(screen.getByLabelText('Other: Before?'), { target: { value } }); };
+  type('Loud blender');
+  fireEvent.pointerDown(screen.getByText('Save'));
+  expect(row().textContent).toBe('Loud blender');
+  type('vacuum');
+  tap(screen.getByRole('button', { name: 'Add' }));
+  expect(row().textContent).toBe('Vacuum');
+  expect(row().getAttribute('aria-expanded')).toBe('false');
+  type('pain');
+  tap(row());
+  expect(row().textContent).toBe('Pain');
+});
+
 it('closes for a choice that can’t wait, and “Other:” stands in for a plain Other', () => {
   const Urgent = () => {
     const [value, setValue] = useState([]);

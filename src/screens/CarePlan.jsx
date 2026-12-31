@@ -20,7 +20,7 @@ import { okToLeave, useUnsaved } from '../lib/unsaved.js';
 
 // Firestore may hand back keys in a different order than they were saved, so compare with sorted keys.
 // The family's own dropdown choices (lib/ownChoices.js) live in profile too, but aren't edited here.
-const OWN = ['behaviorBefore', 'behaviorHelped', 'seizureAfter'];
+const OWN = ['behaviorKind', 'behaviorBefore', 'behaviorHelped', 'sideEffects', 'seizureAfter'];
 const ownChoices = (profile = {}) => Object.fromEntries(OWN.filter((k) => profile[k]).map((k) => [k, profile[k]]));
 const planKey = (c) => JSON.stringify([{ ...c.profile, ...Object.fromEntries(OWN.map((k) => [k, 0])) }, c.meds || null], (_, v) =>
   (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));

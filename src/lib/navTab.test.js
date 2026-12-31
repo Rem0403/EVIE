@@ -21,6 +21,13 @@ it('keeps Home or Care summary for pages opened from them', () => {
   expect(tabOf(walk([{ name: 'summary' }, 'summary'], [{ name: 'detail', id: 'e1' }]))).toBe('summary');
 });
 
+it('starts a page over when it’s opened from itself', () => {
+  const med = walk([{ name: 'quick', type: 'med' }, 'log']);
+  const sleep = openFrom(med, { name: 'quick', type: 'sleep' }, 'log');
+  expect(sleep.visit).not.toBe(med.visit);
+  expect(openFrom(sleep, { name: 'quick', type: 'sleep' }, 'log').visit).not.toBe(sleep.visit);
+});
+
 it('moves with the bar, and Home is always Home', () => {
   expect(tabOf(walk([{ name: 'goals' }, 'more'], [{ name: 'quick', type: 'med' }, 'log']))).toBe('log');
   expect(tabOf(walk([{ name: 'quick', type: 'med' }, 'log'], [{ name: 'timeline' }]))).toBe('home');
@@ -29,5 +36,5 @@ it('moves with the bar, and Home is always Home', () => {
 });
 
 it('keeps the rest of the screen as it was given', () => {
-  expect(openFrom(home, { name: 'detail', id: 'e1', back: { name: 'goals' } }, 'more')).toEqual({ name: 'detail', id: 'e1', back: { name: 'goals' }, tab: 'more' });
+  expect(openFrom(home, { name: 'detail', id: 'e1', back: { name: 'goals' } }, 'more')).toEqual({ name: 'detail', id: 'e1', back: { name: 'goals' }, tab: 'more', visit: 1 });
 });

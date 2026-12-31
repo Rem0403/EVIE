@@ -38,7 +38,7 @@ export default function Tabs({ id, label, options, value, onChange, radio = fals
 
 // Measures the element matching `selector` inside `ref` (and again on resize), so a highlight can slide to it.
 // Keeps the last position when nothing matches, so the highlight can fade out where it was.
-export function useIndicator(ref, selector, deps) {
+function useIndicator(ref, selector, deps) {
   const [box, setBox] = useState(null);
   useLayoutEffect(() => {
     const el = ref.current;

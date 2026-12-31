@@ -9,4 +9,5 @@ export function tabOf(screen) {
 }
 
 // The screen to move to from `from`. tab: the button it was opened with, when it was the bar's own.
-export const openFrom = (from, next, tab) => ({ ...next, tab: tab || tabOf(from) });
+// visit is new each time, so a page that's opened from itself (+ → Medication, then + → Sleep) starts over.
+export const openFrom = (from, next, tab) => ({ ...next, tab: tab || tabOf(from), visit: (from.visit || 0) + 1 });

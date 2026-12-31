@@ -100,6 +100,24 @@ it('adds a choice of the family’s own, logs its words, and refuses an ID numbe
   expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({ before: ['Vacuum cleaner'], helped: ['Weighted blanket'] }));
 });
 
+it('takes a behavior in the family’s own words, and goes back to Other when it’s taken off the list', () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  render(<QuickLog circle={{ id: 'c1', profile: { behaviorKind: ['Ran off'] } }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
+  const field = screen.getByRole('button', { name: /^What happened/ });
+  fireEvent.click(field);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Ran off' }));
+  expect(field.textContent).toBe('Ran off');
+  fireEvent.click(field);
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Take Ran off off the list' }));
+  expect(changeOwnChoice).toHaveBeenCalledWith('c1', 'behaviorKind', { remove: 'Ran off' });
+  expect(field.textContent).toBe('Other');
+  fireEvent.change(screen.getByPlaceholderText('Type your own'), { target: { value: 'Hid under the bed' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  expect(changeOwnChoice).toHaveBeenCalledWith('c1', 'behaviorKind', { add: 'Hid under the bed' });
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({ type: 'behavior', kind: 'Hid under the bed' }));
+});
+
 it('asks nothing more for a good day', () => {
   render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: /^What happened/ }));
@@ -401,8 +419,10 @@ it('logs a side effect: what it was, and the medicine and intensity if known', (
   fireEvent.click(screen.getByText('Save'));
   expect(screen.getByText('Choose what you noticed.')).toBeTruthy();
   expect(addEntry).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: /^Side effect/ }));
   fireEvent.click(screen.getByText('Sleepy or tired'));
   fireEvent.click(screen.getByText('Upset stomach'));
+  fireEvent.pointerDown(document.body);
   fireEvent.click(screen.getByRole('button', { name: /^Medicine/ }));
   expect(screen.getAllByRole('menuitemradio', { name: 'Keppra' })).toHaveLength(1); // listed twice in the plan, once here
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Keppra' }));
@@ -416,8 +436,22 @@ it('says not to stop a medicine, and when to call the doctor for a rash or a cha
   expect(screen.getByText('Don’t stop or change a medicine without talking to their doctor.')).toBeTruthy();
   expect(screen.queryByText(/^Rash:/)).toBeNull();
   expect(screen.queryByRole('button', { name: /^Medicine/ })).toBeNull(); // no medicines in the care plan
-  fireEvent.click(screen.getByText('Rash'));
+  const pick = (name) => { fireEvent.click(screen.getByRole('button', { name: /^Side effect/ })); fireEvent.click(screen.getByRole('menuitemcheckbox', { name })); };
+  pick('Rash');
   expect(screen.getByRole('status').textContent).toBe('Rash: call their doctor immediately.');
-  fireEvent.click(screen.getByText('Mood or behavior'));
+  pick('Mood or behavior');
   expect(screen.getByRole('status').textContent).toMatch(/hurting themselves: call their doctor right away/);
+});
+
+it.each([
+  ['Skin rash on arms', /^Rash: call/], ['Hives', /^Rash: call/], ['Aggressive', /right away/], ['Says he wants to hurt himself', /right away/], ['Sore gums', /^$/],
+])('takes “%s” typed after Other, with the doctor line if it needs one', (typed, line) => {
+  sideEffect();
+  fireEvent.click(screen.getByRole('button', { name: /^Side effect/ }));
+  fireEvent.change(screen.getByPlaceholderText('Type your own'), { target: { value: typed } });
+  fireEvent.pointerDown(screen.getByText('Save')); // no tap on Add
+  expect(changeOwnChoice).toHaveBeenLastCalledWith('c1', 'sideEffects', { add: typed });
+  expect(screen.getByRole('status').textContent).toMatch(line);
+  fireEvent.click(screen.getByText('Save'));
+  expect(addEntry.mock.lastCall[1]).toMatchObject({ type: 'sideeffect', effects: [typed] });
 });

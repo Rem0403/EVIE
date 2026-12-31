@@ -30,10 +30,10 @@ import { GOAL_RESULTS, sortGoals } from '../lib/goals.js';
 const LINED = ['med', 'sideeffect', 'behavior']; // labels beside their fields, to fit a phone's screen: .log-lined in styles.css
 
 // What to do about the serious ones, from MedlinePlus's pages on levetiracetam, lamotrigine and phenytoin, which
-// all say the same (docs/DECISIONS.md). Change the words only with a source.
+// all say the same (docs/DECISIONS.md). Change the words only with a source. The pattern finds the same thing typed after "Other:".
 const CALL_THE_DOCTOR = [
-  ['rash', 'Rash: call their doctor immediately.'],
-  ['mood', 'Aggression, or talk of hurting themselves: call their doctor right away.'],
+  ['rash', /\b(rash|hives)/i, 'Rash: call their doctor immediately.'],
+  ['mood', /aggress|suicid|self.?harm|\b(hurt|harm|kill)(ing)? (him|her|them|my)sel/i, 'Aggression, or talk of hurting themselves: call their doctor right away.'],
 ];
 
 // goals and goalId are for type 'goal': the goals to choose from, and the one to start on.
@@ -118,6 +118,8 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
     setError('');
     setView('form');
   }
+
+  const pickEffects = (list) => { setError(''); setEffects(list); };
 
   function build() {
     if (findIdNumber(note)) return [null, ID_NUMBER_MESSAGE];
@@ -267,9 +269,10 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
 
       {type === 'sideeffect' && (
         <>
-          <ChipGroup options={SIDE_EFFECTS} value={effects} onChange={(list) => { setError(''); setEffects(list); }} multi />
+          <PickMenu title="Side effect" options={SIDE_EFFECTS} value={effects} onChange={pickEffects} placeholder="Choose" closeOn={CALL_THE_DOCTOR.map(([key]) => key)}
+            {...ownPicks(circle, 'sideEffects', effects, setEffects, setError)} />
           <div role="status" className="effect-calls">
-            {CALL_THE_DOCTOR.filter(([key]) => effects.includes(key)).map(([key, text]) => <p key={key} className="effect-call">{text}</p>)}
+            {CALL_THE_DOCTOR.filter(([key, typed]) => effects.some((e) => e === key || typed.test(e))).map(([key, , text]) => <p key={key} className="effect-call">{text}</p>)}
           </div>
           <p className="muted small">Don’t stop or change a medicine without talking to their doctor.</p>
           {planMeds.length > 0 && <PickMenu title="Medicine" options={planMeds.map((m) => [m, m])} value={effectMed} onChange={setEffectMed} />}
@@ -294,7 +297,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
 
       {type === 'behavior' && (
         <>
-          <PickMenu title="What happened" options={BEHAVIOR_KINDS} value={kind} onChange={setKind} required />
+          <PickMenu title="What happened" options={BEHAVIOR_KINDS} value={kind} onChange={setKind} required {...ownPicks(circle, 'behaviorKind', kind, setKind, setError)} />
           {details && (
             <>
               <PickMenu title="Before" options={BEHAVIOR_BEFORE} value={before} onChange={setBefore} {...ownPicks(circle, 'behaviorBefore', before, setBefore, setError)} />

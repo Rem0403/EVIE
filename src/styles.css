@@ -365,33 +365,45 @@ button.summary-card:active { background: var(--fill); }
 .bottom-nav {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom));
   width: calc(100% - 24px); max-width: 456px; height: 72px; z-index: 35;   /* above sheets and previews: the seizure button is always reachable */
-  display: flex; align-items: center; justify-content: space-around; padding: 0 10px;
+  --edge: 8px; --idle: clamp(44px, 12vw, 52px); --middle: 44px;   /* the ends, a button without its name, and half the Seizure button's place */
+  display: flex; align-items: center; padding: 0 var(--edge);
   border-radius: 36px; background: var(--nav-bg); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
 }
+/* Each side keeps its width whatever is on, so the Seizure button never moves. */
+.nav-side { flex: 1 1 0; min-width: 0; display: flex; }
 .nav-btn {
-  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: none; cursor: pointer;
-  background: transparent; color: var(--on-nav);
+  position: relative; z-index: 1; flex: 1 0 var(--idle); min-width: 0; height: 56px; padding: 0; display: grid; place-items: center;
+  border: none; border-radius: 24px; background: transparent; color: var(--on-nav); font: inherit; cursor: pointer;
+  transition: flex-grow var(--dur-slide) var(--ease-slide), color var(--dur), background-color var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease);
 }
+.nav-side:has(.active) .nav-btn:not(.active) { flex-grow: 0; }
 /* Pressed, a button sinks at once and comes back up slowly, so even a quick tap shows. */
-.nav-btn { position: relative; z-index: 1; transition: color var(--dur), background-color var(--dur), box-shadow var(--dur), transform var(--dur) var(--ease); }
 .nav-btn:active {
   transform: scale(0.9); transition-duration: calc(var(--dur-press) / 2);
   background: color-mix(in srgb, var(--on-nav) 12%, transparent); box-shadow: inset 0 3px 8px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
 }
-.nav-btn .icon { transition: transform var(--dur-slide) var(--ease-slide); }
+.nav-btn .icon { transition: transform var(--dur-slide) var(--ease-slide), translate var(--dur-slide) var(--ease-slide); }
 .nav-log[aria-expanded="true"] .icon { transform: rotate(45deg); }   /* + becomes × */
 .nav-btn.active { color: var(--on-block); }
-.bottom-nav:not(.measured) .nav-btn.active { background: var(--nav-active); }   /* before the slider is measured */
-.nav-indicator {   /* slides like the tabs (same speed and ease); off under reduce motion */
-  position: absolute; top: 0; left: 0; border-radius: 50%; background: var(--nav-active);
-  transition: transform var(--dur-slide) var(--ease-slide), opacity var(--dur);
+.nav-btn.active .icon { translate: 0 -0.5625rem; }
+.nav-name {   /* comes in under the icon, in the middle */
+  position: absolute; inset: auto 0 9px; text-align: center; white-space: nowrap; font-size: min(0.875rem, 3.5vw); font-weight: 700; line-height: 1;
+  opacity: 0; translate: 0 6px; transition: opacity calc(var(--dur) / 2), translate var(--dur-slide) var(--ease-slide);
 }
-.nav-indicator.hidden { opacity: 0; }
-.nav-indicator.appears { transition: opacity var(--dur); }
+.nav-btn.active .nav-name { opacity: 1; translate: none; transition-duration: var(--dur), var(--dur-slide); }
+.nav-indicator {   /* slides like the tabs (same speed and ease); off under reduce motion */
+  position: absolute; top: 8px; left: var(--at, 0px); width: calc(50% - var(--middle) - var(--edge) - var(--idle)); height: 56px;
+  border-radius: 24px; background: var(--nav-active); transition: left var(--dur-slide) var(--ease-slide);
+}
+.bottom-nav:not([data-on]) .nav-indicator { opacity: 0; }
+.bottom-nav[data-on="home"] { --at: var(--edge); }
+.bottom-nav[data-on="summary"] { --at: calc(var(--edge) + var(--idle)); }
+.bottom-nav[data-on="log"] { --at: calc(50% + var(--middle)); }
+.bottom-nav[data-on="more"] { --at: calc(50% + var(--middle) + var(--idle)); }
 .nav-seizure {
   position: relative; z-index: 2;   /* the highlight slides past behind it */
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  width: 80px; height: 80px; margin-top: -30px; border-radius: 50%; cursor: pointer; flex: none;
+  width: 80px; height: 80px; margin: -30px 4px 0; border-radius: 50%; cursor: pointer; flex: none;
   border: 5px solid var(--bg); background: var(--cta); color: var(--on-cta);
   font: inherit; font-size: 12px; font-weight: 700;
 }
@@ -413,6 +425,14 @@ button.summary-card:active { background: var(--fill); }
 .sheet .log-type:last-child:nth-child(odd) { grid-column: span 2; }
 .log-type-name { font-weight: 700; }
 body:has(.bottom-nav) .sheet { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }   /* room for the nav floating over it */
+/* Log and More open out of the bar and wrap around it (after beui.dev's Expandable Tabs): the bar's width and 8px more all round. */
+body:has(.bottom-nav) .nav-sheet {
+  width: calc(100% - 8px); max-width: 472px; margin-bottom: calc(4px + env(safe-area-inset-bottom)); padding-bottom: 116px; border-radius: 44px;
+  animation: nav-open var(--dur-slide) var(--ease) backwards;
+}
+.nav-sheet > * { animation: fade var(--dur) ease-out both; }
+@keyframes nav-open { from { clip-path: inset(calc(100% - 88px) 0 0 round 44px); } to { clip-path: inset(-40px round 84px); } }
+.bottom-nav:has(.nav-log[aria-expanded="true"]) .nav-seizure { border-color: var(--surface); }
 
 /* Seizure timer */
 .timer {
@@ -537,6 +557,7 @@ video { background: var(--media-bg); }
   .bento > .feature { grid-column: span 2; }
   .block-hero .card-value { font-size: 40px; }
   .bottom-nav { max-width: 520px; }
+  body:has(.bottom-nav) .nav-sheet { max-width: 536px; }
   .sheet { max-width: 560px; border-radius: 28px; margin-bottom: 24px; }
 }
 

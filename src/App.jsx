@@ -508,7 +508,7 @@ export default function App() {
         break;
       case 'quick':
         body = (
-          <QuickLog circle={circle} me={me} type={screen.type} entries={entries} goals={goals} goalId={screen.goalId}
+          <QuickLog key={screen.visit} circle={circle} me={me} type={screen.type} entries={entries} goals={goals} goalId={screen.goalId}
             medPhotos={medPhotos} onEditMeds={() => go({ name: 'careplan', toMeds: true })}
             onDone={() => go(screen.back || { name: 'timeline' })} />
         );

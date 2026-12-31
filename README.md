@@ -83,7 +83,7 @@ Care information ends up scattered across group texts, paper notes and a camera 
 | Label reading | [Tesseract](https://github.com/naptha/tesseract.js) (Apache 2.0), a small neural network that runs in the browser, loaded only when a label is scanned or photographed |
 | Font | Lexend, bundled with the app (SIL Open Font License, see `src/assets/fonts/Lexend-OFL.txt`) |
 | Icons | Font Awesome Free Solid icons from the `@fortawesome/free-solid-svg-icons` package (icons CC BY 4.0, code MIT, https://fontawesome.com/license/free), drawn as inline SVG by `src/components/Icon.jsx`, plus EVIE's own seizure mark. Only the icons used are bundled; no icon font is loaded |
-| Tests | Vitest and Testing Library (999 tests), plus 71 security-rules tests on the Firestore emulator |
+| Tests | Vitest and Testing Library (1,008 tests), plus 71 security-rules tests on the Firestore emulator |
 | Deployment | Docker (nginx) or Firebase Hosting |
 
 ## Getting started

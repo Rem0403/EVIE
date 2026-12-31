@@ -168,9 +168,9 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Why:** a first tester found the list of seven days squished and hard to read, and asked for a calendar. The month shows a dot in each person's color; the day you tap lists its shifts, and each opens on its own to edit, instead of every shift in one long form.
 - **Tradeoff:** shifts still repeat every week, so there's no one-time shift or day off yet. The stored data didn't change.
 
-**A family can add its own choices to Before and What helped.** Revisitable. 2026-12-30.
+**A family can add its own choices to the behavior and side effect menus.** Revisitable. 2026-12-30, What happened and Side effect added 2026-12-31.
 - **Why:** the same tester wanted something specific to the person ("vacuum cleaner").
-- **How it works:** up to 20 each, in `profile.behaviorBefore` and `profile.behaviorHelped` on the circle, so everyone sees them and no rules change was needed. An entry stores the words themselves, so it still reads right after a choice is taken off the list. The care plan's Save keeps them.
+- **How it works:** up to 20 each, in `profile.behaviorKind`, `behaviorBefore`, `behaviorHelped` and `sideEffects` on the circle, so everyone sees them and no rules change was needed. An entry stores the words themselves, so it still reads right after a choice is taken off the list. The care plan's Save keeps them. A typed rash, hives, aggression or self-harm still shows the line about calling the doctor. Words typed but not added are kept when the menu closes.
 
 **Neurologist is a kind of doctor, not a role beside it.** Final. 2026-12-30.
 - **Why:** the tester read "Doctor" and "Neurologist" as the same thing. Picking Doctor now asks which kind (`doctorType`). Contacts saved with the old role show and edit as Doctor, Neurologist.
@@ -246,8 +246,9 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 **The bottom nav is on every screen except the seizure timer. The theme can be System, Light or Dark.** Final. 2026-09-28.
 - **How it works:** the theme choice is stored per phone and applied before the first paint.
 - **Log and More light up too** (2026-12-30): the gold circle slides to + or ⋯ while its sheet is open and back to the page when it closes. The + turns into a ×, so tapping it again closes the sheet; a second tap within 0.4 seconds is ignored, so a shaky double tap still opens it. Buttons sink when pressed.
+- **The lit button shows its name** (2026-12-31), centered under its icon, and Log and More open out of the bar and wrap around it, after beui.dev's Expandable Tabs, which Remy chose. Only the lit one is named, as there. Each side of the bar keeps its width, so the Seizure button never moves. The Expandable Action Bar was left out: on a phone its first tap only opens it.
 - **It stays lit inside** (2026-12-30): every page belongs to the button it was opened through, like tabs on a phone (`lib/navTab.js`), so ⋯ stays gold in Goals, a goal, or Invite, and + stays gold on the page you're logging on. A page opened from a card on Home keeps Home lit, even one that's also in More. Before, the highlight disappeared on pages not in the bar.
-- **Why not beui.dev's Arc Dock,** which Remy suggested: its center button opens a menu, and ours has to start the seizure timer in one tap; it holds three actions without words, and Log has five with a line each; and it opens with a long sweep and a ripple of light. The × and the sinking buttons are what we took from it. The Seizure button is unchanged, and the circle passes behind it.
+- **Why not beui.dev's Arc Dock,** which Remy suggested: its center button opens a menu, and ours has to start the seizure timer in one tap; it holds three actions without words, and Log has five with a line each; and it opens with a long sweep and a ripple of light. The × and the sinking buttons are what we took from it. The Seizure button is unchanged, and the highlight passes behind it.
 
 **Soothing color palettes as a per-phone setting.** Final. 2026-09-28.
 - **Options:** Lavender (the default), Cream, Soft blue, Sage and Soft pink, each in light and dark. (Cream replaced Earth on 2026-12-12.)

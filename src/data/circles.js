@@ -85,7 +85,7 @@ export function updateCircle(circleId, patch) {
   return updateDoc(doc(circlesRef, circleId), patch);
 }
 
-// The family's own choices for a dropdown. field: 'behaviorBefore' | 'behaviorHelped' | 'seizureAfter'.
+// The family's own choices for a dropdown. field: 'behaviorKind' | 'behaviorBefore' | 'behaviorHelped' | 'sideEffects' | 'seizureAfter'.
 export function changeOwnChoice(circleId, field, { add, remove }) {
   return updateCircle(circleId, { [`profile.${field}`]: add ? arrayUnion(add) : arrayRemove(remove) });
 }

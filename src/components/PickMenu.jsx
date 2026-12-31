@@ -5,8 +5,7 @@ import Icon from './Icon.jsx';
 // each pick is a chip with its own ×), or one key (picking closes it; picking it again clears it, unless required).
 // After beui.dev's Dropdown Menu and Multi Select (MIT License, © 2026 Saurabh Chauhan), redrawn in CSS under
 // "Pick menu" in styles.css. No search box: it would open the phone's keyboard over a short list.
-// With several, the family can add choices of their own after "Other:". own lists them, onAdd(text) and onForget(text)
-// change them. titleHidden: the title is only for screen readers, when a heading above asks already. closeOn: choices that
+// The family can add choices of their own after "Other:". own lists them, onAdd(text) and onForget(text) change them. titleHidden: the title is only for screen readers, when a heading above asks already. closeOn: choices that
 // close the menu, because what the page then says can't wait.
 export default function PickMenu({ title, options, value, onChange, required = false, placeholder = 'Optional', own = [], onAdd, onForget, titleHidden = false, closeOn = [] }) {
   const [text, setText] = useState('');
@@ -18,6 +17,7 @@ export default function PickMenu({ title, options, value, onChange, required = f
   const list = useRef(null); // the choices in it
   const chips = useRef(null);
   const count = useRef(0);
+  const finish = useRef(null); // adds what's typed after "Other:", so closing the menu or tapping Save doesn't lose it
   const byKey = useRef(false); // keys want the first choice focused, and no waiting
   const id = useId();
   const open = state === 'open';
@@ -61,13 +61,14 @@ export default function PickMenu({ title, options, value, onChange, required = f
 
   useEffect(() => {
     if (!open) return undefined;
-    const outside = (e) => { if (!box.current.contains(e.target)) setState('closing'); };
+    const outside = (e) => { if (box.current.contains(e.target)) return; finish.current(); setState('closing'); };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
 
   const toggle = (e) => {
     byKey.current = e.detail === 0; // a click made by Enter, Space or a screen reader
+    if (open) finish.current();
     setState(open ? 'closing' : 'open');
   };
   const flip = (key) => {
@@ -90,9 +91,14 @@ export default function PickMenu({ title, options, value, onChange, required = f
     const same = (s) => s.toLowerCase() === word.toLowerCase();
     const known = options.find(([key, label]) => same(key) || same(label))?.[0] ?? own.find(same);
     if (!known) onAdd(word);
+    else if (!multi) onChange(known);
     else if (!value.includes(known)) flip(known);
     setText('');
+    if (multi) return;
+    setState('closing');
+    focusRow();
   };
+  finish.current = add;
   const choice = (key, label) => (
     <button key={key} type="button" role={multi ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn(key)} tabIndex={-1}
       onClick={() => choose(key)}>
