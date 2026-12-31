@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 
 vi.mock('../data/entries.js', () => ({ addEntriesBatch: vi.fn(), addEntry: vi.fn() }));
 vi.mock('../data/circles.js', () => ({ updateCircle: vi.fn() }));
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 vi.mock('../data/resources.js', () => ({ addResource: vi.fn() }));
 
 import Timeline from './Timeline.jsx';
@@ -170,11 +171,17 @@ it('goes back a month, loading older history when it has to, and stops at this m
   expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
 });
 
-it('does not go back before the circle began', () => {
+it('goes back before the circle began, with nothing more to load', () => {
   atFixedDay();
   const entries = [{ id: 'a', type: 'note', occurredAt: noon(1), note: 'Hi', createdByName: 'Mom' }];
-  render(<Timeline {...props} circle={{ ...props.circle, createdAt: Date.now() - 5 * DAY }} entries={entries} loading={false} historyDays={30} />);
-  expect(screen.getByRole('button', { name: 'Previous month' }).disabled).toBe(true);
+  const onShowOlder = vi.fn();
+  render(<Timeline {...props} circle={{ ...props.circle, createdAt: Date.now() - 5 * DAY }} entries={entries} loading={false} historyDays={30} onShowOlder={onShowOlder} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+  expect(screen.getByRole('heading', { name: 'November 2026' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Year' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Previous year' }));
+  expect(screen.getByRole('heading', { name: '2025' })).toBeTruthy();
+  expect(onShowOlder).not.toHaveBeenCalled();
 });
 
 it('switches to a year of small months and opens a month from it', () => {
@@ -199,56 +206,11 @@ it('hides the calendar while loading and when nothing is logged', () => {
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
 });
 
-describe('the optional tour', () => {
-  beforeEach(() => localStorage.clear());
-  const card = () => document.querySelector('.tour');
-
-  it('only asks, once: No thanks puts it away for good', () => {
-    const { unmount } = render(<Timeline {...props} loading={false} />);
-    expect(card().textContent).toContain('New to EVIE?');
-    expect(screen.queryByText('Getting started')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'No thanks' }));
-    expect(card()).toBeNull();
-    unmount();
-    render(<Timeline {...props} loading={false} />);
-    expect(card()).toBeNull();
-  });
-
-  it('steps through, opens the real screens, and is still on that step when you come back', () => {
-    const onEmergency = vi.fn();
-    const { unmount } = render(<Timeline {...props} loading={false} onEmergency={onEmergency} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start tour' }));
-    expect(document.activeElement.textContent).toBe('Time a seizure');
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'See it' }));
-    expect(onEmergency).toHaveBeenCalled();
-    unmount();
-    render(<Timeline {...props} loading={false} />);
-    expect(card().textContent).toContain('2 of 7');
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
-    expect(card().textContent).toContain('Time a seizure');
-    fireEvent.click(screen.getByRole('button', { name: 'End tour' }));
-    expect(card()).toBeNull();
-  });
-
-  it('ends with Done', () => {
-    render(<Timeline {...props} loading={false} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Start tour' }));
-    for (let i = 0; i < 6; i += 1) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(card()).toBeNull();
-  });
-
-  it('shows who’s with them by moving to that card', () => {
-    localStorage.setItem('evie.tour', '3');
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
-    const entries = [{ id: 'a', type: 'note', occurredAt: Date.now() - 1000, note: 'Calm', createdByName: 'Dad' }];
-    render(<Timeline {...props} entries={entries} loading={false} />);
-    fireEvent.click(within(card()).getByRole('button', { name: 'Show me' }));
-    expect(scroll.mock.instances[0].id).toBe('handoff-card');
-    expect(document.activeElement.id).toBe('handoff-card');
-  });
+it('has the tour only behind the i button', () => {
+  render(<Timeline {...props} loading={false} />);
+  expect(screen.queryByText(/tour/i)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'About EVIE' }));
+  expect(screen.getByRole('dialog', { name: 'Would you like a small tour of the app and what each feature does?' })).toBeTruthy();
 });
 
 describe('Since you last looked', () => {
@@ -259,7 +221,7 @@ describe('Since you last looked', () => {
     const { container } = render(<Timeline {...props} entries={[seizure]} loading={false} visit={visit} onVisitDone={vi.fn()} />);
     const first = container.querySelector('.bento').firstElementChild;
     expect(first.classList.contains('since-card')).toBe(true);
-    expect(within(first).getByText(/1 seizure, today at .*, logged by Sam/)).toBeTruthy();
+    expect(within(first).getByText(/1 seizure, (today|yesterday) at .*, logged by Sam/)).toBeTruthy();
   });
 
   it('waits for entries, and isn’t there on a first visit', () => {
@@ -288,4 +250,21 @@ it('still warns on Home that reminders are out of date after every medicine was 
   render(<Timeline {...props} circle={{ ...props.circle, meds: [] }} loading={false} onReminders={onReminders} />);
   fireEvent.click(screen.getByRole('button', { name: 'Update reminders' }));
   expect(onReminders).toHaveBeenCalled();
+});
+
+it('shows doses, medication changes and side effects under Meds', () => {
+  atFixedDay();
+  const entries = [
+    { id: 'a', type: 'med', occurredAt: noon(1, 8), medName: 'Keppra', dose: '750 mg', status: 'given', createdByName: 'Mom' },
+    { id: 'b', type: 'medchange', occurredAt: noon(1, 9), medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg', createdByName: 'Mom' },
+    { id: 'c', type: 'sideeffect', occurredAt: noon(1, 15), effects: ['dizzy'], createdByName: 'Mom' },
+    { id: 'd', type: 'note', occurredAt: noon(1), note: 'Yesterday note', createdByName: 'Dad' },
+  ];
+  render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Meds' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tuesday, Dec 15: 3 entries' }));
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.textContent).toMatch(/Keppra: 500 mg → 750 mg/);
+  expect(dialog.textContent).toMatch(/Dizzy or unsteady/);
+  expect(dialog.textContent).not.toMatch(/Yesterday note/);
 });

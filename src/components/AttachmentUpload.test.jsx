@@ -24,8 +24,18 @@ it('lists picked files and lets you remove one', () => {
 
 it('explains why a file was not added', () => {
   render(<Harness />);
-  pick({ name: 'huge.mov', size: 40 * 1024 * 1024, type: 'video/quicktime' });
-  expect(screen.getByRole('alert').textContent).toMatch(/huge.mov is too large/);
+  pick({ name: 'huge.pdf', size: 40 * 1024 * 1024, type: 'application/pdf' });
+  expect(screen.getByRole('alert').textContent).toMatch(/huge.pdf is too large/);
+});
+
+it('refuses anything but photos, PDFs and documents, picked or dropped', () => {
+  render(<Harness />);
+  const page = new File(['<script></script>'], 'page.html', { type: 'text/html' });
+  pick(page);
+  expect(screen.getByRole('alert').textContent).toMatch(/page.html wasn't added: only photos, PDFs and documents/);
+  fireEvent.drop(screen.getByRole('button', { name: /Add photos/ }), { dataTransfer: { files: [page, new File(['b'], 'letter.pdf', { type: 'application/pdf' })] } });
+  expect(screen.getByRole('button', { name: 'Remove letter.pdf' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Remove page.html' })).toBeNull();
 });
 
 it('opens a full-size photo preview that closes with Escape', () => {

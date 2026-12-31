@@ -78,3 +78,11 @@ describe('takeLastSeen', () => {
     expect(takeLastSeen('c2', OPENED)).toBeNull(); // per circle
   });
 });
+
+it('says which medicine others changed, and counts the side effects they logged', () => {
+  const change = by('Sam', 'u2', { type: 'medchange', occurredAt: at(15, 9), medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg' });
+  const effect = by('Sam', 'u2', { type: 'sideeffect', occurredAt: at(15, 15), effects: ['sleepy'] });
+  expect(sinceLastLooked([effect, change], [], SINCE, ME, OPENED)).toEqual([
+    { type: 'med', text: 'Keppra: 500 mg → 750 mg' }, { type: 'med', text: '1 side effect logged' },
+  ]);
+});

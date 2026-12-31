@@ -123,7 +123,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
 
   if (step === 'names') {
     return (
-      <form className="stack" onSubmit={(e) => {
+      <form className="stack log-lined" onSubmit={(e) => {
         e.preventDefault();
         const [, err] = cleanInvolvement(involved.involvement, involved.note);
         if (err) setError(err);
@@ -135,15 +135,15 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
           Your name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Remy" required maxLength={30} />
         </label>
-        <fieldset className="photo-field">
-          <legend>Your photo <span className="muted">(optional)</span></legend>
-          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={80} />
-        </fieldset>
+        <div className="lined-row" role="group" aria-label="Your photo">
+          <span className="field-label">Your photo</span>
+          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={48} />
+        </div>
         <label>
-          Who is this circle for?
+          Who it’s for
           <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder="Their first name" required maxLength={30} />
         </label>
-        <InvolvementPicker legend="How are you involved with them?" value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
+        <InvolvementPicker value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
         {error && <p className="error">{error}</p>}
         <button className="btn primary big">Next</button>
       </form>

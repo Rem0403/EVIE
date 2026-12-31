@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 vi.mock('../data/circles.js', () => ({ createCircle: vi.fn(), joinCircleByCode: vi.fn() }));
@@ -55,7 +55,7 @@ it('says offline rather than "No circle found" when joining without a connection
   fireEvent.click(screen.getByText('Join with a code'));
   fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
   fireEvent.change(screen.getByPlaceholderText('e.g. Mom'), { target: { value: 'Mom' } });
-  fireEvent.click(screen.getByText('I help care for them'));
+  choose('Your role', 'I help care for them');
   fireEvent.click(screen.getByText('Join circle'));
   expect(screen.getByText(/You're offline/)).toBeTruthy();
   expect(screen.queryByText('No circle found with that code.')).toBeNull();
@@ -82,7 +82,7 @@ it('opens an invite link on the join form with the code filled in', () => {
 it('starts a demo circle for one of the made-up people in one tap', async () => {
   const circle = { id: 'c1', personName: 'Maya', joinCode: 'MAYA-7KQ4-M2XP' };
   createCircle.mockResolvedValue(circle);
-  seedDemo.mockResolvedValue();
+  seedDemo.mockReturnValue(new Promise(() => {})); // it opens while the sample data is still on its way
   const onJoined = vi.fn();
   render(<Welcome uid="u1" onJoined={onJoined} />);
   fireEvent.click(screen.getByText('Try a demo with sample data'));
@@ -108,6 +108,12 @@ it('shows why Google sign-in failed, and who is signed in once it worked', async
   expect(onSignOut).toHaveBeenCalled();
 });
 
+// Opens a dropdown (PickMenu) and picks from it.
+const choose = (title, name) => {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }));
+  fireEvent.click(within(screen.getByRole('menu', { name: title })).getByRole('menuitemradio', { name }));
+};
+
 function fillJoin() {
   fireEvent.click(screen.getByText('Join with a code'));
   fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
@@ -120,7 +126,7 @@ it('won’t join until you say how you’re involved', () => {
   fireEvent.click(screen.getByText('Join circle'));
   expect(screen.getByText('Choose how you’re involved.')).toBeTruthy();
   expect(joinCircleByCode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText('Family or friend'));
+  choose('Your role', 'Family or friend');
   expect(screen.queryByText('Choose how you’re involved.')).toBeNull();
 });
 
@@ -129,9 +135,9 @@ it('joins with your answer, and your own words for Other', async () => {
   const onJoined = vi.fn();
   render(<Welcome uid="u1" onJoined={onJoined} />);
   fillJoin();
-  expect(screen.getByRole('group', { name: 'How are you involved with them?' })).toBeTruthy();
-  fireEvent.click(screen.getByText('Other'));
-  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Teacher' } });
+  expect(screen.getByRole('button', { name: 'Your role Choose' })).toBeTruthy();
+  choose('Your role', 'Other');
+  fireEvent.change(screen.getByLabelText('How you know them'), { target: { value: 'Teacher' } });
   fireEvent.click(screen.getByText('Join circle'));
   await waitFor(() => expect(onJoined).toHaveBeenCalled());
   expect(joinCircleByCode).toHaveBeenCalledWith(expect.objectContaining({
@@ -142,8 +148,8 @@ it('joins with your answer, and your own words for Other', async () => {
 it('refuses an ID number in the Other note', () => {
   render(<Welcome uid="u1" onJoined={vi.fn()} />);
   fillJoin();
-  fireEvent.click(screen.getByText('Other'));
-  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Medicaid 12345678' } });
+  choose('Your role', 'Other');
+  fireEvent.change(screen.getByLabelText('How you know them'), { target: { value: 'Medicaid 12345678' } });
   fireEvent.click(screen.getByText('Join circle'));
   expect(screen.getByText(/Please don’t save ID numbers/)).toBeTruthy();
   expect(joinCircleByCode).not.toHaveBeenCalled();

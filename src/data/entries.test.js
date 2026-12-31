@@ -5,6 +5,7 @@ vi.mock('../lib/mediaStore.js', () => ({ deleteMedia: vi.fn(() => Promise.resolv
 vi.mock('firebase/firestore', () => {
   const batch = { set: vi.fn(), commit: vi.fn(() => Promise.resolve()) };
   return {
+    arrayUnion: (x) => ({ union: x }),
     collection: vi.fn(() => 'entries'),
     doc: vi.fn(() => ({ id: 'new-id' })),
     setDoc: vi.fn(() => Promise.resolve()),
@@ -70,4 +71,24 @@ describe('when an entry leaves the list', () => {
     expect(getDocFromServer).not.toHaveBeenCalled();
     expect(deleteMedia).not.toHaveBeenCalled();
   });
+});
+
+it('saves the circle and its entries as one write', async () => {
+  const { saveCircleWithEntries } = await import('./entries.js');
+  const batch = writeBatch();
+  batch.update = vi.fn();
+  await saveCircleWithEntries('c1', { meds: [] }, [{ type: 'medchange', occurredAt: 5, medName: 'Keppra', change: 'stopped' }]);
+  expect(batch.update.mock.calls[0][1]).toEqual({ meds: [] });
+  expect(batch.set.mock.calls[0][1]).toMatchObject({ type: 'medchange', occurredAt: { ms: 5 }, createdAt: { ms: expect.any(Number) } });
+  expect(batch.commit).toHaveBeenCalledTimes(1);
+});
+
+it('adds a medicine to whatever list is saved, together with its entry', async () => {
+  const batch = writeBatch();
+  batch.update = vi.fn();
+  batch.set.mockClear();
+  const { addMedicine } = await import('./entries.js');
+  await addMedicine('c1', { name: 'Lamictal' }, [{ type: 'medchange', occurredAt: 5, medName: 'Lamictal', change: 'started' }]);
+  expect(batch.update.mock.calls[0][1]).toEqual({ meds: { union: { name: 'Lamictal' } } });
+  expect(batch.set).toHaveBeenCalledTimes(1);
 });

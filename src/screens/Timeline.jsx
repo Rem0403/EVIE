@@ -14,10 +14,9 @@ import { CircleIcon } from '../components/CircleIconPicker.jsx';
 import { circleIconOf } from '../lib/circleIcon.js';
 import { dayLabel, formatTime, groupByDay, labelOf, SLEEP_QUALITY, startOfDay } from '../lib/format.js';
 import { lastSleep, recentSeizures } from '../lib/home.js';
-import { tourSteps } from '../lib/tour.js';
 import SinceCard from '../components/SinceCard.jsx';
 import { sinceLastLooked } from '../lib/sinceLastLooked.js';
-import { jumpTo, scrollToId } from '../lib/scroll.js';
+import { scrollToId } from '../lib/scroll.js';
 import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
 import { firstLoadedDay, historyFor, neighborDays } from '../lib/heatCalendar.js';
 
@@ -31,6 +30,10 @@ const FILTERS = [
   ['note', 'Notes'],
 ];
 
+// Meds shows everything about their medicines: doses, changes and side effects.
+const MED_TYPES = ['med', 'medchange', 'sideeffect'];
+const matches = (filter, type) => (filter === 'med' ? MED_TYPES.includes(type) : type === filter);
+
 const hoursAndMinutes = (min) => `${Math.floor(min / 60)}h ${min % 60}m`;
 const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
 
@@ -39,7 +42,6 @@ const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
 export default function Timeline({
   circle, me, entries, resources = [], loading = false, historyDays, onShowOlder,
   medPhotos, onOpen, onCarePlan, onMeds, onOpenResource, onEmergency, onSchedule, onReminders, onSupport, visit, onVisitDone, onInvite, photo = '', onProfile, onCircleIcon,
-  involvement, onLog,
 }) {
   const [filter, setFilter] = useState(null);
   // Re-render each minute so doses turn "Due", and handoffs end, while the app sits open.
@@ -52,15 +54,10 @@ export default function Timeline({
   const missing = missingEmergencyInfo(circle);
   const empty = !loading && entries.length === 0;
   const hasHandoff = !loading && (!empty || circle.schedule?.length > 0);
-  const tourAction = (action) => {
-    const open = { emergency: onEmergency, log: onLog, carePlan: onCarePlan, meds: onMeds, invite: onInvite }[action];
-    if (open) open();
-    else jumpTo(action === 'handoff' ? 'handoff-card' : 'timeline');
-  };
 
   const seizures = recentSeizures(entries, now);
   const sleep = lastSleep(entries, now);
-  const shown = useMemo(() => (filter ? entries.filter((e) => e.type === filter) : entries), [entries, filter]);
+  const shown = useMemo(() => (filter ? entries.filter((e) => matches(filter, e.type)) : entries), [entries, filter]);
   const groups = useMemo(() => groupByDay(shown), [shown]);
   // Only the last `historyDays` days are loaded. Offer older ones when the circle is older than that.
   const createdAt = circle.createdAt?.toMillis ? circle.createdAt.toMillis() : circle.createdAt;
@@ -80,7 +77,7 @@ export default function Timeline({
   const oldestKnown = createdAt ? Math.min(createdAt, ...entries.map((e) => e.occurredAt)) : maxBack;
   const earliest = Math.max(startOfDay(oldestKnown), maxBack); // the circle's first day, within the two years EVIE loads
   const periodStart = view === 'month' ? new Date(cursor.year, cursor.month, 1).getTime() : new Date(cursor.year, 0, 1).getTime();
-  const canPrev = periodStart > earliest;
+  const canPrev = periodStart > maxBack; // even past the circle's first day: an arrow that does nothing looks broken
   const canNext = view === 'month'
     ? cursor.year < today.getFullYear() || (cursor.year === today.getFullYear() && cursor.month < today.getMonth())
     : cursor.year < today.getFullYear();
@@ -128,6 +125,7 @@ export default function Timeline({
         {onProfile && (
           <button className="avatar-btn" onClick={onProfile} aria-label="Your profile"><Avatar name={me.name} photo={photo} size={40} /></button>
         )}
+        <Tour />
       </header>
       <h1 className="page-title">{circle.personName}’s day</h1>
 
@@ -135,7 +133,6 @@ export default function Timeline({
         {sinceLines && (
           <SinceCard lines={sinceLines} onFilter={showType} onSupport={onSupport} onDone={onVisitDone} />
         )}
-        {!loading && <Tour steps={tourSteps({ circle, uid: me.uid, involvement, canHandoff: hasHandoff })} onAction={tourAction} />}
         {/* Where the stat tiles, Medications and Who's with will be, so Emergency info doesn't jump
             down when they arrive. The timeline's placeholder below announces the wait. */}
         {loading && (

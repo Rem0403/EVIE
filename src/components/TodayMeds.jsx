@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { formatSlot, todaysDoses } from '../lib/meds.js';
 import { formatTime } from '../lib/format.js';
-import { addEntry, deleteEntry } from '../data/entries.js';
+import { deleteLogged, logDose } from '../data/planMeds.js';
+import { supplyText } from '../lib/supply.js';
 import { showToast } from '../lib/toast.js';
 import Icon from './Icon.jsx';
 import MedPhoto from './MedPhoto.jsx';
@@ -49,7 +50,7 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
 
   function log(row, status) {
     const { med, slot, at } = row;
-    const id = addEntry(circle.id, {
+    const logged = logDose(circle, {
       type: 'med',
       // A missed dose is placed at its scheduled time, so patterns line up with when it was due.
       occurredAt: status === 'missed' ? Math.min(at, Date.now()) : Date.now(),
@@ -59,10 +60,11 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
       slot,
       createdBy: me.uid,
       createdByName: me.name,
-    });
-    showToast(`${med.name} ${formatSlot(slot)} marked ${status}`, () => deleteEntry(circle.id, id));
+    }, med);
+    showToast(`${med.name} ${formatSlot(slot)} marked ${status}`, () => deleteLogged(circle, logged));
   }
 
+  const low = circle.meds.map((med) => ({ med, text: supplyText(circle, med, now) })).filter(({ text }) => text?.low);
   const missed = rows.filter((r) => r.state === 'missed').length;
   const due = next?.state === 'due';
   // While the next dose isn't due yet, its own row says when it is; the count sits in the corner.
@@ -84,6 +86,9 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
         <span className="dose-detail">{[next.med.dose, next.med.notes].filter(Boolean).join(' · ')}</span>
       )}
       {missed > 0 && <span className="card-sub">{missed} missed today</span>}
+      {low.map(({ med, text }) => (
+        <span key={`${med.name} ${med.times}`} className="card-sub refill-low">{med.name}: {[text.left, text.refill].filter(Boolean).join(' · ')}</span>
+      ))}
       {stale && <StaleReminders onReminders={onReminders} />}
       {shown.map((row) => {
         const { med, slot, entry, state } = row;

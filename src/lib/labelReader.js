@@ -1,4 +1,4 @@
-import { otherName, parseStrength, pickFor, savedName } from './medicines.js';
+import { distance, otherName, parseStrength, pickFor, savedName } from './medicines.js';
 
 // Works out which medicine a label's text names, from the RxTerms list. It only suggests: a person
 // confirms every reading, so when anything is unclear it says so (strength: null, or several
@@ -47,23 +47,6 @@ function partsOf(entry) {
   return split.get(entry);
 }
 
-// Letters the reader got wrong, added or dropped between two words, up to `max`.
-function distance(a, b, max) {
-  if (Math.abs(a.length - b.length) > max) return max + 1;
-  // Quick way out: with one or two letters wrong, at least one half (or third) of the word is still right.
-  const n = Math.ceil(a.length / (max + 1));
-  if (!b.startsWith(a.slice(0, n)) && !b.endsWith(a.slice(max * n)) && !(max > 1 && b.includes(a.slice(n, 2 * n)))) return max + 1;
-  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i += 1) {
-    const next = [i];
-    for (let j = 1; j <= b.length; j += 1) {
-      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    if (Math.min(...next) > max) return max + 1;
-    row = next;
-  }
-  return row[b.length];
-}
 const slack = (word) => (word.length >= 11 ? 2 : word.length >= 6 ? 1 : 0);
 
 // "Take 2 tablets (1,000 mg total) by mouth" is how much to take, not the strength, which is 500 mg.

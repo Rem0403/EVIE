@@ -17,6 +17,7 @@ import Handoff from '../components/Handoff.jsx';
 import { updateCircle } from '../data/circles.js';
 import { googleAccessToken } from '../firebase.js';
 import { listCalendars, listWeekEvents, sendSchedule, SEND_SCOPES } from '../lib/googleCalendar.js';
+import { showToast } from '../lib/toast.js';
 
 const circle = { id: 'c1', personName: 'Maya', schedule: [{ name: 'Ms. Lee', days: [1, 3], start: '15:00', end: '19:00', note: 'Pickup' }] };
 
@@ -29,20 +30,66 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+vi.mock('../lib/toast.js', () => ({ showToast: vi.fn() }));
+const dayButton = (name) => screen.getByRole('button', { name });
+
 it('says plainly that it is not a timesheet', () => {
   render(<Schedule circle={circle} onBack={vi.fn()} />);
   expect(screen.getByRole('note').textContent).toMatch(/Not a timesheet.*Medicaid.*EVV system/);
 });
 
-it('shows the week and saves edits', () => {
-  render(<Schedule circle={circle} onBack={vi.fn()} now={tue10am} />);
-  expect(screen.getAllByText('Ms. Lee')).toHaveLength(2); // Mon and Wed
-  fireEvent.click(screen.getByText('Edit schedule'));
+it('shows the month, opens the day you tap and edits just that shift', () => {
+  const dad = { name: 'Dad', days: [2], start: '18:00', end: '21:00', note: '' };
+  render(<Schedule circle={{ ...circle, schedule: [dad, ...circle.schedule] }} onBack={vi.fn()} now={tue10am} />);
+  expect(screen.getByRole('heading', { name: 'September 2026' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
+  expect(dayButton('Tuesday, Sep 29: Dad').getAttribute('aria-pressed')).toBe('true');
+  expect(dayButton('Thursday, Sep 17: no one scheduled')).toBeTruthy();
+  fireEvent.click(dayButton('Wednesday, Sep 30: Ms. Lee'));
+  expect(screen.getByRole('heading', { name: 'Wednesday, Sep 30' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /^Ms. Lee.*Pickup/ }));
   fireEvent.click(screen.getByText('Fri'));
   fireEvent.click(screen.getByText('Save'));
   expect(updateCircle).toHaveBeenCalledWith('c1', {
-    schedule: [{ name: 'Ms. Lee', days: [1, 3, 5], start: '15:00', end: '19:00', note: 'Pickup' }],
+    schedule: [dad, { name: 'Ms. Lee', days: [1, 3, 5], start: '15:00', end: '19:00', note: 'Pickup' }],
   });
+});
+
+it('adds a shift on the day being looked at', () => {
+  render(<Schedule circle={circle} onBack={vi.fn()} now={tue10am} />);
+  fireEvent.click(dayButton('Saturday, Sep 26: no one scheduled'));
+  fireEvent.click(screen.getByText('+ Add shift'));
+  expect(screen.getByText('Sat').getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByText('Save'));
+  expect(screen.getByText('Give each shift a name.')).toBeTruthy();
+  expect(updateCircle).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Who'), { target: { value: 'Grandma' } });
+  fireEvent.click(screen.getByText('Save'));
+  expect(updateCircle.mock.calls[0][1].schedule).toEqual([circle.schedule[0], { name: 'Grandma', days: [6], start: '08:00', end: '15:00', note: '' }]);
+});
+
+it('removes a shift, with an undo', () => {
+  render(<Schedule circle={circle} onBack={vi.fn()} now={mon4pm} />);
+  fireEvent.click(screen.getByRole('button', { name: /^Ms. Lee/ }));
+  fireEvent.click(screen.getByText('Remove shift'));
+  expect(updateCircle).toHaveBeenLastCalledWith('c1', { schedule: [] });
+  showToast.mock.lastCall[1]();
+  expect(updateCircle).toHaveBeenLastCalledWith('c1', { schedule: circle.schedule });
+});
+
+it('turns the months both ways', () => {
+  render(<Schedule circle={circle} onBack={vi.fn()} now={tue10am} />);
+  fireEvent.click(dayButton('Next month'));
+  expect(screen.getByRole('heading', { name: 'October 2026' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Thursday, Oct 1' })).toBeTruthy();
+  fireEvent.click(dayButton('Previous month'));
+  expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy();
+});
+
+it('shows who stays over from the night before', () => {
+  const night = { name: 'Jordan', days: [1], start: '22:00', end: '06:00', note: '' };
+  render(<Schedule circle={{ ...circle, schedule: [night] }} onBack={vi.fn()} now={tue10am} />);
+  expect(screen.getByText('Until 6:00 AM')).toBeTruthy();
 });
 
 it('shows who is scheduled now in the handoff banner', () => {
@@ -64,14 +111,6 @@ it('says when no one is on', () => {
 it('says who is next later today', () => {
   render(<Schedule circle={circle} onBack={vi.fn()} now={new Date(2026, 8, 28, 9).getTime()} />);
   expect(screen.getByText('Next: Ms. Lee, 3:00 PM–7:00 PM')).toBeTruthy();
-});
-
-it('starts the week today and marks empty days', () => {
-  render(<Schedule circle={circle} onBack={vi.fn()} now={mon4pm} />);
-  const days = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-  expect(days[0]).toBe('Today · Monday');
-  expect(days[1]).toBe('Tuesday');
-  expect(screen.getAllByText('No one scheduled')).toHaveLength(5);
 });
 
 it('sends the schedule and says how many shifts went', async () => {
@@ -115,8 +154,9 @@ it('imports ticked events into the editor without saving', async () => {
   fireEvent.click(await screen.findByLabelText(/Dad/));
   fireEvent.click(screen.getByText('Add to schedule'));
   expect(screen.getByDisplayValue('Dad')).toBeTruthy();
-  expect(screen.getByDisplayValue('Ms. Lee')).toBeTruthy(); // existing shifts kept
   expect(updateCircle).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText('Save'));
+  expect(updateCircle.mock.calls[0][1].schedule.map((s) => s.name)).toEqual(['Ms. Lee', 'Dad']); // existing shifts kept
 });
 
 it('says when the week has no timed events', async () => {
@@ -175,4 +215,15 @@ it('offers reminders from the Google Calendar section', () => {
   render(<Schedule circle={circle} onBack={vi.fn()} onReminders={onReminders} />);
   fireEvent.click(screen.getByRole('button', { name: 'Set up reminders' }));
   expect(onReminders).toHaveBeenCalled();
+});
+
+it('shows who is free that day, and starts their shift from it', () => {
+  const free = { ...circle, memberIds: ['u1'], availability: { u1: { name: 'Sam', hours: [{ day: 2, start: '09:00', end: '12:00' }] } } };
+  render(<Schedule circle={free} me={{ uid: 'u1', name: 'Sam' }} now={tue10am} onBack={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Add a shift for Sam, 9:00 AM–12:00 PM' }));
+  expect(screen.getByLabelText('Who').value).toBe('Sam');
+  expect(screen.getByLabelText('From').value).toBe('09:00');
+  fireEvent.click(screen.getByText('Cancel'));
+  fireEvent.click(screen.getByRole('button', { name: 'My availability' }));
+  expect(screen.getByRole('switch', { name: 'Tuesday' }).getAttribute('aria-checked')).toBe('true');
 });

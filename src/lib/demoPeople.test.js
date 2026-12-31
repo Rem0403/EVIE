@@ -6,6 +6,7 @@ import { CIRCLE_COLORS, CIRCLE_ICONS } from './circleIcon.js';
 import {
   BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, BEHAVIOR_LENGTH, COMMUNICATION, DIAGNOSES, INTENSITY, SEIZURE_TYPES, TRIGGERS,
 } from './format.js';
+import { cleanQuestion } from './questions.js';
 import { cleanGoal, GOAL_AREAS, GOAL_RESULTS, GOAL_STATUS } from './goals.js';
 import { findIdNumber } from './privacy.js';
 import { cleanMeds } from './meds.js';
@@ -57,6 +58,8 @@ describe.each(others.map((p) => [p.name, p]))('%s', (name, person) => {
       expect(keys(GOAL_STATUS)).toContain(g.status);
     }
     expect(person.goals.filter((g) => g.status === 'active').length).toBeGreaterThanOrEqual(2);
+    for (const q of person.questions) expect(cleanQuestion(q)).toEqual([{ answer: '', ...q }, null]);
+    expect(person.questions).toHaveLength(2);
     const resources = person.resources(NOW, me);
     for (const r of resources) {
       expect(cleanResource(r)[1]).toBeNull();

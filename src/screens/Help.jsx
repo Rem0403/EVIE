@@ -3,10 +3,10 @@ import Icon from '../components/Icon.jsx';
 import SeizureInfo from '../components/SeizureInfo.jsx';
 import { welcomeRows } from '../lib/involvement.js';
 
-// More → Help: starts the tour, then lists the main things to do, each opening the real place
+// More → Help: lists the main things to do, each opening the real place
 // (onAction), and the seizure-type guide.
 // hasHandoff: Home has the card about who's with them; without it there's no shift to start.
-export default function Help({ person, hasHandoff = false, onAction, onTour, onBack, onReminders }) {
+export default function Help({ person, hasHandoff = false, onAction, onBack, onReminders }) {
   const [guide, setGuide] = useState(false);
   const rows = (involvement) => (
     <ul className="setup-list">
@@ -21,7 +21,6 @@ export default function Help({ person, hasHandoff = false, onAction, onTour, onB
     <section className="stack help">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
       <h1>Help</h1>
-      {onTour && <button className="btn primary" onClick={onTour}>Take the tour</button>}
       <h2>If you help care for {person}</h2>
       {rows('care')}
       <h2>For family and friends</h2>

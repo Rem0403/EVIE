@@ -75,7 +75,8 @@ export default function Welcome({
       const person = pickDemoPerson();
       const { name: personName, icon, iconColor } = person;
       const circle = await withTimeout(createCircle({ uid, displayName: me.name, personName, icon, iconColor }), NETWORK_TIMEOUT_MS);
-      await withTimeout(seedDemo(circle, me, { person }), NETWORK_TIMEOUT_MS);
+      // Opens without waiting for the sample data to reach the server, which can take 15 seconds in Safari.
+      seedDemo(circle, me, { person }).catch((err) => console.error('demo data', err));
       onJoined(circle, me.name, person.key);
     } catch (err) {
       console.error(err);
@@ -116,7 +117,7 @@ export default function Welcome({
 
   if (mode === 'join') {
     return (
-      <form className="stack" onSubmit={handleJoin}>
+      <form className="stack log-lined" onSubmit={handleJoin}>
         <h1>Join a care circle</h1>
         <label>
           Join code
@@ -126,11 +127,11 @@ export default function Welcome({
           Your name
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mom" required maxLength={30} />
         </label>
-        <fieldset className="photo-field">
-          <legend>Your photo <span className="muted">(optional)</span></legend>
-          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={80} />
-        </fieldset>
-        <InvolvementPicker legend="How are you involved with them?" value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
+        <div className="lined-row" role="group" aria-label="Your photo">
+          <span className="field-label">Your photo</span>
+          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={48} />
+        </div>
+        <InvolvementPicker value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Joining…' : 'Join circle'}</button>
         <button type="button" className="btn ghost" onClick={() => { setMode(null); setError(''); }}>Back</button>

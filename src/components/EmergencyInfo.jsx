@@ -1,5 +1,5 @@
 import { COMMUNICATION, diagnosisText, labelOf } from '../lib/format.js';
-import { CONTACT_ROLES, missingEmergencyInfo } from '../lib/careplan.js';
+import { contactLabel, missingEmergencyInfo } from '../lib/careplan.js';
 import { formatSlot } from '../lib/meds.js';
 import { telHref } from '../lib/resources.js';
 import AttachmentList from './AttachmentList.jsx';
@@ -46,7 +46,7 @@ export default function EmergencyInfo({ circle, photos = {}, onEditPlan }) {
             const tel = telHref(c.phone);
             return (
               <div key={i} className="contact">
-                <span><strong>{c.name}</strong> <span className="muted small">{labelOf(CONTACT_ROLES, c.role)}</span></span>
+                <span><strong>{c.name}</strong> <span className="muted small">{contactLabel(c)}</span></span>
                 {tel && <a className="btn small" href={tel} aria-label={`Call ${c.name}`}>Call {c.phone}</a>}
               </div>
             );

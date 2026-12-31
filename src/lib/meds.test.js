@@ -111,6 +111,6 @@ describe('cleanMeds, duplicates', () => {
     expect(cleanMeds([
       { name: 'Keppra', dose: '500 mg', times: ['08:00'] },
       { name: 'keppra', dose: '250 mg', times: ['08:00'] },
-    ])[1]).toBe('keppra is listed twice at the same time. Combine them into one dose.');
+    ])[1]).toBe('Keppra is listed twice at the same time. Combine them into one dose.');
   });
 });

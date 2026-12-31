@@ -25,6 +25,13 @@ it('opens and shares a file saved on this phone', async () => {
   expect(screen.getByRole('button', { name: 'Share Seizure plan.pdf' })).toBeTruthy();
 });
 
+it("doesn't open a file of any other kind, even one saved before kinds were checked", async () => {
+  loadAttachment.mockResolvedValue(new Blob(['<script></script>'], { type: 'text/html' }));
+  render(<AttachmentList items={items} />);
+  expect(await screen.findByRole('button', { name: 'Share Seizure plan.pdf' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Open/ })).toBeNull();
+});
+
 it("says whose phone has a file that isn't on this one", async () => {
   loadAttachment.mockResolvedValue(undefined);
   render(<AttachmentList items={items} />);

@@ -11,27 +11,51 @@ const onceLine = (line) => line.words
   .map((w) => (/\d/.test(w.text) && w.confidence < SURE ? '?' : w.text)).join(' ');
 const linesOf = (data) => (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
 
+async function startWorker() {
+  const { createWorker } = await import('tesseract.js');
+  const base = new URL(OCR_PATH, window.location.origin).href;
+  return createWorker('eng', 1, {
+    workerPath: `${base}worker.min.js`, corePath: base, langPath: base,
+    workerBlobURL: false, cacheMethod: 'none', errorHandler: (err) => console.error('label reader', err),
+  });
+}
+
+// One look at a picture, as scattered words. lightAndDark: '0' judges the whole picture at once, '2' place by place.
+async function lookOnce(worker, canvas, lightAndDark) {
+  await worker.setParameters({ tessedit_pageseg_mode: '11', thresholding_method: lightAndDark, debug_file: '/dev/null' });
+  const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+  return `${linesOf(data).map(onceLine).join('\n')}\n`;
+}
+
+// A reader that stays open, for one look after another from the camera (components/LabelScanner.jsx).
+// Rejects if it can't start. Close it when done: it holds a lot of memory.
+export async function openReader() {
+  const start = startWorker();
+  const free = () => start.then((w) => w.terminate()).catch(() => {});
+  try {
+    const worker = await withTimeout(start, START_MS);
+    return { look: (canvas, lightAndDark) => lookOnce(worker, canvas, lightAndDark), close: free };
+  } catch (err) {
+    free();
+    throw err;
+  }
+}
+
 // found(text) says whether the text so far is enough. A label is looked at once as scattered words, which
 // suits a curved bottle, then again judging light and dark place by place, which suits glare and shadow.
 // Resolves when it's enough or time is up; rejects if the reader can't start, or breaks.
 export async function readText(canvas, found) {
-  const { createWorker } = await import('tesseract.js');
-  const base = new URL(OCR_PATH, window.location.origin).href;
   let worker = null;
-  const start = createWorker('eng', 1, {
-    workerPath: `${base}worker.min.js`, corePath: base, langPath: base,
-    workerBlobURL: false, cacheMethod: 'none', errorHandler: (err) => console.error('label reader', err),
-  });
+  const start = startWorker();
   const done = async () => { (worker || await start).terminate(); };
   let over = false;
   let timer;
   const look = async () => {
     let text = '';
     for (const lightAndDark of ['0', '2']) { // over the whole picture, then place by place
-      await worker.setParameters({ tessedit_pageseg_mode: '11', thresholding_method: lightAndDark, debug_file: '/dev/null' });
-      const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+      const seen = await lookOnce(worker, canvas, lightAndDark);
       if (over) return;
-      text += `${linesOf(data).map(onceLine).join('\n')}\n`;
+      text += seen;
       if (found(text)) return;
     }
   };

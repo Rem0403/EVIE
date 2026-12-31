@@ -20,7 +20,7 @@ export const DEMO_CARE_PLAN = {
     routine: 'School 8 to 3. Snack at 3:30. Bath before bed, asleep by 8:30.',
     contacts: [
       { name: 'Mom', role: 'family', phone: '555-0101' },
-      { name: 'Dr. Rivera (neurology)', role: 'neurologist', phone: '555-0110' },
+      { name: 'Dr. Rivera (neurology)', role: 'doctor', doctorType: 'neurologist', phone: '555-0110' },
       { name: 'Ms. Brooks (case worker)', role: 'caseworker', phone: '555-0142' },
     ],
   },
@@ -98,9 +98,9 @@ export function buildDemoWeek(now, me) {
   }
 
   add({ type: 'seizure', occurredAt: at(8, 7, 10), durationSec: 102, seizureType: 'tonic-clonic', triggers: ['poor_sleep'], rescueMedGiven: false, clipStatus: 'none', note: 'Woke up very early. Seizure at breakfast table.' });
-  add({ type: 'seizure', occurredAt: at(5, 8, 20), durationSec: 45, seizureType: 'focal', triggers: ['poor_sleep', 'overstimulation'], rescueMedGiven: false, clipStatus: 'none', note: 'Staring, lip smacking, then confused for ~10 min.' });
+  add({ type: 'seizure', occurredAt: at(5, 8, 20), durationSec: 45, seizureType: 'focal', triggers: ['poor_sleep', 'overstimulation'], after: ['confused'], rescueMedGiven: false, clipStatus: 'none', note: 'Staring, lip smacking, then confused for ~10 min.' });
   add({ type: 'seizure', occurredAt: at(3, 19, 40), durationSec: 12, seizureType: 'absence', triggers: [], rescueMedGiven: false, clipStatus: 'none' });
-  add({ type: 'seizure', occurredAt: at(1, 6, 50), durationSec: 138, seizureType: 'tonic-clonic', triggers: ['poor_sleep', 'missed_med'], rescueMedGiven: true, clipStatus: 'none', note: 'Over 2 min, gave rescue med.' });
+  add({ type: 'seizure', occurredAt: at(1, 6, 50), durationSec: 138, seizureType: 'tonic-clonic', triggers: ['poor_sleep', 'missed_med'], after: ['sleepy', 'headache'], rescueMedGiven: true, clipStatus: 'none', note: 'Over 2 min, gave rescue med.' });
   add({ type: 'med', occurredAt: at(1, 6, 53), medName: 'Diastat', dose: '10 mg', status: 'rescue' });
 
   add({ type: 'behavior', occurredAt: at(9, 17, 0), kind: 'meltdown', before: ['sensory', 'routine'], helped: ['quiet'], length: '15to30', intensity: 'moderate', note: 'New substitute teacher, noisy classroom.' });
@@ -119,6 +119,13 @@ export function buildDemoWeek(now, me) {
 
   return entries.filter((e) => e.occurredAt <= now).sort((a, b) => b.occurredAt - a.occurredAt);
 }
+
+// For the doctor: the first has been asked, so the page shows an answer too.
+export const DEMO_QUESTIONS = [
+  { text: 'Can the school nurse have a copy of her seizure plan?', answer: 'Yes. Dr. Rivera’s office will send it to the school.' },
+  { text: 'Could a bad night’s sleep be setting off her seizures?' },
+  { text: 'What should we do if she spits out a dose?' },
+];
 
 // Two goals a family might be working on, with practice spread over the demo week.
 export const DEMO_GOALS = [

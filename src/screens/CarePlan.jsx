@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
-import { COMMUNICATION, DIAGNOSES } from '../lib/format.js';
+import { COMMUNICATION, DIAGNOSES, fromLocalInput, toLocalInput } from '../lib/format.js';
 import { cleanMeds } from '../lib/meds.js';
 import { cleanContacts, planIdError } from '../lib/careplan.js';
 import { updateCircle } from '../data/circles.js';
+import { saveCircleWithEntries } from '../data/entries.js';
+import { droppedSupply } from '../data/planMeds.js';
+import { medChanges } from '../lib/medChanges.js';
+import { showToast } from '../lib/toast.js';
+import MedChangeCheck from '../components/MedChangeCheck.jsx';
 import AttachmentUpload from '../components/AttachmentUpload.jsx';
 import AttachmentList from '../components/AttachmentList.jsx';
 import { removeAttachment, saveAttachments } from '../lib/attachments.js';
@@ -14,7 +19,10 @@ import { saveMedPhotos } from '../data/medPhotos.js';
 import { okToLeave, useUnsaved } from '../lib/unsaved.js';
 
 // Firestore may hand back keys in a different order than they were saved, so compare with sorted keys.
-const planKey = (c) => JSON.stringify([c.profile || null, c.meds || null], (_, v) =>
+// The family's own dropdown choices (lib/ownChoices.js) live in profile too, but aren't edited here.
+const OWN = ['behaviorBefore', 'behaviorHelped', 'seizureAfter'];
+const ownChoices = (profile = {}) => Object.fromEntries(OWN.filter((k) => profile[k]).map((k) => [k, profile[k]]));
+const planKey = (c) => JSON.stringify([{ ...c.profile, ...Object.fromEntries(OWN.map((k) => [k, 0])) }, c.meds || null], (_, v) =>
   (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v));
 
 // "About {name}": emergency details, diagnoses, how they communicate, what helps, and the daily medication schedule.
@@ -38,6 +46,8 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
   // The plan as it was when this form opened, to notice someone else saving in the meantime.
   const [openedWith] = useState(() => planKey(circle));
   const [conflict, setConflict] = useState(false);
+  // Set after Save when a medicine, dose or time is different: { changes, answers, when }.
+  const [check, setCheck] = useState(null);
 
   const form = JSON.stringify([diagnoses, diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts, meds,
     documents.length, newFiles.length]);
@@ -65,6 +75,7 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
       rescuePlan: rescuePlan.trim(),
       routine: routine.trim(),
       contacts: cleanedContacts || [],
+      ...ownChoices(circle.profile),
     };
     const problem = err || contactErr || planIdError(next, cleaned, cleanedContacts);
     if (problem) {
@@ -75,6 +86,24 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
     // circle stays live while the form is open; a change means another caregiver saved.
     if (!conflict && planKey(circle) !== openedWith) {
       setConflict(true);
+      setCheck(null);
+      return;
+    }
+    const changes = medChanges(circle.meds, cleaned);
+    if (changes.length && JSON.stringify(changes) !== JSON.stringify(check?.changes)) {
+      // A first list is usually what they already take.
+      const answer = circle.meds?.length ? 'real' : 'fix';
+      setCheck({ changes, answers: changes.map(() => answer), when: toLocalInput(Date.now()) });
+      return;
+    }
+    const real = changes.filter((_, i) => check.answers[i] === 'real');
+    const occurredAt = real.length ? fromLocalInput(check.when) : null;
+    if (real.length && !occurredAt) {
+      setError('Enter a valid time.');
+      return;
+    }
+    if (occurredAt > Date.now()) {
+      setError('The time can’t be in the future.');
       return;
     }
     let added = [];
@@ -87,9 +116,22 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
     }
     removedDocs.forEach((d) => removeAttachment(d.id));
     const docs = [...documents, ...added.map((d) => ({ ...d, on: me?.name || 'someone' }))];
-    updateCircle(circle.id, { profile: next, meds: cleaned, documents: docs }).catch((err2) => console.error('care plan save failed', err2));
+    const patch = { profile: next, meds: cleaned, documents: docs, ...droppedSupply(circle.meds, cleaned) };
+    const entries = real.map((c) => ({ type: 'medchange', occurredAt, createdBy: me.uid, createdByName: me.name, ...c }));
+    (entries.length ? saveCircleWithEntries(circle.id, patch, entries) : updateCircle(circle.id, patch)).catch((err2) => {
+      console.error('care plan save failed', err2);
+      showToast('Couldn’t save the care plan. Try again.');
+    });
     saveMedPhotos(circle.id, me?.uid, photoChanges(circle.meds, meds));
     onDone();
+  }
+
+  if (check) {
+    return (
+      <MedChangeCheck changes={check.changes} answers={check.answers} onAnswers={(answers) => setCheck({ ...check, answers })}
+        when={check.when} onWhen={(when) => setCheck({ ...check, when })} error={error} onSave={save}
+        onBack={() => { setError(''); setCheck(null); }} />
+    );
   }
 
   return (

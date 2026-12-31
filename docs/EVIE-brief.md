@@ -20,9 +20,9 @@ EVIE is a shared care timeline for families caring for someone with **epilepsy a
 | Backend | Firebase: anonymous Auth (optional Google sign-in, linked to the same uid) + Cloud Firestore with offline cache. Free Spark plan. No server of its own |
 | Media | Clips and log photos stored only on the recording phone (IndexedDB); profile, circle icon and medicine photos shared with the circle as small JPEGs |
 | PDF | jsPDF, lazy-loaded when **PDF** is tapped |
-| Label reading | Tesseract (tesseract.js), a small neural network that runs on the phone, loaded only when a label is photographed |
+| Label reading | Tesseract (tesseract.js), a small neural network that runs on the phone, loaded only when a label is scanned or photographed |
 | Offline / install | Hand-written service worker (`public/sw.js`) + web manifest |
-| Tests | Vitest + Testing Library (872 tests); Firestore rules tests on the emulator (63 tests, `npm run test:rules`, needs Java) |
+| Tests | Vitest + Testing Library (999 tests); Firestore rules tests on the emulator (71 tests, `npm run test:rules`, needs Java) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): unit tests, build and rules tests on every push |
 | Hosting | Firebase Hosting (free). Docker + nginx is kept for local use and as a demo backup |
 
@@ -42,16 +42,18 @@ Commands: `npm run dev`, `npm test`, `npm run test:rules`, `npm run build`, `npx
 - **Emergency info:** Call 911, seizure plan, contacts with tap-to-call, allergies, diagnoses, meds. Opens from the timeline, is printable, and works offline.
 - **Today's meds:** Given/Missed for each scheduled dose, showing who gave it and when. A dose logged any other way within 3 hours also counts, which prevents double doses.
 - **Handoff:** a banner showing who is with the person and until when. "Take over" summarizes what happened since the last handoff.
-- **Caregiver schedule:** a weekly schedule, including overnight shifts. The banner shows who is scheduled now.
-- **Quick logs:** medication, sleep, notes (with a photo), goal practice, and autism **behavior logs**: meltdown, shutdown, self-injury, anxious, good day, with what happened before, what helped, length and intensity.
-- **Label reading:** photograph a medicine's label and the phone reads its name and strength; a person confirms them, then slides, taps or types how much. The photo isn't sent anywhere to be read.
+- **Caregiver schedule:** a month calendar of weekly repeating shifts, including overnight ones. The banner shows who is scheduled now.
+- **Quick logs:** medication, side effects, sleep, notes (with a photo), goal practice, and autism **behavior logs**: meltdown, shutdown, self-injury, anxious, good day, with what happened before, what helped, length and intensity.
+- **Label reading:** hold a medicine's label up to the camera (or add a photo of it) and the phone reads its name and strength; a person confirms them, then slides, taps or types how much. Nothing the camera sees is saved or sent.
 - **Goals** (More → Goals): what they're working on (speech, social, daily living…), kept apart from notes. Typed in and tracked on one page: one tap logs a try as on their own / with help / not yet, with Undo; the last 2 weeks show as dots, and the summary lists practice per goal.
-- **Guided start:** names → who helps care (contacts with phones) → daily medications, each skippable; then the invite code. Home then offers an optional tour, once (also in More → Help).
+- **Medication changes:** saving the care plan with a new dose, time or medicine asks *Real change* or *Just a correction*. A real one goes on the timeline and is marked on the summary's seizure chart, beside the side effects logged. Never says what caused them.
+- **Questions for the doctor** (Care summary, or More): anyone adds one, the open ones print at the top of the summary PDF with lines to write on, and **Asked** moves one to a folded list with what the doctor said.
+- **Guided start:** names → who helps care (contacts with phones) → daily medications, each skippable; then the invite code. The **i** at the top right of Home offers a short tour.
 - A live, shared timeline: the last 30 days first, with Show older entries (up to two years).
 
 **Doctor summary** (7, 30 or 90 days)
 - One seizure card: count, seizure-free days, the previous period, a chart, average and longest, rescue uses, seizures of 5 minutes or more, clusters, during sleep.
-- One line each for type, triggers, doses given, behavior and goals, only when logged; then a day-by-day list and the seizure list, folded away. The PDF spells everything out.
+- One line each for type, triggers, doses given, behavior and goals, and a card for medication changes and side effects, only when logged; then a day-by-day list and the seizure list, folded away. The PDF spells everything out.
 - **Seizure patterns**: poor sleep, missed dose, time of day, and **meltdown/shutdown/self-injury/anxious in the 24h before or after seizures**. They state what was logged, never causes.
 - **PDF**, **CSV** and **Print**.
 
@@ -70,16 +72,16 @@ Commands: `npm run dev`, `npm test`, `npm run test:rules`, `npm run build`, `npx
 ```
 src/App.jsx        sign-in, circle session, live subscriptions, screen switching (no router)
 src/screens/       Welcome, Setup, Timeline (home), LogSeizure, QuickLog, EntryDetail, Summary, CarePlan,
-                   Emergency, Schedule, Reminders, Goals, GoalForm, Support, ResourceForm, People, Help,
+                   Emergency, Schedule, Reminders, Goals, GoalForm, Questions, Support, ResourceForm, People, Help,
                    Privacy
 src/components/    the bar and menus (AppNav, BottomBar), home cards (TodayMeds, Handoff, FollowUps,
                    SinceCard, ActivityCalendar), medicine fields (MedicinePicker, LabelCheck, SlideBar),
                    photos, skeletons, Icon and more
-src/data/          Firestore access: circles, entries, goals, resources, medPhotos, clips, demo; and the
+src/data/          Firestore access: circles, entries, goals, questions, resources, medPhotos, clips, demo; and the
                    medicine list (medicines.json)
 src/lib/           logic, mostly pure and tested: format (option lists and labels), summary (stats and
-                   patterns), meds, medicines, labelReader and ocr, careplan, schedule, handoff, reminders,
-                   googleCalendar, goals, resources, supportGuide, seizureInfo, privacy, codes, export (CSV
+                   patterns), meds, medChanges, medicines, labelReader and ocr, careplan, schedule, handoff, reminders,
+                   googleCalendar, goals, questions, resources, supportGuide, seizureInfo, privacy, codes, export (CSV
                    and PDF), demoWeek, demoPeople, demoBuild, timerNotice, navTab; plus small React hooks (use*)
 scripts/           build-medicines (refreshes the medicine list), ocr-assets (serves the label reader's files)
 firestore.rules    the authorization boundary
@@ -92,16 +94,17 @@ DEMO.md            5-minute stage script, checklist, smoke test
 
 - `circles/{id}`:
   - `name`, `personName`, `joinCode`, `memberIds[]`, `createdAt`, `icon`, `iconColor` (a named soft color or `#rrggbb`), `iconPhoto`
-  - `profile{diagnoses[], diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts[{name, role, phone}]}`
+  - `profile{diagnoses[], diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts[{name, role, doctorType, phone}], behaviorBefore[], behaviorHelped[], seizureAfter[]}` (the last three are the family's own choices)
   - `meds[{name, dose, times['HH:MM'], purpose, notes, photoId}]`
   - `schedule[{name, days[0-6], start, end, note}]`
   - `documents[]`: the name, type and size of each file, and whose phone has it
 - `circles/{id}/members/{uid}`: `displayName`, `joinCode` (proves the code when joining), `joinedAt`, `photo`, `involvement` (care, family, other), `involvementNote`.
 - `circles/{id}/medPhotos/{id}`: `photo` (a small JPEG), `createdBy`. Never edited; a new photo is a new record.
 - `circles/{id}/entries/{id}`:
-  - Common fields: `type` (seizure, med, sleep, behavior, goal, note, handoff), `occurredAt`, `createdAt` (when it was logged), `createdBy`, `createdByName`, `note`.
-  - Plus fields for each type, such as `durationSec`, `seizureType`, `triggers[]`, `rescueMedGiven`, `duringSleep`, `status`, `slot`, `before[]`, `helped[]`, `until`.
+  - Common fields: `type` (seizure, med, medchange, sideeffect, sleep, behavior, goal, note, handoff), `occurredAt`, `createdAt` (when it was logged), `createdBy`, `createdByName`, `note`.
+  - Plus fields for each type, such as `durationSec`, `seizureType`, `triggers[]`, `rescueMedGiven`, `duringSleep`, `after[]`, `status`, `slot`, `before[]`, `helped[]`, `until`. A `medchange` has `medName`, `change` (started, stopped, changed), `from` and `to`, and is saved in the same write as the care plan. A `sideeffect` has `effects[]`, and `medName` and `intensity` if given.
 - `circles/{id}/goals/{id}`: `title`, `area`, `status` (active, paused, met), `details`, `workingWith`, `createdAt`, `createdBy`… Goal entries carry `goalId`, `goalTitle`, `result` (own, help, not_yet).
+- `circles/{id}/questions/{id}`: `text` (up to 300 characters), `answer` (up to 2,000), `status` (open, asked), `askedAt`, `createdAt`, `createdBy`, `createdByName`, `updatedAt`, `updatedByName`.
 - `circles/{id}/resources/{id}`: `name`, `category`, `status`, `phone`, `url`, `email`, `nextStep`, `nextDate` (YYYY-MM-DD), `note`, `createdBy`…
 - `joinCodes/{NAME-XXXX-XXXX}`: `{circleId}`. Can be fetched by exact value but never listed.
 

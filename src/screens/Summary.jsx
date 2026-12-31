@@ -8,7 +8,9 @@ import SeizureChart from '../components/SeizureChart.jsx';
 import { historyNeeded, LONG_SEIZURE_SEC, summaryReport } from '../lib/summary.js';
 import { downloadBlob, downloadSummaryPdf, entriesCsv, fileDate } from '../lib/export.js';
 import { progressText } from '../lib/goals.js';
-import { diagnosisText, formatDuration, formatTime, labelOf, SEIZURE_TYPES, SLEEP_QUALITY } from '../lib/format.js';
+import { openQuestions } from '../lib/questions.js';
+import { sideEffectQuestion } from '../lib/medChanges.js';
+import { afterText, diagnosisText, effectsText, formatDuration, formatTime, INTENSITY, labelOf, medChangeText, SEIZURE_TYPES, SLEEP_QUALITY } from '../lib/format.js';
 
 const RANGES = [[7, '7 days'], [30, '30 days'], [90, '90 days']];
 const shortDate = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -24,6 +26,7 @@ const hasMarks = (day) => day.seizures > 0 || day.missedMeds > 0 || Boolean(day.
 // plus the range before it) so the numbers, and any PDF or CSV, never come from a partial history.
 export default function Summary({
   circle, entries, days, loadedDays = Infinity, onNeedHistory = () => {}, onDaysChange, onBack, onOpen,
+  questions = [], questionsStatus = 'ready', onQuestions, onAsk,
 }) {
   const [exportError, setExportError] = useState('');
   const ready = loadedDays >= historyNeeded(days);
@@ -32,7 +35,7 @@ export default function Summary({
   }, [days]);
   // Recomputed only when the entries or the range change, not on every render.
   const report = useMemo(() => summaryReport(entries, days), [entries, days]);
-  const { start, end, inRange, stats, strip, seizures } = report;
+  const { start, end, inRange, stats, strip, seizures, medChanges, sideEffects } = report;
   // Only what was logged gets a row; the PDF also says what wasn't.
   const facts = [
     ['Type', once(report.typeText)],
@@ -44,6 +47,12 @@ export default function Summary({
     ['Goals', report.goals.length > 0 && report.goals.map((g, i) => <div key={i}>{g.title}: {progressText(g)}</div>)],
   ].filter(([, value]) => value);
   const page = useRef(null);
+  const toAsk = useMemo(() => openQuestions(questions), [questions]);
+  // Ask the doctor about the side effects: one tap adds the question, unless it's already on the list.
+  const question = sideEffects.length > 0 ? sideEffectQuestion(sideEffects) : '';
+  const asking = toAsk.some((q) => q.text === question);
+  // The PDF and Print carry the questions, so they wait for all of them, unless they can't be loaded at all.
+  const canPrint = ready && ['ready', 'failed'].includes(questionsStatus);
 
   // Day by day and the seizure list start closed; Print opens them.
   useEffect(() => {
@@ -60,7 +69,7 @@ export default function Summary({
   async function downloadPdf() {
     setExportError('');
     try {
-      await downloadSummaryPdf(circle, report);
+      await downloadSummaryPdf(circle, report, toAsk);
     } catch (err) {
       console.error(err);
       setExportError("Couldn't make the PDF. Check your connection and try again, or use Print.");
@@ -72,9 +81,9 @@ export default function Summary({
       <div className="spread no-print" style={{ flexWrap: 'wrap' }}>
         <button className="btn ghost small" onClick={onBack}><Icon name="back" size={16} />Back</button>
         <div className="row">
-          <button className="btn small" onClick={downloadPdf} disabled={!ready} aria-label="Download PDF">PDF</button>
+          <button className="btn small" onClick={downloadPdf} disabled={!canPrint} aria-label="Download PDF">PDF</button>
           <button className="btn small" onClick={downloadCsv} disabled={!ready} aria-label="Download CSV">CSV</button>
-          <button className="btn small" onClick={() => window.print()} disabled={!ready}>Print</button>
+          <button className="btn small" onClick={() => window.print()} disabled={!canPrint}>Print</button>
         </div>
       </div>
       {exportError && <p className="error no-print">{exportError}</p>}
@@ -86,7 +95,23 @@ export default function Summary({
       <div className="print-only">
         {diagnosisText(circle.profile) && <p>Diagnoses: {diagnosisText(circle.profile)}</p>}
         <p className="muted small">Made {shortDate(end)} at {formatTime(end)} from EVIE</p>
+        {toAsk.length > 0 && (
+          <>
+            <h2>Questions from the family</h2>
+            <ol className="print-questions">{toAsk.map((q) => <li key={q.id}>{q.text}</li>)}</ol>
+          </>
+        )}
       </div>
+
+      <div className="group no-print">
+        <button className="list-row" onClick={onQuestions}>
+          Questions for the doctor
+          <span className="row-count">{toAsk.length > 0 && <span className="muted">{toAsk.length}</span>}<Icon name="chevron" size={18} /></span>
+        </button>
+      </div>
+      {questionsStatus === 'failed' && (
+        <p className="error" role="alert">Couldn’t load all the questions. Some may be missing from the PDF and Print.</p>
+      )}
 
       <div className="no-print">
         <Tabs id="range" label="Date range" options={RANGES} value={days} onChange={onDaysChange} />
@@ -110,7 +135,7 @@ export default function Summary({
           </div>
           {stats.count > 0 && (
             <>
-              <SeizureChart bars={report.bars} days={days} />
+              <SeizureChart bars={report.bars} days={days} changes={medChanges} />
               <dl className="sum-grid">
                 <div><dt>Average</dt><dd>{formatDuration(stats.avgDurationSec)}</dd></div>
                 <div><dt>Longest</dt><dd>{formatDuration(stats.maxDurationSec)}</dd></div>
@@ -122,6 +147,33 @@ export default function Summary({
             </>
           )}
         </section>
+
+        {(medChanges.length > 0 || sideEffects.length > 0) && (
+          <section className="card sum-meds">
+            {medChanges.length > 0 && <h2>Medication changes</h2>}
+            {medChanges.map((c) => (
+              <div key={c.id}>
+                <button type="button" className="sum-open" onClick={() => onOpen(c.id)}>
+                  <strong>{medChangeText(c)}</strong>
+                  <span className="muted small">{shortDate(c.occurredAt)}<Icon name="chevron" size={14} /></span>
+                </button>
+                {c.effectsSince > 0 && <p className="small">{c.effectsSince} side {c.effectsSince === 1 ? 'effect' : 'effects'} logged since the change</p>}
+              </div>
+            ))}
+            {sideEffects.length > 0 && (
+              <>
+                <h2>Side effects</h2>
+                <p>{once(report.sideEffectText)}</p>
+                {onAsk && (
+                  <button type="button" className="btn small no-print" disabled={asking || questionsStatus === 'loading'} onClick={() => onAsk(question)}>
+                    {asking ? 'In your questions' : 'Ask the doctor about this'}
+                  </button>
+                )}
+              </>
+            )}
+            <p className="muted small">From your logs, not medical advice.</p>
+          </section>
+        )}
 
         {report.patterns.length > 0 && (
           <section className="card sum-patterns">
@@ -143,7 +195,7 @@ export default function Summary({
           </section>
         )}
 
-        {(seizures.length > 0 || strip.some(hasMarks)) && (
+        {(seizures.length > 0 || sideEffects.length > 0 || strip.some(hasMarks)) && (
           <div className="card sum-folds">
             {strip.some(hasMarks) && (
               <details className="fold">
@@ -167,6 +219,21 @@ export default function Summary({
                 </div>
               </details>
             )}
+            {sideEffects.length > 0 && (
+              <details className="fold">
+                <summary><h2>Side effect list</h2></summary>
+                {sideEffects.map((s) => (
+                  <div key={s.id} className="sum-seizure">
+                    <button type="button" className="sum-open" onClick={() => onOpen(s.id)}>
+                      <strong>{effectsText(s.effects)}</strong>
+                      <span className="muted small">{shortDate(s.occurredAt)}, {formatTime(s.occurredAt)}<Icon name="chevron" size={14} /></span>
+                    </button>
+                    {(s.medName || s.intensity) && <p className="small">{[s.medName, s.intensity && labelOf(INTENSITY, s.intensity)].filter(Boolean).join(' · ')}</p>}
+                    {s.note && <p className="small">{s.note}</p>}
+                  </div>
+                ))}
+              </details>
+            )}
             {seizures.length > 0 && (
               <details className="fold">
                 <summary><h2>Seizure list</h2></summary>
@@ -178,6 +245,7 @@ export default function Summary({
                       <span className="muted small">{shortDate(s.occurredAt)}, {formatTime(s.occurredAt)}<Icon name="chevron" size={14} /></span>
                     </button>
                     {s.rescueMedGiven && <p className="small">Rescue med given</p>}
+                    {s.after?.length > 0 && <p className="small">Afterward: {afterText(s)}</p>}
                     {s.note && <p className="small">{s.note}</p>}
                     {s.clipStatus === 'done' && (
                       <>

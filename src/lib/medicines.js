@@ -37,10 +37,14 @@ export function otherName({ name, other = [], printed }) {
   return NO_BRAND.has(name) ? '' : BRAND[name] || other[0];
 }
 
-// "Keppra (levetiracetam)", "levetiracetam (Keppra)", or just "melatonin" with no other name.
+// Medicine names start with a capital wherever EVIE shows or saves one: "tramadol (Ultram)" is "Tramadol (Ultram)",
+// and "metformin/sitagliptin" is "Metformin/Sitagliptin". Anything already written another way ("pH") is left.
+export const capitalName = (name = '') => name.replace(/(^\s*|\(\s*|[A-Za-z]{3}\/)(\p{Ll})(?!\p{Lu})/gu, (_, before, letter) => before + letter.toUpperCase());
+
+// "Keppra (Levetiracetam)", "Levetiracetam (Keppra)", or just "Melatonin" with no other name.
 export function savedName(entry) {
   const also = otherName(entry);
-  return also ? `${entry.name} (${also})` : entry.name;
+  return capitalName(also ? `${entry.name} (${also})` : entry.name);
 }
 
 const STRENGTH = /^(\d+(?:\.\d+)?)\s*(mg|mcg|g|units?|unt)(?:\/(\d+(?:\.\d+)?)?\s*ml)?(?:\s+(.*))?$/i;
@@ -155,6 +159,55 @@ export function searchMedicines(entries, query, limit = 8) {
   }
   found.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.name.localeCompare(b.name));
   return found.slice(0, limit).map((f) => f.e);
+}
+
+// "Oral Pill · Levetiracetam": what tells apart medicines with the same name.
+export const medicineText = (e) => [e.form, capitalName(otherName(e))].filter(Boolean).join(' · ');
+
+// The whole list for looking through: { common, all }. Common is one of each epilepsy and autism medicine, as a
+// pill if it comes as one, else with a brand; all is alphabetical, pills first within a name.
+export function sortMedicines(entries) {
+  const rank = (e) => (e.form === 'Oral Pill' ? 0 : e.other.length ? 1 : 2);
+  const common = PRIORITY.map((p) => entries.filter((e) => !e.brand && e.name.toLowerCase() === p && e.form !== 'Injectable')
+    .sort((a, b) => rank(a) - rank(b) || routeOf(a) - routeOf(b))[0]).filter(Boolean);
+  const { compare } = new Intl.Collator('en', { numeric: true });
+  return { common, all: [...entries].sort((a, b) => compare(a.folded[0], b.folded[0]) || routeOf(a) - routeOf(b)) };
+}
+
+// Letters wrong, added or dropped between two words, up to `max`.
+export function distance(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  // Quick way out: with one or two letters wrong, at least one half (or third) of the word is still right.
+  const n = Math.ceil(a.length / (max + 1));
+  if (!b.startsWith(a.slice(0, n)) && !b.endsWith(a.slice(max * n)) && !(max > 1 && b.includes(a.slice(n, 2 * n)))) return max + 1;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    if (Math.min(...next) > max) return max + 1;
+    row = next;
+  }
+  return row[b.length];
+}
+
+// When nothing matches what was typed: listed names a letter or two away ("tramadore" is close to tramadol).
+// Only ever offered as a question, because some medicines' names really are that close.
+export function closeSpellings(entries, query, limit = 3) {
+  const q = fold(query.trim());
+  const max = q.length >= 8 ? 2 : q.length >= 5 ? 1 : 0;
+  if (!max) return [];
+  const best = new Map();
+  for (const e of entries) {
+    const d = Math.min(...e.folded.map((n) => Math.min(distance(q, n, max), distance(q, n.split(' ')[0], max))));
+    if (d > max) continue;
+    const key = [d, e.priority, routeOf(e)];
+    const had = best.get(e.name);
+    if (!had || String(key) < String(had.key)) best.set(e.name, { e, key });
+  }
+  return [...best.values()].sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.e.name.localeCompare(b.e.name))
+    .slice(0, limit).map((f) => f.e);
 }
 
 // The list is loaded on first use (a separate hashed file, kept offline by the service worker).

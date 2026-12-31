@@ -1,8 +1,9 @@
 import {
-  BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, HARD_BEHAVIORS, labelOf, SEIZURE_TYPES, startOfDay, TRIGGERS,
+  BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, HARD_BEHAVIORS, labelOf, SEIZURE_TYPES, SIDE_EFFECTS, startOfDay, TRIGGERS,
 } from './format.js';
 import { doseAdherence } from './meds.js';
 import { goalTally } from './goals.js';
+import { effectsSince } from './medChanges.js';
 
 const HOUR = 3600 * 1000;
 
@@ -67,14 +68,20 @@ export function seizureBars(strip, days) {
   return bars;
 }
 
-// The chart as one sentence, for screen readers.
-export function chartText(bars, days) {
+// Which bars a medication change falls in, by position. changes: entries of type 'medchange'.
+export const changeBars = (bars, changes) => [...new Set(changes
+  .map((c) => bars.filter((b) => b.start <= c.occurredAt).length - 1).filter((i) => i >= 0))].sort((a, b) => a - b);
+
+// The chart as a sentence or two, for screen readers.
+export function chartText(bars, days, changes = []) {
   const unit = days > 30 ? 'week' : 'day';
   const head = `Seizures per ${unit}, last ${days} days:`;
+  const dates = [...new Set([...changes].sort((a, b) => a.occurredAt - b.occurredAt).map((c) => barLabel(c.occurredAt)))];
+  const tail = dates.length ? ` Medication changed ${dates.join(', ')}.` : '';
   const total = bars.reduce((n, b) => n + b.count, 0);
-  if (!total) return `${head} none logged.`;
+  if (!total) return `${head} none logged.${tail}`;
   const top = bars.reduce((a, b) => (b.count > a.count ? b : a));
-  return `${head} ${total} in total, most in one ${unit} ${top.count} (${unit === 'week' ? 'week of ' : ''}${top.label}).`;
+  return `${head} ${total} in total, most in one ${unit} ${top.count} (${unit === 'week' ? 'week of ' : ''}${top.label}).${tail}`;
 }
 
 function lastSleepBefore(sleeps, t) {
@@ -165,7 +172,7 @@ export const LONG_SEIZURE_SEC = 300;
 
 // [[key, count], ...], most common first, counting every value in each entry's `field` list.
 function tally(entries, field) {
-  const counts = {};
+  const counts = Object.create(null); // keys can be a family's own words
   for (const e of entries) for (const k of e[field] || []) counts[k] = (counts[k] || 0) + 1;
   return Object.entries(counts).sort((a, b) => b[1] - a[1]);
 }
@@ -221,6 +228,7 @@ export function summaryReport(entries, days, now = Date.now()) {
   const seizureFree = strip.filter((d) => d.seizures === 0).length;
   const doses = doseAdherence(inRange);
   const behaviors = inRange.filter((e) => e.type === 'behavior');
+  const sideEffects = inRange.filter((e) => e.type === 'sideeffect');
   const hardBehaviors = behaviors.filter((b) => HARD_BEHAVIORS.includes(b.kind));
   return {
     start, end, days, inRange, seizures, stats, strip, prevCount, seizureFree,
@@ -235,6 +243,9 @@ export function summaryReport(entries, days, now = Date.now()) {
     behaviorText: tallyText(tally(behaviors.map((b) => ({ kinds: [b.kind || 'other'] })), 'kinds'), BEHAVIOR_KINDS),
     beforeText: tallyText(tally(hardBehaviors, 'before'), BEHAVIOR_BEFORE),
     helpedText: tallyText(tally(hardBehaviors, 'helped'), BEHAVIOR_HELPED),
+    medChanges: inRange.filter((e) => e.type === 'medchange').map((c) => ({ ...c, effectsSince: effectsSince(c, sideEffects) })),
+    sideEffects,
+    sideEffectText: tallyText(tally(sideEffects, 'effects'), SIDE_EFFECTS),
     goals: goalTally(inRange),
     compareText: prevCount === null
       ? `Not enough history to compare with the previous ${days} days.`

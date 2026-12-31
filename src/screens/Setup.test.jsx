@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('../data/circles.js', () => ({ createCircle: vi.fn() }));
 vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
@@ -13,6 +13,12 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
+
+// Opens a dropdown (PickMenu) and picks from it.
+const choose = (title, name) => {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${title}`) }));
+  fireEvent.click(within(screen.getByRole('menu', { name: title })).getByRole('menuitemradio', { name }));
+};
 
 // Setup opens on the circle icon step; Next keeps the default icon.
 function toNames() {
@@ -35,7 +41,7 @@ it('saves the care team and medications with the new circle, in one go', async (
 
   expect(screen.getByRole('heading', { name: 'Who helps care for Maya?' })).toBeTruthy();
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ms. Lee' } });
-  fireEvent.change(screen.getByLabelText('Who they are'), { target: { value: 'caregiver' } });
+  choose('Who they are', 'Caregiver');
   fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '985-555-0142' } });
   fireEvent.click(screen.getByText('Next'));
 
@@ -61,9 +67,8 @@ it('asks how you’re involved, with “I help care for them” already chosen',
   createCircle.mockResolvedValue({ id: 'c1' });
   render(<Setup uid="u1" onCreated={vi.fn()} onCancel={vi.fn()} />);
   toNames();
-  expect(screen.getByRole('group', { name: 'How are you involved with them?' })).toBeTruthy();
-  expect(screen.getByText('I help care for them').getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(screen.getByText('Family or friend'));
+  expect(screen.getByRole('button', { name: 'Your role I help care for them' })).toBeTruthy();
+  choose('Your role', 'Family or friend');
   fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
   fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
   fireEvent.click(screen.getByText('Next'));
@@ -76,13 +81,13 @@ it('asks how you’re involved, with “I help care for them” already chosen',
 it('checks the Other note before leaving the names step', () => {
   render(<Setup uid="u1" onCreated={vi.fn()} onCancel={vi.fn()} />);
   toNames();
-  fireEvent.click(screen.getByText('Other'));
+  choose('Your role', 'Other');
   fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
   fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
   fireEvent.click(screen.getByText('Next'));
   expect(screen.getByText('Say how you know them.')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Start a care circle' })).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('How do you know them?'), { target: { value: 'Aunt' } });
+  fireEvent.change(screen.getByLabelText('How you know them'), { target: { value: 'Aunt' } });
   expect(screen.queryByText('Say how you know them.')).toBeNull();
 });
 

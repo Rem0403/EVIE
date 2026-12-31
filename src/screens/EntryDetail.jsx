@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { detailRows, TYPE_META } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
-import { deleteEntry } from '../data/entries.js';
+import { deleteLogged } from '../data/planMeds.js';
+import DeleteButton from '../components/DeleteButton.jsx';
+import { showToast } from '../lib/toast.js';
 import { attachClip } from '../data/clips.js';
 import { saveMedPhotos, subscribeMedPhoto } from '../data/medPhotos.js';
 import { ownerOf } from '../data/circles.js';
@@ -52,10 +54,10 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
   const canDelete = mine || ownerOf(circle) === me.uid;
 
   function remove() {
-    if (!window.confirm(deleteQuestion(entry, mine))) return;
     if (hasMedPhoto) saveMedPhotos(circle.id, me.uid, { add: [], remove: [entry.id] });
-    deleteEntry(circle.id, entry.id).catch((err) => console.error('delete failed', err));
+    deleteLogged(circle, entry).catch((err) => console.error('delete failed', err));
     forgetMedia(entry); // now, so it works offline; other phones clear theirs when the entry goes (entries.js)
+    showToast('Entry deleted');
     onBack();
   }
 
@@ -91,7 +93,7 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
       {progress !== null && <progress value={progress} max={1} />}
       {error && <p className="error">{error}</p>}
 
-      {canDelete && <button className="btn danger" onClick={remove}>Delete entry</button>}
+      {canDelete && <DeleteButton label="Delete entry" title={deleteQuestion(entry, mine)} onDelete={remove} />}
     </section>
   );
 }

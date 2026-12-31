@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import PhotoCropper from './PhotoCropper.jsx';
 import { openPhoto } from '../lib/avatar.js';
 
+// Newer Android photo pickers leave the camera out. Asking for one more (made-up) kind brings back the menu that has it.
+const PHOTOS = /Android/i.test(navigator.userAgent) ? 'image/*,android/allow-camera' : 'image/*';
+
 // Choosing a photo: the system picker (photo library or camera on a phone), then Move and scale.
 // Render `elements` somewhere in the component, put `buttonRef` on the button that calls open(),
 // so focus goes back to it afterwards. onChosen gets the finished photo. crop: PhotoCropper's
@@ -43,7 +46,7 @@ export function usePhotoChooser(onChosen, crop) {
 
   const elements = (
     <>
-      <input ref={input} type="file" accept="image/*" onChange={pick} hidden />
+      <input ref={input} type="file" accept={PHOTOS} onChange={pick} hidden />
       <input ref={camera} type="file" accept="image/*" capture="environment" onChange={pick} hidden />
       {cropping && <PhotoCropper img={cropping.img} {...crop} onChoose={end} onCancel={() => end(null)} />}
     </>

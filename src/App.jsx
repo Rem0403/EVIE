@@ -14,6 +14,7 @@ import { inviteCodeFrom } from './lib/share.js';
 import { subscribeEntries } from './data/entries.js';
 import { subscribeResources } from './data/resources.js';
 import { subscribeGoals } from './data/goals.js';
+import { addQuestion, deleteQuestion, subscribeQuestions } from './data/questions.js';
 import { subscribeMedPhoto } from './data/medPhotos.js';
 import { okToLeave } from './lib/unsaved.js';
 import { clearSession, loadSession, saveSession } from './lib/session.js';
@@ -34,6 +35,7 @@ import { usePageSwitch } from './lib/usePageSwitch.js';
 import { finishSplash } from './lib/splash.js';
 import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
+import UpdateBar from './components/UpdateBar.jsx';
 import { openFrom, tabOf } from './lib/navTab.js';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
@@ -50,11 +52,11 @@ import Reminders from './screens/Reminders.jsx';
 import Support from './screens/Support.jsx';
 import ResourceForm from './screens/ResourceForm.jsx';
 import Goals from './screens/Goals.jsx';
+import Questions from './screens/Questions.jsx';
 import GoalForm from './screens/GoalForm.jsx';
 import People from './screens/People.jsx';
 import Privacy from './screens/Privacy.jsx';
 import Help from './screens/Help.jsx';
-import { saveTour } from './lib/tour.js';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SYNC_TIMEOUT_MS = 8000;
@@ -101,6 +103,10 @@ export default function App() {
   const [resourcesLoaded, setResourcesLoaded] = useState(false);
   const [goals, setGoals] = useState([]);
   const [goalsLoaded, setGoalsLoaded] = useState(false);
+  const [questions, setQuestions] = useState([]);
+  // 'loading', 'cached' (this phone's copy), 'ready' (the server's list) or 'failed'. The PDF waits for
+  // 'ready', so it never leaves out a question without saying so.
+  const [questionsStatus, setQuestionsStatus] = useState('loading');
   const [medPhotos, setMedPhotos] = useState({}); // medicine photos by id
   // This visit to the circle on this phone: the last one's time (for "Since you last looked"), and
   // when this one began. Cleared by Got it.
@@ -221,6 +227,20 @@ export default function App() {
     );
   }, [circle?.id]);
 
+  useEffect(() => {
+    if (!circle) return undefined;
+    return subscribeQuestions(
+      circle.id,
+      (list, { fromCache }) => {
+        setQuestions(list);
+        // As for entries: offline, this phone's copy is all there is.
+        const whole = !fromCache || !navigator.onLine;
+        setQuestionsStatus((s) => (whole || s === 'ready' ? 'ready' : 'cached'));
+      },
+      (err) => { console.error('questions subscription', err); setQuestionsStatus('failed'); },
+    );
+  }, [circle?.id]);
+
   // Only the photos the schedule uses, so circles without any read nothing extra.
   const photoIds = (circle?.meds || []).map((m) => m.photoId).filter(Boolean).join(' ');
   useEffect(() => {
@@ -266,6 +286,8 @@ export default function App() {
     setEntriesLoaded(false);
     setResourcesLoaded(false);
     setGoalsLoaded(false);
+    setQuestions([]);
+    setQuestionsStatus('loading');
     setScreen({ name: 'timeline' });
   }
 
@@ -282,6 +304,8 @@ export default function App() {
     setResourcesLoaded(false);
     setGoals([]);
     setGoalsLoaded(false);
+    setQuestions([]);
+    setQuestionsStatus('loading');
   }
 
   const PHONE_ONLY = 'Videos, photos and files saved only on this phone will be deleted from it, so share any you want to keep first.';
@@ -448,6 +472,11 @@ export default function App() {
   const go = (next, tab) => setScreen((from) => openFrom(from, next, tab));
   // With no goal to log against yet, Goal opens the goals list, where one can be typed in.
   const quickLog = (type) => go(type === 'goal' && !goals.some((g) => g.status === 'active') ? { name: 'goals' } : { name: 'quick', type }, 'log');
+  // From the care summary: a ready-made question about side effects (lib/medChanges.js).
+  const askDoctor = (text) => {
+    const id = addQuestion(circle.id, { text, answer: '', status: 'open', createdAt: Date.now(), createdBy: me.uid, createdByName: me.name });
+    showToast('Added to your questions', () => deleteQuestion(circle.id, id));
+  };
   const home = () => setScreen({ name: 'timeline' });
   // Help's rows: the ones on Home go there, then scroll to the card.
   const helpAction = (action) => {
@@ -460,7 +489,6 @@ export default function App() {
   };
   // The bar and More: asks first when the page has unsaved changes.
   const leaving = (action) => (...args) => { if (okToLeave()) action(...args); };
-  const startTour = () => { saveTour(0); home(); }; // from Help; it runs as a card at the top of Home
 
   let body;
   if (!circle) {
@@ -481,6 +509,7 @@ export default function App() {
       case 'quick':
         body = (
           <QuickLog circle={circle} me={me} type={screen.type} entries={entries} goals={goals} goalId={screen.goalId}
+            medPhotos={medPhotos} onEditMeds={() => go({ name: 'careplan', toMeds: true })}
             onDone={() => go(screen.back || { name: 'timeline' })} />
         );
         break;
@@ -540,6 +569,12 @@ export default function App() {
           : <GoalForm circle={circle} me={me} goal={goal} onDone={back} />;
         break;
       }
+      case 'questions':
+        body = (
+          <Questions circle={circle} me={me} questions={questions} status={questionsStatus}
+            onBack={() => go(screen.back || { name: 'timeline' })} />
+        );
+        break;
       case 'people':
         body = (
           <People circle={circle} me={me} onBack={home} onInvite={() => setInviting(true)} onDeleteCircle={deleteCircleForEveryone} />
@@ -547,7 +582,7 @@ export default function App() {
         break;
       case 'help':
         body = (
-          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onTour={startTour} onBack={home}
+          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home}
             onReminders={() => go({ name: 'reminders', back: { name: 'help' } })} />
         );
         break;
@@ -555,7 +590,7 @@ export default function App() {
         body = <Privacy onBack={home} />;
         break;
       case 'schedule':
-        body = <Schedule circle={circle} onBack={home} onReminders={() => go({ name: 'reminders', back: { name: 'schedule' } })} />;
+        body = <Schedule circle={circle} me={me} onBack={home} onReminders={() => go({ name: 'reminders', back: { name: 'schedule' } })} />;
         break;
       case 'reminders':
         body = (
@@ -580,6 +615,10 @@ export default function App() {
             onDaysChange={(days) => go({ name: 'summary', days })}
             onBack={home}
             onOpen={(id) => go({ name: 'detail', id, back: screen })}
+            questions={questions}
+            questionsStatus={questionsStatus}
+            onQuestions={() => go({ name: 'questions', back: screen })}
+            onAsk={askDoctor}
           />
         );
         break;
@@ -611,8 +650,6 @@ export default function App() {
             photo={myPhoto}
             onProfile={() => setProfileOpen(true)}
             onCircleIcon={() => setIconOpen(true)}
-            involvement={member ? member.involvement ?? '' : undefined}
-            onLog={openLogSheet}
           />
         );
     }
@@ -621,7 +658,7 @@ export default function App() {
   // The nav is on every screen once in a circle, except while timing a seizure.
   const showNav = circle && screen.name !== 'seizure';
   // Any screen name the switch above doesn't handle falls through to the timeline (home).
-  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'people', 'privacy', 'help', 'schedule', 'reminders', 'emergency', 'careplan', 'summary'].includes(screen.name);
+  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'questions', 'people', 'privacy', 'help', 'schedule', 'reminders', 'emergency', 'careplan', 'summary'].includes(screen.name);
   // Swiping sideways moves between Home and the Care summary, like the two tabs they are in the nav.
   const swipeable = circle && (atHome || screen.name === 'summary');
   function onTouchStart(e) {
@@ -643,6 +680,7 @@ export default function App() {
       <OfflineBanner />
       <main className={`app${atHome && circle ? ' app-home' : ''}${showNav ? ' app-nav' : ''}`}
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        {circle && atHome && <UpdateBar />}
         {demo && circle && atHome && (
           <p className="demo-banner no-print">
             <span><strong>{demoAbout(demo)}</strong> Made-up data.</span>
@@ -665,6 +703,7 @@ export default function App() {
           me={me}
           resources={resources}
           goals={goals}
+          questions={questions}
           demo={DEMO}
           email={email}
           photo={myPhoto}
@@ -676,6 +715,7 @@ export default function App() {
           onSeizure={() => go({ name: 'seizure' })}
           onQuickLog={leaving(quickLog)}
           onGoals={leaving(() => go({ name: 'goals' }, 'more'))}
+          onQuestions={leaving(() => go({ name: 'questions' }, 'more'))}
           onCarePlan={leaving(() => go({ name: 'careplan' }, 'more'))}
           onSchedule={leaving(() => go({ name: 'schedule' }, 'more'))}
           onReminders={leaving(() => go({ name: 'reminders' }, 'more'))}

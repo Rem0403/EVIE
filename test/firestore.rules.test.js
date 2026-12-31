@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, Timestamp, updateDoc, where, writeBatch,
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, increment, query, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 
 const CODE = 'EVIE-AAAA-BBBB';
@@ -302,6 +302,42 @@ describe('goals', () => {
   });
 });
 
+describe('questions for the doctor', () => {
+  const question = (uid, more) => ({ text: 'Is this tiredness normal?', answer: '', status: 'open', createdAt: 1, createdBy: uid, createdByName: 'Alice', ...more });
+  const path = 'circles/c1/questions/q1';
+  const saved = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path), question('alice')));
+  it('can be added, answered and removed by any member', async () => {
+    await assertSucceeds(setDoc(doc(as('alice'), path), question('alice')));
+    await assertSucceeds(getDoc(doc(as('bob'), path)));
+    await assertSucceeds(updateDoc(doc(as('bob'), path), { answer: 'Give it two weeks.', status: 'asked', askedAt: 2, updatedAt: 2, updatedByName: 'Bob' }));
+    await assertSucceeds(deleteDoc(doc(as('bob'), path)));
+  });
+  it('are private to the circle', async () => {
+    await saved();
+    await assertFails(getDoc(doc(as('eve'), path)));
+    await assertFails(setDoc(doc(as('eve'), 'circles/c1/questions/q2'), question('eve')));
+    await assertFails(updateDoc(doc(as('eve'), path), { answer: 'x' }));
+    await assertFails(deleteDoc(doc(as('eve'), path)));
+  });
+  it("can't be signed as someone else, or re-signed later", async () => {
+    await assertFails(setDoc(doc(as('alice'), path), question('bob')));
+    await saved();
+    await assertFails(updateDoc(doc(as('bob'), path), { createdBy: 'bob' }));
+  });
+  it('refuse unknown fields, wrong values and oversized text', async () => {
+    const add = (more) => setDoc(doc(as('alice'), path), question('alice', more));
+    await assertSucceeds(add({ text: 'x'.repeat(300), answer: 'x'.repeat(2000) }));
+    await assertFails(add({ text: 'x'.repeat(301) }));
+    await assertFails(add({ answer: 'x'.repeat(2001) }));
+    await assertFails(add({ text: '' }));
+    await assertFails(add({ status: 'done' }));
+    await assertFails(add({ createdAt: 'today' }));
+    await assertFails(add({ extra: 1 }));
+    await saved();
+    await assertFails(updateDoc(doc(as('bob'), path), { answer: 'x'.repeat(2001) }));
+  });
+});
+
 describe('entries', () => {
   const T = Timestamp.fromMillis(Date.UTC(2026, 8, 30, 12));
   const by = (uid, name, extra) => ({ occurredAt: T, createdBy: uid, createdByName: name, ...extra });
@@ -314,15 +350,20 @@ describe('entries', () => {
 
   it('accepts every kind of entry the app writes', async () => {
     const kinds = [
-      { type: 'seizure', durationSec: 102, seizureType: 'tonic-clonic', triggers: ['poor_sleep'], rescueMedGiven: false, duringSleep: true, note: 'At breakfast', clipStatus: 'uploading' },
+      { type: 'seizure', durationSec: 102, seizureType: 'tonic-clonic', triggers: ['poor_sleep'], rescueMedGiven: false, duringSleep: true, after: ['sleepy', 'Humming'], note: 'At breakfast', clipStatus: 'uploading' },
       { type: 'med', medName: 'Keppra', dose: '500 mg', status: 'given', slot: '08:00' },
       { type: 'med', medName: 'Diastat', dose: '10 mg', status: 'rescue' },
+      { type: 'medchange', medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg' },
+      { type: 'medchange', medName: 'Keppra', change: 'started', from: '', to: '' },
+      { type: 'sideeffect', effects: ['sleepy', 'mood'], medName: 'Keppra', intensity: 'mild', note: 'After lunch' },
+      { type: 'sideeffect', effects: ['rash'] },
       { type: 'sleep', bedtime: T, wakeTime: T, quality: 2 },
       { type: 'behavior', kind: 'meltdown', before: ['sensory'], helped: ['quiet'], length: '5to15', intensity: 'mild' },
       { type: 'goal', goalId: 'g1', goalTitle: 'Ask for more', result: 'help' },
       { type: 'note', note: 'Rash', attachments: [{ id: 'a1', name: 'rash.png', type: 'image/png', size: 3 }], attachmentsOn: 'Bob' },
       { type: 'note', note: 'From an older app version', photoStatus: 'uploading' },
       { type: 'med', medName: 'Keppra', status: 'given', photoStatus: 'shared' },
+      { type: 'med', medName: 'Keppra', status: 'given', supplyId: 's1', used: 0.5 },
       { type: 'handoff', until: Date.UTC(2026, 8, 30, 15), note: 'Slept OK' },
     ];
     for (const [i, k] of kinds.entries()) await assertSucceeds(put('bob', `k${i}`, by('bob', 'Bob', k)));
@@ -349,7 +390,34 @@ describe('entries', () => {
     await assertFails(put('bob', 'e3', { ...by('bob', 'Bob', { type: 'note' }), occurredAt: 'yesterday' }));
     await assertFails(put('bob', 'e3', by('bob', 'Bob', { type: 'note', note: 'x'.repeat(5001) })));
     await assertFails(put('bob', 'e3', by('bob', 'Bob', { type: 'seizure', durationSec: -5 })));
+    await assertFails(put('bob', 'e3', by('bob', 'Bob', { type: 'seizure', after: 'sleepy' })));
+    await assertFails(put('bob', 'e3', by('bob', 'Bob', { type: 'seizure', after: Array(41).fill('x') })));
     await assertFails(put('bob', 'e3', by('bob', 'Bob', { type: 'note', attachments: Array(11).fill({ id: 'a' }) })));
+  });
+  it('refuses a medication change or side effect that doesn’t say what it was', async () => {
+    const change = { type: 'medchange', medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg' };
+    const bad = [
+      { ...change, medName: '' }, { type: 'medchange', change: 'changed' }, { ...change, change: 'doubled' }, { type: 'medchange', medName: 'Keppra' },
+      { type: 'med', status: 'given', used: '2' }, { type: 'med', status: 'given', used: -1 }, { type: 'med', status: 'given', supplyId: 5 },
+      { ...change, from: 500 }, { ...change, to: 'x'.repeat(301) },
+      { type: 'sideeffect' }, { type: 'sideeffect', effects: [] }, { type: 'sideeffect', effects: 'sleepy' }, { type: 'sideeffect', effects: Array(31).fill('sleepy') },
+    ];
+    for (const b of bad) await assertFails(put('bob', 'm1', by('bob', 'Bob', b)));
+  });
+  it('saves a new dose and its timeline entry together, or neither', async () => {
+    const save = (uid, name, entry) => {
+      const db = as(uid);
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'circles/c1'), { meds: [{ name: 'Keppra', dose: '750 mg', times: ['08:00'] }] });
+      batch.set(doc(db, 'circles/c1/entries/m2'), by(uid, name, entry));
+      return batch.commit();
+    };
+    await assertFails(save('bob', 'Bob', { type: 'medchange', medName: 'Keppra', change: 'nope' }));
+    expect((await getDoc(doc(as('bob'), 'circles/c1'))).data().meds?.[0]?.dose).not.toBe('750 mg');
+    await assertFails(save('eve', 'Eve', { type: 'medchange', medName: 'Keppra', change: 'changed' }));
+    await assertSucceeds(save('bob', 'Bob', { type: 'medchange', medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg' }));
+    expect((await getDoc(doc(as('bob'), 'circles/c1'))).data().meds[0].dose).toBe('750 mg');
+    await assertFails(updateDoc(doc(as('bob'), 'circles/c1/entries/m2'), { to: '500 mg' }));
   });
   it("can't be rewritten after it's logged, by anyone; only a clip or photo can be noted", async () => {
     await put('alice', 's1', by('alice', 'Alice', { type: 'seizure', durationSec: 60, clipStatus: 'none' }));
@@ -382,13 +450,14 @@ describe('deleting a circle and old codes', () => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'circles/c1/entries/e2'), { type: 'note', createdBy: 'bob' });
     await setDoc(doc(db, 'circles/c1/goals/g1'), { title: 'Talk', status: 'active', createdBy: 'bob' });
+    await setDoc(doc(db, 'circles/c1/questions/q1'), { text: 'Why?', status: 'open', createdAt: 1, createdBy: 'bob' });
     await setDoc(doc(db, 'circles/c1/members/bob'), { displayName: 'Bob' });
   }));
 
   it('lets whoever started the circle delete everything in it, then the circle and its code', async () => {
     const db = as('alice');
     const batch = writeBatch(db);
-    for (const p of ['entries/e1', 'entries/e2', 'goals/g1', 'members/bob']) batch.delete(doc(db, `circles/c1/${p}`));
+    for (const p of ['entries/e1', 'entries/e2', 'goals/g1', 'questions/q1', 'members/bob']) batch.delete(doc(db, `circles/c1/${p}`));
     await assertSucceeds(batch.commit());
     const last = writeBatch(db);
     last.delete(doc(db, `joinCodes/${CODE}`));
@@ -514,5 +583,23 @@ describe('what circles, members, resources and goals may hold', () => {
     await assertFails(setDoc(doc(as('alice'), 'circles/c1/resources/r1'), { name: '', createdBy: 'alice' }));
     await assertFails(setDoc(doc(as('alice'), 'circles/c1/goals/g1'), { title: 'Talk', status: 'done!', createdBy: 'alice' }));
     await assertFails(setDoc(doc(as('alice'), 'circles/c1/goals/g1'), { title: 'Talk', status: 'active', createdBy: 'alice', extra: 1 }));
+  });
+});
+
+describe('refill counts and availability', () => {
+  const c1 = (uid) => doc(as(uid), 'circles/c1');
+  it('can be set, counted down and removed by any member', async () => {
+    await assertSucceeds(updateDoc(c1('bob'), { 'supply.s1': { left: 10, each: 1, refill: '2027-01-04', at: 1 }, meds: [{ name: 'Keppra', supplyId: 's1' }] }));
+    await assertSucceeds(updateDoc(c1('alice'), { 'supply.s1.left': increment(-1) }));
+    expect((await getDoc(c1('bob'))).data().supply.s1.left).toBe(9);
+    await assertSucceeds(updateDoc(c1('bob'), { 'supply.s1': deleteField() }));
+    await assertSucceeds(updateDoc(c1('bob'), { 'availability.bob': { name: 'Bob', hours: [{ day: 1, start: '09:00', end: '17:00' }] } }));
+    await assertSucceeds(updateDoc(c1('bob'), { 'availability.bob': deleteField() }));
+  });
+  it('are only for members, and only maps', async () => {
+    await assertFails(updateDoc(c1('eve'), { 'supply.s1': { left: 1 } }));
+    await assertFails(updateDoc(c1('eve'), { 'availability.eve': { name: 'Eve', hours: [] } }));
+    await assertFails(updateDoc(c1('bob'), { supply: 'x' }));
+    await assertFails(updateDoc(c1('bob'), { availability: [] }));
   });
 });

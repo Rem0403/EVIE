@@ -62,7 +62,7 @@ export default function ProfileSheet({
         aria-labelledby="profile-title" onClick={(e) => e.stopPropagation()}>
         <h2 id="profile-title" ref={title} tabIndex={-1}>{me.name}</h2>
         <PhotoPicker name={me.name} photo={photo} googlePhoto={googlePhoto} onChange={onChangePhoto} />
-        <InvolvementPicker legend={`How are you involved with ${circle.personName}?`} value={involved.involvement} note={involved.note}
+        <InvolvementPicker value={involved.involvement} note={involved.note}
           onChange={pick} onNoteBlur={() => save(involved)} />
         {involvedError && <p className="error" role="alert">{involvedError}</p>}
         <div className="group profile-google">

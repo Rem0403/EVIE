@@ -21,7 +21,7 @@ const yes = () => button('Yes, fill it in');
 
 it('shows what it read and fills it in only after a yes', () => {
   const { onUse } = show([{ entry: lev, strength: 1 }], { noteFor: (e, i) => `Fills in ${e.name} ${i}.` });
-  expect(screen.getByText('levetiracetam (Keppra)')).toBeTruthy();
+  expect(screen.getByText('Levetiracetam (Keppra)')).toBeTruthy();
   expect(screen.getByText('500 mg Tab')).toBeTruthy();
   expect(screen.getByText('Fills in levetiracetam 1.')).toBeTruthy();
   expect(onUse).not.toHaveBeenCalled();
@@ -45,10 +45,10 @@ it('after a No, offers the other matches, and doesn’t trust the refused streng
   expect(screen.getByText(/XR, ER, CR or extended release, tap No/)).toBeTruthy();
   fireEvent.click(button('No'));
   expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Which medicine is it?' }));
-  fireEvent.click(button('levetiracetam · Oral Pill, another strength'));
+  fireEvent.click(button('Levetiracetam · Oral Pill, another strength'));
   expect(yes().disabled).toBe(true);
   fireEvent.click(button('No'));
-  fireEvent.click(button('levetiracetam XR · Oral Pill'));
+  fireEvent.click(button('Levetiracetam XR · Oral Pill'));
   expect(screen.queryByText(/tap No/)).toBeNull();
   fireEvent.click(yes());
   expect(onUse).toHaveBeenCalledWith(levXr, 0);
@@ -63,7 +63,7 @@ it('chooses nothing when it could be two different medicines', () => {
   expect(screen.queryByRole('button', { name: 'Yes, fill it in' })).toBeNull();
   fireEvent.click(button('None of these'));
   expect(onNo).toHaveBeenCalled();
-  fireEvent.click(button('clonidine · Oral Pill'));
+  fireEvent.click(button('Clonidine · Oral Pill'));
   fireEvent.click(yes());
   expect(onUse).toHaveBeenCalledWith(clonidine, 0);
 });

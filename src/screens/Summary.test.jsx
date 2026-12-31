@@ -7,6 +7,7 @@ vi.mock('../lib/export.js', () => ({
 }));
 
 import Summary from './Summary.jsx';
+import { downloadSummaryPdf } from '../lib/export.js';
 
 afterEach(cleanup);
 
@@ -101,4 +102,73 @@ it('says who it is about, and prints the diagnoses', () => {
   const c = page([], { circle: { id: 'c1', personName: 'Maya', profile: { diagnoses: ['epilepsy'] } } });
   expect(c.querySelector('.sum-title').textContent).toMatch(/^Care summaryMaya · /);
   expect(c.querySelector('div.print-only').textContent).toMatch(/^Diagnoses: EpilepsyMade /);
+});
+
+const ask = (id, text, more) => ({ id, text, status: 'open', answer: '', createdAt: 1, ...more });
+
+it('opens the questions for the doctor, with how many are left to ask', () => {
+  const onQuestions = vi.fn();
+  page([], { onQuestions, questions: [ask('a', 'Why?'), ask('b', 'When?'), ask('c', 'Asked already', { status: 'asked' })] });
+  const row = screen.getByRole('button', { name: /^Questions for the doctor/ });
+  expect(row.textContent).toBe('Questions for the doctor2');
+  fireEvent.click(row);
+  expect(onQuestions).toHaveBeenCalled();
+});
+
+it('puts only the open questions, oldest first, in the PDF and Print', () => {
+  const c = page([], { questions: [ask('b', 'Second?', { createdAt: 2 }), ask('c', 'Asked already', { status: 'asked' }), ask('a', 'First?')] });
+  expect([...c.querySelectorAll('.print-only .print-questions li')].map((li) => li.textContent)).toEqual(['First?', 'Second?']);
+  fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
+  expect(downloadSummaryPdf.mock.calls.at(-1)[2].map((q) => q.text)).toEqual(['First?', 'Second?']);
+});
+
+it('holds the PDF and Print until every question is here, but not the CSV or the page', () => {
+  page([], { questionsStatus: 'cached' });
+  const off = (name) => screen.getByRole('button', { name }).disabled;
+  expect([off('Download PDF'), off('Print'), off('Download CSV')]).toEqual([true, true, false]);
+  expect(document.querySelector('.sum-seizures')).toBeTruthy();
+});
+
+it('says when some questions couldn’t be loaded, and still prints the ones this phone has', () => {
+  const c = page([], { questionsStatus: 'failed', questions: [ask('a', 'Why?')] });
+  expect(c.querySelectorAll('.print-questions li')).toHaveLength(1);
+  expect(screen.getByRole('alert').textContent).toBe('Couldn’t load all the questions. Some may be missing from the PDF and Print.');
+  expect(screen.getByRole('button', { name: 'Download PDF' }).disabled).toBe(false);
+});
+
+const change = (id, occurredAt, more) => ({ id, type: 'medchange', occurredAt, medName: 'Keppra', change: 'changed', from: '500 mg', to: '750 mg', ...more });
+const effect = (id, occurredAt, effects, more) => ({ id, type: 'sideeffect', occurredAt, effects, ...more });
+
+it('lists medication changes and side effects, and marks the change on the chart', () => {
+  const onOpen = vi.fn();
+  const c = page([effect('s2', at(2, 9), ['sleepy', 'mood'], { note: 'Asleep by four' }), effect('s1', at(3, 9), ['sleepy']), change('m', at(5, 9)), seizure('a', at(8, 9))], { onOpen });
+  const card = c.querySelector('.sum-meds');
+  expect(card.textContent).toMatch(/Keppra: 500 mg → 750 mg/);
+  expect(card.textContent).toMatch(/2 side effects logged since the change/);
+  expect(card.textContent).toMatch(/Sleepy or tired ×2, Mood or behavior/);
+  expect(card.textContent).not.toMatch(/caus/i);
+  expect(c.querySelectorAll('.seizure-chart .chart-change')).toHaveLength(1);
+  expect(screen.getByRole('img', { name: /Medication changed [A-Z][a-z]+ \d+\.$/ })).toBeTruthy();
+  expect(screen.getByText('Side effect list')).toBeTruthy();
+  fireEvent.click(screen.getByText('Keppra: 500 mg → 750 mg'));
+  expect(onOpen).toHaveBeenCalledWith('m');
+});
+
+it('has no medication card or mark when none were logged', () => {
+  const c = page([seizure('a', at(8, 9))]);
+  expect(c.querySelector('.sum-meds')).toBeNull();
+  expect(c.querySelector('.chart-change')).toBeNull();
+  expect(screen.queryByText('Side effect list')).toBeNull();
+});
+
+it('adds a question about the side effects once', () => {
+  const onAsk = vi.fn();
+  const entries = [effect('s1', at(3, 9), ['dizzy'])];
+  page(entries, { onAsk });
+  fireEvent.click(screen.getByText('Ask the doctor about this'));
+  const [text] = onAsk.mock.calls[0];
+  expect(text).toMatch(/^On .+ we noticed: dizzy or unsteady\. Could this be a side effect of a medicine\?$/);
+  cleanup();
+  page(entries, { onAsk, questions: [{ id: 'q', text, status: 'open', createdAt: 1 }] });
+  expect(screen.getByText('In your questions').disabled).toBe(true);
 });

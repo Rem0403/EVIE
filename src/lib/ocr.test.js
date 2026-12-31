@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { readText } from './ocr.js';
+import { openReader, readText } from './ocr.js';
 
 // The engine itself is the real tesseract.js in the app; here it "sees" whatever `looks` says.
 const worker = { setParameters: vi.fn(async () => {}), recognize: vi.fn(), terminate: vi.fn() };
@@ -51,6 +51,17 @@ it('gives up on a photo that takes too long, keeping what it already read', asyn
   await reading;
   expect(found.mock.calls).toEqual([['KEPPRA\n']]);
   expect(worker.terminate).toHaveBeenCalledTimes(1); // or it would go on using the phone's battery
+});
+
+it('stays open for one look after another, until it’s closed', async () => {
+  worker.recognize.mockResolvedValueOnce(page('KEPPRA')).mockResolvedValueOnce(page('500 MG'));
+  const reader = await openReader();
+  expect(await reader.look('one', '0')).toBe('KEPPRA\n');
+  expect(await reader.look('two', '2')).toBe('500 MG\n');
+  expect(createWorker).toHaveBeenCalledTimes(1);
+  expect(worker.terminate).not.toHaveBeenCalled();
+  await reader.close();
+  expect(worker.terminate).toHaveBeenCalledTimes(1);
 });
 
 it('says so when the reader can’t be downloaded', async () => {

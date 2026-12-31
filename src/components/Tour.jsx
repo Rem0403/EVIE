@@ -1,47 +1,68 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
-import { saveTour, tourState } from '../lib/tour.js';
+import Modal from './Modal.jsx';
+import { swipeHandlers } from '../lib/swipe.js';
+import { TOUR } from '../lib/tour.js';
 
-// The optional tour, as a card at the top of Home rather than a bubble or popup, so it never covers
-// anything (Emergency info above all). It asks first; No thanks or End tour puts it away for good,
-// and More → Help starts it again.
-export default function Tour({ steps, onAction }) {
-  const [state, setState] = useState(tourState);
+// The i button at the top right of Home: it asks first, then shows one card for each feature. Swipe or tap
+// Next and Back.
+export default function Tour() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="info-btn" aria-label="About EVIE" onClick={() => setOpen(true)}>i</button>
+      {open && <TourModal onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function TourModal({ onClose }) {
+  const [at, setAt] = useState(-1); // -1 asks
+  const id = useId();
   const title = useRef(null);
   const moved = useRef(false);
-  const to = (next) => { moved.current = true; setState(saveTour(next)); };
-  useEffect(() => {
-    if (moved.current) title.current?.focus(); // so screen readers read each step
-  }, [state]);
+  const go = (n) => { moved.current = true; setAt(Math.max(0, Math.min(TOUR.length - 1, n))); };
+  const latest = useRef(null);
+  latest.current = (by) => at >= 0 && go(at + by);
+  const swipe = useMemo(() => swipeHandlers(() => latest.current(-1), () => latest.current(1)), []);
+  useEffect(() => { if (moved.current) title.current?.focus(); }, [at]); // so screen readers read each card
 
-  if (state === 'done') return null;
-  if (state === 'ask') {
-    return (
-      <section className="summary-card feature tour" aria-labelledby="tour-title">
-        <h2 className="tour-title" id="tour-title">New to EVIE?</h2>
-        <div className="tour-actions">
-          <button className="btn small ghost" onClick={() => to('done')}>No thanks</button>
-          <button className="btn small primary" onClick={() => to(0)}>Start tour</button>
-        </div>
-      </section>
-    );
-  }
-  const n = Math.min(state, steps.length - 1); // a setup step drops off once it's done
-  const step = steps[n];
-  const last = n === steps.length - 1;
   return (
-    <section className="summary-card feature tour" aria-labelledby="tour-title">
-      <div className="spread">
-        <h2 className="tour-title" id="tour-title" ref={title} tabIndex={-1}>{step.title}</h2>
-        {!last && <button className="link-btn tour-end" onClick={() => to('done')}>End tour</button>}
-      </div>
-      {step.text && <p className="card-sub">{step.text}</p>}
-      <div className="tour-actions">
-        <span className="muted small tour-count"><span className="sr-only">Step </span>{n + 1} of {steps.length}</span>
-        {n > 0 && <button className="btn small ghost" onClick={() => to(n - 1)}><Icon name="back" size={16} />Back</button>}
-        {step.action && <button className="btn small" onClick={() => onAction(step.action)}>{step.button}</button>}
-        <button className="btn small primary" onClick={() => to(last ? 'done' : n + 1)}>{last ? 'Done' : 'Next'}</button>
-      </div>
-    </section>
+    <Modal labelledBy={id} onClose={onClose} onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
+      {(close) => {
+        if (at < 0) {
+          return (
+            <>
+              <h2 id={id}>Would you like a small tour of the app and what each feature does?</h2>
+              <div className="modal-actions">
+                <button type="button" className="btn" onClick={close}>No thanks</button>
+                <button type="button" className="btn primary" data-first onClick={() => go(0)}>Start tour</button>
+              </div>
+            </>
+          );
+        }
+        const step = TOUR[at];
+        const last = at === TOUR.length - 1;
+        return (
+          <>
+            <div key={at} className="tour-card">
+              <span className={`tour-icon type-${step.icon}`}><Icon name={step.icon} size={32} /></span>
+              <h2 id={id} ref={title} tabIndex={-1}>{step.title}</h2>
+              <p>{step.text}</p>
+            </div>
+            <p className="tour-dots">
+              <span className="sr-only">{at + 1} of {TOUR.length}</span>
+              {TOUR.map((s, i) => <span key={s.title} className={i === at ? 'on' : undefined} aria-hidden="true" />)}
+            </p>
+            <div className="modal-actions">
+              {at > 0
+                ? <button type="button" className="btn" onClick={() => go(at - 1)}>Back</button>
+                : <button type="button" className="btn" onClick={close}>End tour</button>}
+              <button type="button" className="btn primary" onClick={last ? close : () => go(at + 1)}>{last ? 'Done' : 'Next'}</button>
+            </div>
+          </>
+        );
+      }}
+    </Modal>
   );
 }

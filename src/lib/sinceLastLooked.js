@@ -1,7 +1,7 @@
 // "Since you last looked": what others logged on this circle between your last visit on this
 // phone and this one. Not a notification, and says nothing about urgency: a plain catch-up until
 // push alerts exist (project E in the decision log).
-import { dayLabel, formatTime, toLocalInput } from './format.js';
+import { dayLabel, formatTime, medChangeText, toLocalInput } from './format.js';
 
 const key = (circleId) => `evie.lastSeen.${circleId}`;
 
@@ -49,6 +49,10 @@ export function sinceLastLooked(entries, resources, since, myUid, until) {
 
   const missed = fresh.filter((e) => e.type === 'med' && e.status === 'missed').length;
   if (missed) lines.push({ type: 'med', text: `${plural(missed, 'dose', 'doses')} marked missed` });
+
+  for (const e of fresh.filter((x) => x.type === 'medchange')) lines.push({ type: 'med', text: medChangeText(e) });
+  const effects = fresh.filter((e) => e.type === 'sideeffect').length;
+  if (effects) lines.push({ type: 'med', text: `${plural(effects, 'side effect', 'side effects')} logged` });
 
   const handoffs = fresh.filter((e) => e.type === 'handoff');
   if (handoffs.length) {

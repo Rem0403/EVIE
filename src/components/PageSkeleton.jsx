@@ -54,6 +54,7 @@ const BODIES = {
   summary: () => <Skeleton kind="stats" />,
   people: () => <Skeleton kind="member" count={4} />,
   goals: () => <Skeleton kind="item" count={3} />,
+  questions: () => <Skeleton kind="item" count={3} />,
   support: () => <Skeleton kind="item" count={3} />,
   schedule: () => <Skeleton kind="item" count={3} />,
   reminders: () => <Skeleton kind="item" count={3} />,

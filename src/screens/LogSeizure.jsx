@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
-import { elapsedSec, formatClock, formatDuration, formatTime, labelOf, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
+import PickMenu from '../components/PickMenu.jsx';
+import { ownPicks } from '../lib/ownChoices.js';
+import { elapsedSec, formatClock, formatDuration, formatTime, labelOf, SEIZURE_AFTER, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { clearSeizureDraft, loadSeizureDraft, saveSeizureDraft } from '../lib/seizureDraft.js';
 import { followTimer } from '../lib/timerNotice.js';
@@ -15,6 +17,13 @@ import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 
 const STEPS = 4;
+// Happening in their sleep is asked in the same menu, but kept as its own answer (duringSleep): the summary counts it.
+const ASLEEP = 'asleep';
+const AFTER = [[ASLEEP, 'Happened while asleep'], ...SEIZURE_AFTER];
+// CDC's seizure first aid says to call 911 for these, and when someone was hurt; new weakness on one side can be a
+// stroke (docs/DECISIONS.md). Change them only with a source.
+const CALL_NOW = ['breathing', 'wont_wake'];
+const CHECK_PLAN = ['hurt', 'weak'];
 
 export default function LogSeizure({ circle, me, onDone }) {
   const [draft] = useState(loadSeizureDraft);
@@ -35,7 +44,8 @@ export default function LogSeizure({ circle, me, onDone }) {
   const [seizureType, setSeizureType] = useState(draft?.seizureType ?? null);
   const [rescue, setRescue] = useState(draft?.rescue ?? null);
   const [triggers, setTriggers] = useState(draft?.triggers ?? []);
-  const [duringSleep, setDuringSleep] = useState(draft?.duringSleep ?? false);
+  const [after, setAfter] = useState(draft?.after ?? (draft?.duringSleep ? [ASLEEP] : []));
+  const [afterError, setAfterError] = useState('');
   const [note, setNote] = useState(draft?.note ?? '');
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState('');
@@ -49,8 +59,8 @@ export default function LogSeizure({ circle, me, onDone }) {
   }, [stopMs]);
 
   useEffect(() => {
-    if (!saving.current) saveSeizureDraft({ startMs, stopMs, step, seizureType, rescue, triggers, duringSleep, note });
-  }, [startMs, stopMs, step, seizureType, rescue, triggers, duringSleep, note]);
+    if (!saving.current) saveSeizureDraft({ startMs, stopMs, step, seizureType, rescue, triggers, after, note });
+  }, [startMs, stopMs, step, seizureType, rescue, triggers, after, note]);
 
   // Move focus to each step's question so screen readers announce it.
   useEffect(() => {
@@ -110,6 +120,7 @@ export default function LogSeizure({ circle, me, onDone }) {
     if (saving.current) return;
     saving.current = true;
     clearSeizureDraft();
+    const felt = after.filter((k) => k !== ASLEEP);
     const id = addEntry(circle.id, {
       type: 'seizure',
       occurredAt: startMs,
@@ -117,7 +128,8 @@ export default function LogSeizure({ circle, me, onDone }) {
       seizureType: seizureType || 'unknown',
       triggers,
       rescueMedGiven: rescue === true,
-      duringSleep: duringSleep || undefined,
+      duringSleep: after.includes(ASLEEP) || undefined,
+      after: felt.length ? felt : undefined,
       note: note.trim() || undefined,
       clipStatus: file ? 'uploading' : 'none',
       createdBy: me.uid,
@@ -224,7 +236,7 @@ export default function LogSeizure({ circle, me, onDone }) {
     [1, 'Type', seizureType ? labelOf(SEIZURE_TYPES, seizureType) : 'Skipped', !!seizureType],
     [2, 'Rescue med', rescue === null ? 'Skipped' : rescue ? 'Given' : 'Not given', rescue !== null],
     [3, 'Triggers', triggers.map((t) => labelOf(TRIGGERS, t)).join(', ') || 'None picked', triggers.length > 0],
-    [4, 'Asleep', 'Yes', duringSleep],
+    [4, 'Afterward', after.map((k) => labelOf(AFTER, k)).join(', '), after.length > 0],
     [4, 'Notes', note.trim(), !!note.trim()],
     [4, 'Video clip', file?.name, !!file],
   ].filter(([n, , , answered]) => n !== step && (answered || n < step));
@@ -309,14 +321,20 @@ export default function LogSeizure({ circle, me, onDone }) {
         {step === 4 && (
           <>
             {heading('How are they now?')}
-            <button type="button" className={`choice${duringSleep ? ' on' : ''}`} aria-pressed={duringSleep}
-              onClick={() => setDuringSleep(!duringSleep)}>
-              <strong>Happened while asleep</strong>
-              {duringSleep && <Icon name="check" size={18} className="choice-check" />}
-            </button>
+            <PickMenu title="How are they now?" titleHidden placeholder="Choose" options={AFTER} value={after} onChange={setAfter} closeOn={[...CALL_NOW, ...CHECK_PLAN]}
+              {...ownPicks(circle, 'seizureAfter', after, setAfter, setAfterError)} />
+            {afterError && <p className="error">{afterError}</p>}
+            {after.some((k) => CALL_NOW.includes(k)) ? (
+              <div className="after-call" role="alert">
+                <span className="effect-call">Call emergency services now.</span>
+                <a className="btn danger small" href="tel:911">Call 911</a>
+              </div>
+            ) : after.some((k) => CHECK_PLAN.includes(k)) && (
+              <p className="effect-call" role="alert">Follow their seizure plan. If you don’t have one, call emergency services now.</p>
+            )}
             <label>
               Notes (optional)
-              <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Sleepy, confused, hurt? Anything else you saw?" />
+              <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything else you saw?" />
             </label>
             <label className="btn" style={{ justifyContent: 'center', alignItems: 'center', flexDirection: 'row' }}>
               <Icon name="clip" /> {file ? `Clip: ${file.name}` : 'Add a video clip (optional)'}

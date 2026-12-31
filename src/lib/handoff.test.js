@@ -54,3 +54,9 @@ describe('sinceText, rescue on the seizure', () => {
       .toBe('1 seizure · rescue med given');
   });
 });
+
+it('tells the next person about medication changes and side effects', () => {
+  const now = Date.now();
+  const e = (type) => ({ type, occurredAt: now - 1000 });
+  expect(sinceText([e('medchange'), e('sideeffect'), e('sideeffect')], now - 5000, now)).toBe('1 medication change · 2 side effects');
+});

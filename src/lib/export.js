@@ -1,7 +1,7 @@
 import {
-  detailRows, diagnosisText, formatDuration, formatTime, labelOf, SEIZURE_TYPES, SLEEP_QUALITY, toLocalInput, TYPE_META,
+  afterText, detailRows, diagnosisText, effectsText, formatDuration, formatTime, INTENSITY, labelOf, medChangeText, SEIZURE_TYPES, SLEEP_QUALITY, toLocalInput, TYPE_META,
 } from './format.js';
-import { chartText, LONG_SEIZURE_SEC } from './summary.js';
+import { changeBars, chartText, LONG_SEIZURE_SEC } from './summary.js';
 import { practiceText } from './goals.js';
 
 const shortDate = (ms) => new Date(ms).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -59,12 +59,14 @@ const GRAY = [98, 92, 112];
 const PURPLE = [59, 42, 107];
 const VIOLET = [122, 63, 192];
 const GOLD = [232, 193, 90];
+const GREEN = [47, 107, 79]; // medication, as in the app
 const LAVENDER = [244, 240, 251];
 const RULE = [227, 223, 234];
 const ZEBRA = [250, 249, 252];
 const DOT = '  ·  ';
 
-export function buildSummaryPdf(JsPDF, circle, r) {
+// questions: the ones still to ask, in order (lib/questions.js).
+export function buildSummaryPdf(JsPDF, circle, r, questions = []) {
   const doc = new JsPDF({ unit: 'pt', format: 'letter' });
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
@@ -118,6 +120,27 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   if (diagnoses) doc.text(pdfSafe(`Diagnoses: ${diagnoses}`), margin, 98);
   y = bandH + 24;
 
+  // First, what the family came to ask, with room to write: two lines each, or one when there are many.
+  if (questions.length) {
+    heading('Questions from the family');
+    const room = questions.length > 5 ? 1 : 2;
+    questions.forEach((q, i) => {
+      const ls = lines(q.text, 10.5, true, width - 22);
+      const h = ls.length * 14.7 + room * 22 + 10;
+      ensure(h);
+      font(10.5, true, INK);
+      doc.text(`${i + 1}.`, margin, y + 10.5);
+      ls.forEach((l, k) => doc.text(l, margin + 22, y + 10.5 + k * 14.7));
+      doc.setDrawColor(...GRAY).setLineWidth(0.5);
+      for (let k = 1; k <= room; k++) {
+        const ly = y + ls.length * 14.7 + k * 22;
+        doc.line(margin + 22, ly, margin + width, ly);
+      }
+      y += h;
+    });
+    y += 14;
+  }
+
   // Stat boxes: 4 across, 2 rows.
   const { stats } = r;
   const boxes = [
@@ -133,6 +156,7 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   const gap = 10;
   const boxW = (width - gap * 3) / 4;
   const boxH = 58;
+  ensure(boxH * 2 + gap); // a long list of questions can fill the page
   boxes.forEach(([value, label], i) => {
     const bx = margin + (i % 4) * (boxW + gap);
     const by = y + Math.floor(i / 4) * (boxH + gap);
@@ -148,9 +172,9 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   if (r.triggerText) text(`Triggers noted: ${r.triggerText}`, { color: GRAY });
 
   // Seizures over time: the same bars as the app (per day, or per week past 30 days).
-  heading('Seizures over time');
   const chartH = 90;
-  ensure(chartH + 40);
+  ensure(42 + chartH + 40); // the heading stays with its chart
+  heading('Seizures over time');
   const max = Math.max(1, ...r.bars.map((b) => b.count));
   const slot = (width - 24) / r.bars.length;
   const barW = Math.max(2, slot * 0.7);
@@ -158,6 +182,13 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   font(8, false, GRAY);
   doc.text(String(max), margin + 16, y + 6, { align: 'right' });
   doc.setFillColor(...RULE).rect(margin + 24, y, width - 24, 0.5, 'F');
+  // A line where a medication changed, behind the bars. It says when, never that it made a difference.
+  const marks = changeBars(r.bars, r.medChanges);
+  for (const i of marks) {
+    const x = margin + 24 + (i + 0.5) * slot;
+    doc.setFillColor(...GREEN).rect(x - 0.5, y, 1, chartH, 'F');
+    doc.triangle(x - 4, y - 7, x + 4, y - 7, x, y, 'F');
+  }
   const labelled = new Set([0, Math.floor((r.bars.length - 1) / 2), r.bars.length - 1]);
   r.bars.forEach((b, i) => {
     const x = margin + 24 + i * slot + (slot - barW) / 2;
@@ -169,7 +200,7 @@ export function buildSummaryPdf(JsPDF, circle, r) {
     if (labelled.has(i)) doc.text(pdfSafe(b.label), x + barW / 2, floor + 12, { align: 'center' });
   });
   y = floor + 22;
-  text(chartText(r.bars, r.days), { size: 8.5, color: GRAY });
+  text(chartText(r.bars, r.days, r.medChanges) + (marks.length ? ' Green lines mark the changes.' : ''), { size: 8.5, color: GRAY });
 
   // Patterns as callouts.
   heading('Patterns');
@@ -185,6 +216,22 @@ export function buildSummaryPdf(JsPDF, circle, r) {
     y += h + 8;
   }
   text('Patterns are observations from logged data, not medical advice.', { size: 8, color: GRAY });
+
+  heading('Medication changes and side effects');
+  if (!r.medChanges.length && !r.sideEffects.length) text('None logged in this range.', { color: GRAY });
+  for (const c of [...r.medChanges].reverse()) {
+    const since = c.effectsSince ? `${DOT}${c.effectsSince} side ${c.effectsSince === 1 ? 'effect' : 'effects'} logged since the change` : '';
+    text(`${shortDate(c.occurredAt)}${DOT}${medChangeText(c)}`, { bold: true, gap: c.note || since ? 0 : 4 });
+    if (c.note || since) text([since.replace(DOT, ''), c.note].filter(Boolean).join(DOT), { color: GRAY });
+  }
+  if (r.sideEffects.length) {
+    text(`Side effects noticed: ${r.sideEffectText}`);
+    for (const s of [...r.sideEffects].reverse()) {
+      const what = [effectsText(s.effects), s.medName, s.intensity && labelOf(INTENSITY, s.intensity), s.note].filter(Boolean).join(DOT);
+      text(`${shortDate(s.occurredAt)} ${formatTime(s.occurredAt)}${DOT}${what}`, { size: 9.5, color: GRAY, gap: 2 });
+    }
+    text('Logged by the family. EVIE can\u2019t tell what caused them.', { size: 8, color: GRAY });
+  }
 
   heading('Behavior');
   if (!r.behaviorText) text('No behavior logged in this range.', { color: GRAY });
@@ -243,6 +290,7 @@ export function buildSummaryPdf(JsPDF, circle, r) {
       sz.rescueMedGiven && 'Rescue medication given',
       row && `Possible triggers: ${row[1]}`,
       sz.duringSleep && 'Happened during sleep',
+      sz.after?.length && `Afterward: ${afterText(sz)}`,
       sz.note,
       sz.clipStatus === 'done' && 'Video clip available in the EVIE app',
     ].filter(Boolean);
@@ -271,7 +319,7 @@ export function buildSummaryPdf(JsPDF, circle, r) {
   return doc;
 }
 
-export async function downloadSummaryPdf(circle, report) {
+export async function downloadSummaryPdf(circle, report, questions) {
   const { jsPDF } = await import('jspdf'); // loaded on first tap, not with the app
-  buildSummaryPdf(jsPDF, circle, report).save(`EVIE-summary-${fileDate(report.end)}.pdf`);
+  buildSummaryPdf(jsPDF, circle, report, questions).save(`EVIE-summary-${fileDate(report.end)}.pdf`);
 }

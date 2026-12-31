@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanSchedule, onNow, nextToday, weekRows } from './schedule.js';
+import { cleanSchedule, onNow, nextToday, peopleOn, shiftsOn } from './schedule.js';
 
 // Sep 28 2026 is a Monday.
 const at = (d, h, m = 0) => new Date(2026, 8, d, h, m).getTime();
@@ -26,18 +26,22 @@ describe('nextToday', () => {
   });
 });
 
-describe('weekRows', () => {
-  it('lists each day Monday to Sunday with its shifts in time order', () => {
-    const rows = weekRows([lee, night, { ...lee, name: 'Dad', start: '06:00', end: '08:00' }]);
-    expect(rows.map((r) => [r.label, r.shifts.map((s) => s.name)])).toEqual([
-      ['Mon', ['Dad', 'Ms. Lee']], ['Tue', []], ['Wed', ['Dad', 'Ms. Lee']], ['Thu', []],
-      ['Fri', ['Dad', 'Ms. Lee']], ['Sat', []], ['Sun', ['Grandma']],
-    ]);
+describe('shiftsOn', () => {
+  const dad = { ...lee, name: 'Dad', start: '06:00', end: '08:00' };
+  it('lists a day’s shifts in time order, last night’s first', () => {
+    const names = (day) => shiftsOn([lee, night, dad], at(day, 13)).map((s) => s.shift.name);
+    expect(names(27)).toEqual(['Grandma']); // Sunday
+    expect(names(28)).toEqual(['Grandma', 'Dad', 'Ms. Lee']); // Monday: Grandma until 7 AM
+    expect(names(29)).toEqual([]);
+    expect(shiftsOn([night], at(28, 0))[0]).toEqual({ shift: night, from: at(27, 22), to: at(28, 7), early: true });
   });
-  it('can start on any day', () => {
-    expect(weekRows([lee], 3).map((r) => r.label)).toEqual(['Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue']);
-    expect(weekRows([lee]).map((r) => r.label)[0]).toBe('Mon');
+  it('leaves out a shift that ended at midnight', () => {
+    expect(shiftsOn([{ ...night, end: '00:00' }], at(28, 0))).toEqual([]);
   });
+});
+
+it('lists each person once', () => {
+  expect(peopleOn([lee, night, { ...lee, start: '16:00', end: '18:00' }])).toEqual(['Ms. Lee', 'Grandma']);
 });
 
 describe('cleanSchedule', () => {

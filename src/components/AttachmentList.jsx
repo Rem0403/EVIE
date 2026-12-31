@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon.jsx';
 import ImagePreview from './ImagePreview.jsx';
-import { formatBytes, kindOf, loadAttachment } from '../lib/attachments.js';
+import { allowedType, formatBytes, kindOf, loadAttachment } from '../lib/attachments.js';
 import { shareOrDownload } from '../lib/export.js';
 
 const ICON = { image: 'photo', pdf: 'doc', file: 'doc' };
@@ -20,9 +20,11 @@ export default function AttachmentList({ items = NONE, on, onRemove, label = 'At
         if (!live) return;
         setBlobs(new Map(pairs.map(([id, b]) => {
           if (!b) return [id, null];
-          const url = URL.createObjectURL(b);
+          // Opened as the kind it was let in as. Files added before kinds were checked may have none: no Open.
+          const type = allowedType(b.type, items.find((it) => it.id === id).name);
+          const url = URL.createObjectURL(type ? b.slice(0, b.size, type) : b);
           urls.push(url);
-          return [id, { blob: b, url }];
+          return [id, { blob: b, url, canOpen: !!type }];
         })));
       });
     return () => {
@@ -53,7 +55,7 @@ export default function AttachmentList({ items = NONE, on, onRemove, label = 'At
                 {!here && blobs.size > 0 && <span className="list-sub">Saved on {(it.on || on) ? `${it.on || on}’s` : 'another'} phone</span>}
               </span>
               <span className="attach-size">{formatBytes(it.size)}</span>
-              {here && kind !== 'image' && (
+              {here?.canOpen && kind !== 'image' && (
                 <a className="attach-action" href={here.url} target="_blank" rel="noopener noreferrer" aria-label={`Open ${it.name}`}>Open</a>
               )}
               {here && (

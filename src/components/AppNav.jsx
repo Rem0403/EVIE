@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { versionText } from '../lib/version.js';
 import BottomBar from './BottomBar.jsx';
 import ColorSelector from './ColorSelector.jsx';
+import Feedback from './Feedback.jsx';
 import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 import TimerNotice from './TimerNotice.jsx';
+import { feedbackOn } from '../lib/feedback.js';
 import { showToast } from '../lib/toast.js';
 import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
@@ -19,6 +21,7 @@ const DOUBLE_TAP_MS = 400;
 
 const QUICK_TYPES = [
   ['med', 'Medication'],
+  ['sideeffect', 'Side effect'],
   ['sleep', 'Sleep'],
   ['behavior', 'Behavior'],
   ['goal', 'Goal'],
@@ -31,12 +34,14 @@ const QUICK_TYPES = [
 export const openLogSheet = () => window.dispatchEvent(new Event('evie-open-log'));
 
 export default function AppNav({
-  circle, me, resources = [], goals = [], demo, active, tab = active, email = '', photo = '', onProfile,
-  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onReminders, onSupport, onGoals, onInvite, onPeople, onPrivacy, onHelp,
+  circle, me, resources = [], goals = [], questions = [], demo, active, tab = active, email = '', photo = '', onProfile,
+  onHome, onSummary, onSeizure, onQuickLog, onCarePlan, onSchedule, onReminders, onSupport, onGoals, onQuestions, onInvite, onPeople, onPrivacy, onHelp,
   onGoogle, onSignOut, onExit, onLeave,
 }) {
   const [sheet, setSheet] = useState(null); // 'log' | 'more' | null
   const [leaving, setLeaving] = useState(false); // it's sliding away: the bar's highlight goes back at once
+  const [feedback, setFeedback] = useState(false);
+  const endFeedback = useCallback(() => setFeedback(false), []);
   const openedAt = useRef(0);
   function open(name) {
     openedAt.current = Date.now();
@@ -66,7 +71,7 @@ export default function AppNav({
     if (!window.confirm('Add a demo week of entries to this circle?')) return;
     setSeeding(true);
     try {
-      await seedDemo(circle, me, { hasResources: resources.length > 0, hasGoals: goals.length > 0 });
+      await seedDemo(circle, me, { hasResources: resources.length > 0, hasGoals: goals.length > 0, hasQuestions: questions.length > 0 });
     } catch (err) {
       console.error(err);
       showToast("Couldn't load demo data.");
@@ -110,6 +115,8 @@ export default function AppNav({
         onMore={toggle('more', moreSheet)}
       />
 
+      {feedback && <Feedback onClose={endFeedback} />}
+
       {sheet === 'log' && (
         <div className="sheet-backdrop" onClick={logSheet.dismiss}>
           <div ref={logSheet.ref} {...logSheet.handlers} className="sheet" role="dialog" aria-modal="true" aria-label="Log" onClick={(e) => e.stopPropagation()}>
@@ -141,6 +148,7 @@ export default function AppNav({
             <div className="group">
               <button className="list-row" onClick={andClose(onCarePlan)}>Care plan<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onGoals)}>Goals<Icon name="chevron" size={18} /></button>
+              <button className="list-row" onClick={andClose(onQuestions)}>Questions for the doctor<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onSchedule)}>Caregiver schedule<Icon name="chevron" size={18} /></button>
               {onReminders && (
                 <button className="list-row" onClick={andClose(onReminders)}>Reminders<Icon name="chevron" size={18} /></button>
@@ -174,6 +182,7 @@ export default function AppNav({
             </div>
             <div className="group">
               {onHelp && <button className="list-row" onClick={andClose(onHelp)}>Help<Icon name="chevron" size={18} /></button>}
+              {feedbackOn() && <button className="list-row" onClick={andClose(() => setFeedback(true))}>Send feedback<Icon name="chevron" size={18} /></button>}
               <button className="list-row" onClick={andClose(onPrivacy)}>Privacy<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onExit)}>Exit EVIE</button>
               <button className="list-row danger" onClick={andClose(onLeave)}>Leave this circle</button>

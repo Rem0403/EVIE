@@ -3,12 +3,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'e1') }));
+vi.mock('../data/circles.js', () => ({ changeOwnChoice: vi.fn(() => Promise.resolve()) }));
 vi.mock('../data/clips.js', () => ({ attachClip: vi.fn() }));
 vi.mock('../lib/timerNotice.js', () => ({ followTimer: vi.fn(() => stopFollowing) }));
 const stopFollowing = vi.hoisted(() => vi.fn());
 
 import LogSeizure from './LogSeizure.jsx';
 import { addEntry } from '../data/entries.js';
+import { changeOwnChoice } from '../data/circles.js';
 import { followTimer } from '../lib/timerNotice.js';
 
 const T0 = new Date(2026, 8, 26, 7, 0).getTime();
@@ -176,13 +178,50 @@ it('shows each type with a short summary and a full guide behind the info button
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
-it('records a seizure that happened during sleep', () => {
-  render(<LogSeizure {...props()} />);
+// To the last step, with its menu open.
+function toAfter(own = {}) {
+  render(<LogSeizure {...props()} {...own} />);
   fireEvent.click(screen.getByText('Stop'));
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
   fireEvent.click(screen.getByText('Next'));
-  fireEvent.click(screen.getByRole('button', { name: /asleep/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^How are they now/ }));
+}
+const after = (name) => fireEvent.click(screen.getByRole('menuitemcheckbox', { name }));
+
+it('records how they were afterward, and a seizure that happened during sleep', () => {
+  toAfter();
+  after('Sleepy or tired');
+  after('Confused');
+  after('Happened while asleep');
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.click(screen.getByText('Save seizure'));
+  expect(addEntry.mock.lastCall[1]).toMatchObject({ after: ['sleepy', 'confused'], duringSleep: true });
+});
+
+it('takes your own words after “Other:”, and keeps them for next time', () => {
+  toAfter({ circle: { id: 'c1', profile: { seizureAfter: ['Humming'] } } });
+  after('Humming');
+  fireEvent.change(screen.getByLabelText('Other: How are they now?'), { target: { value: 'Wants the dog' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  expect(changeOwnChoice).toHaveBeenCalledWith('c1', 'seizureAfter', { add: 'Wants the dog' });
+  fireEvent.click(screen.getByText('Save seizure'));
+  expect(addEntry.mock.lastCall[1]).toMatchObject({ after: ['Humming', 'Wants the dog'], duringSleep: undefined });
+});
+
+it('says to call for help when they can’t breathe well or won’t wake, and to check the plan when hurt', () => {
+  toAfter();
+  after('Hurt');
+  expect(screen.getByRole('alert').textContent).toMatch(/Follow their seizure plan/);
+  fireEvent.click(screen.getByRole('button', { name: /^How are they now/ }));
+  after('Won’t wake up');
+  expect(screen.getByRole('alert').textContent).toMatch(/Call emergency services now/);
+  expect(screen.getByRole('link', { name: 'Call 911' }).getAttribute('href')).toBe('tel:911');
+});
+
+it('keeps the answer from a seizure that was being logged before the menu existed', () => {
+  localStorage.setItem('evie.seizureDraft', JSON.stringify({ startMs: T0 - 60000, stopMs: T0, step: 4, duringSleep: true, savedAt: T0 }));
+  render(<LogSeizure {...props()} />);
   fireEvent.click(screen.getByText('Save seizure'));
   expect(addEntry.mock.lastCall[1].duringSleep).toBe(true);
 });

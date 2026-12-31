@@ -1,4 +1,4 @@
-import { buildDemoWeek, DEMO_CARE_PLAN, DEMO_GOALS, demoGoalPractice, demoResources } from './demoWeek.js';
+import { buildDemoWeek, DEMO_CARE_PLAN, DEMO_GOALS, DEMO_QUESTIONS, demoGoalPractice, demoResources } from './demoWeek.js';
 import { demoEntries, demoPersonResources, demoPractice } from './demoBuild.js';
 
 // The made-up people "Try a demo" chooses from. Names, contacts and 555 numbers are invented; the
@@ -7,21 +7,24 @@ import { demoEntries, demoPersonResources, demoPractice } from './demoBuild.js';
 //
 // nights: usual bedtime and wake time, and the poor nights by days ago. moments: always happen,
 // [days ago, time, entry]. extras: a few are picked each time. handoffs: who's with them.
+// questions: for the doctor, still to ask.
 // goals: the usual time, how it's going (demoBuild.js), and any days ago it can't have been tried.
 const seizure = (seizureType, durationSec, rest = {}) => ({ type: 'seizure', seizureType, durationSec, ...rest });
 const behavior = (kind, note, rest = {}) => ({ type: 'behavior', kind, note, ...rest });
+const sideEffect = (effects, note, rest = {}) => ({ type: 'sideeffect', medName: 'Keppra (Levetiracetam)', effects, note, ...rest });
 const goodDay = (note) => behavior('good_day', note);
 const memo = (note) => ({ type: 'note', note });
 const goal = (title, area, time, trend, rest = {}) => ({ title, area, status: 'active', details: '', workingWith: '', time, trend, ...rest });
+const ask = (text) => ({ text });
 const med = (name, dose, times, purpose, notes = '') => ({ name, dose, times, purpose, notes });
-const contact = (name, role, phone) => ({ name, role, phone });
+const contact = (name, role, phone, doctorType) => ({ name, role, ...(doctorType && { doctorType }), phone });
 const shift = (name, days, start, end, note = '') => ({ name, days, start, end, note });
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 
 const fenix = {
   key: 'fenix', name: 'Fenix', about: 'Fenix, 6. Autism, uses a talking tablet.', icon: 'rocket', iconColor: 'blue',
-  meds: [med('melatonin', '1 mg', ['19:30'], 'sleep', 'Half an hour before bed')],
+  meds: [med('Melatonin', '1 mg', ['19:30'], 'sleep', 'Half an hour before bed')],
   profile: {
     diagnoses: ['autism', 'sleep_problems'], diagnosisOther: '', communication: 'aac',
     helps: 'His tablet always charged and in reach. Swinging, firm hugs when he asks, his train book.',
@@ -63,6 +66,7 @@ const fenix = {
     goal('Try one bite of a new food', 'other', '18:00', 'steady', { details: 'Touching or smelling it counts as with help.' }),
     goal('Hold hands in the parking lot', 'regulation', '15:20', 'improving', { status: 'met' }),
   ],
+  questions: [ask('Could a swim class make him safer near water, or is it too soon?'), ask('Is melatonin fine to keep using every night?')],
   resources: [
     { name: 'Occupational therapy', category: 'medical', status: 'waitlisted', phone: '555-0166', nextStep: 'Ask if there are any cancellations', due: 0, note: 'About four months’ wait.' },
     { name: 'Project Lifesaver', category: 'services', status: 'want', url: 'https://projectlifesaver.org/', nextStep: 'Ask if our sheriff’s office has tracking bracelets', due: 4 },
@@ -72,7 +76,7 @@ const fenix = {
 
 const nathan = {
   key: 'nathan', name: 'Nathan', about: 'Nathan, 34. Epilepsy, lives on his own.', icon: 'music', iconColor: 'gold',
-  meds: [med('lamotrigine (Lamictal)', '150 mg', ['08:00', '20:00'], 'seizures', 'Never stop it suddenly. Rash: call the doctor the same day')],
+  meds: [med('Lamotrigine (Lamictal)', '150 mg', ['08:00', '20:00'], 'seizures', 'Never stop it suddenly. Rash: call the doctor the same day')],
   profile: {
     diagnoses: ['epilepsy'], diagnosisOther: 'Memory trouble after seizures', communication: 'speaks',
     helps: 'Speak calmly and tell him what happened. He’s confused for about 15 minutes, then wants quiet.',
@@ -80,7 +84,7 @@ const nathan = {
     allergies: 'None known',
     rescuePlan: 'Staring or wandering: stay with him and guide him away from the street. Longer than 5 minutes, or two in a row: Nayzilam as prescribed, and call 911.',
     routine: 'Works 9 to 5 at the print shop. Pillbox filled on Sundays.',
-    contacts: [contact('Denise (sister)', 'family', '555-0118'), contact('Dr. Whitfield (neurology)', 'neurologist', '555-0123'), contact('Ray (upstairs)', 'other', '555-0136')],
+    contacts: [contact('Denise (sister)', 'family', '555-0118'), contact('Dr. Whitfield (neurology)', 'doctor', '555-0123', 'neurologist'), contact('Ray (upstairs)', 'other', '555-0136')],
   },
   schedule: [
     shift('Denise', WEEKDAYS, '19:45', '20:30', 'Calls about the evening dose'),
@@ -112,6 +116,7 @@ const nathan = {
     goal('Write down each aura as it happens', 'learning', '21:30', 'steady', { workingWith: 'Dr. Whitfield', details: 'Time, what it felt like, what he was doing.' }),
     goal('Tell one coworker what to do in a seizure', 'social', '12:30', 'improving', { status: 'met' }),
   ],
+  questions: [ask('Can the memory trouble after a seizure be helped?'), ask('Is it safe for me to cook on the stove alone?')],
   resources: [
     { name: 'Vocational rehabilitation', category: 'jobs', status: 'waitlisted', url: 'https://rsa.ed.gov/about/states', nextStep: 'Send the form about job accommodations', due: 0 },
     { name: 'Reduced-fare paratransit', category: 'services', status: 'using', phone: '555-0171', note: 'Book the day before.' },
@@ -122,8 +127,8 @@ const nathan = {
 const carleigh = {
   key: 'carleigh', name: 'Carleigh', about: 'Carleigh, 15. Epilepsy and anxiety.', icon: 'art', iconColor: 'pink',
   meds: [
-    med('Keppra (levetiracetam)', '1,000 mg', ['07:15', '19:15'], 'seizures', 'Watch her mood on this one'),
-    med('Zoloft (sertraline)', '50 mg', ['07:15'], 'anxiety'),
+    med('Keppra (Levetiracetam)', '1,000 mg', ['07:15', '19:15'], 'seizures', 'Watch her mood on this one'),
+    med('Zoloft (Sertraline)', '50 mg', ['07:15'], 'anxiety'),
   ],
   profile: {
     diagnoses: ['epilepsy', 'anxiety'], diagnosisOther: 'Juvenile myoclonic epilepsy', communication: 'speaks',
@@ -132,7 +137,7 @@ const carleigh = {
     allergies: 'Amoxicillin',
     rescuePlan: 'Arm jerks alone: sit her down and let them pass. Full seizure over 5 minutes, or a second one: Nayzilam as prescribed, and call 911.',
     routine: 'Up at 6:45 on school days. Jerks are worst in the first hour after waking.',
-    contacts: [contact('Mom', 'family', '555-0104'), contact('Dr. Haddad (neurology)', 'neurologist', '555-0119'), contact('Nurse Bell (school)', 'school', '555-0147')],
+    contacts: [contact('Mom', 'family', '555-0104'), contact('Dr. Haddad (neurology)', 'doctor', '555-0119', 'neurologist'), contact('Nurse Bell (school)', 'school', '555-0147')],
   },
   schedule: [
     shift('Mom', WEEKDAYS, '06:30', '07:45', 'Meds and a ride to school'),
@@ -148,6 +153,9 @@ const carleigh = {
     [1, '07:05', seizure('unknown', 8, { triggers: ['poor_sleep', 'stress'], note: 'Jerks while brushing her hair. Up late studying.' })],
     [2, '20:30', behavior('anxious', 'Chemistry test tomorrow. Says she can’t stop worrying about having one in class.', { before: ['upset', 'demand'], helped: ['comfort'], length: 'gt30', intensity: 'moderate' })],
     [6, '12:00', memo('Slept until noon, headache and sore. Missed school.')],
+    [9, '06:50', { type: 'medchange', medName: 'Keppra (Levetiracetam)', change: 'changed', from: '750 mg', to: '1,000 mg', note: 'Dr. Haddad raised it after last month’s seizure.' }],
+    [7, '16:40', sideEffect(['sleepy'], 'Asleep on the couch by four.', { intensity: 'mild' })],
+    [3, '18:20', sideEffect(['sleepy', 'mood'], 'Snapped at everyone at dinner, then said she was sorry.', { intensity: 'moderate' })],
   ],
   extras: [
     [9, '16:30', goodDay('Finished her painting for the art show.')],
@@ -166,6 +174,7 @@ const carleigh = {
     goal('Ask the neurologist one question herself', 'communication', '17:00', 'early', { workingWith: 'Mom', details: 'Practice at home. She wants to ask about driving.' }),
     goal('Use her breathing exercise before a test', 'regulation', '08:10', 'improving', { workingWith: 'school counselor' }),
   ],
+  questions: [ask('Could the Keppra be affecting my mood?'), ask('How long without a seizure before I can learn to drive?')],
   resources: [
     { name: '504 plan', category: 'school', status: 'waitlisted', phone: '555-0150', nextStep: 'Send the neurologist’s letter to the school', due: 0, note: 'Later start for tests, and no penalty for seizure days.' },
     { name: 'Teen epilepsy group', category: 'community', status: 'want', url: 'https://www.epilepsy.com/', nextStep: 'Ask Carleigh if she’d like to try it', due: 6 },
@@ -176,8 +185,8 @@ const carleigh = {
 const noelle = {
   key: 'noelle', name: 'Noelle', about: 'Noelle, 12. Rett syndrome, uses eye gaze.', icon: 'dove', iconColor: 'lavender',
   meds: [
-    med('levetiracetam (Keppra)', '500 mg (5 ml)', ['08:00', '20:00'], 'seizures', 'By feeding tube, flush after'),
-    med('Miralax (polyethylene glycol 3350)', '17 g', ['16:00'], 'constipation', 'Mixed in water, by tube'),
+    med('Levetiracetam (Keppra)', '500 mg (5 ml)', ['08:00', '20:00'], 'seizures', 'By feeding tube, flush after'),
+    med('Miralax (Polyethylene glycol 3350)', '17 g', ['16:00'], 'constipation', 'Mixed in water, by tube'),
   ],
   profile: {
     diagnoses: ['rett', 'epilepsy'], diagnosisOther: 'Scoliosis, feeding tube', communication: 'aac',
@@ -186,7 +195,7 @@ const noelle = {
     allergies: 'Latex',
     rescuePlan: 'She has breath-holding spells that aren’t seizures: stay calm, they pass in under a minute. A seizure over 5 minutes: call 911.',
     routine: 'Tube feeds at 8, 12, 4 and 8. Stander after school. Turned twice overnight.',
-    contacts: [contact('Mom', 'family', '555-0106'), contact('Dr. Acheampong (neurology)', 'neurologist', '555-0125'), contact('Kira (nurse)', 'caregiver', '555-0139')],
+    contacts: [contact('Mom', 'family', '555-0106'), contact('Dr. Acheampong (neurology)', 'doctor', '555-0125', 'neurologist'), contact('Kira (nurse)', 'caregiver', '555-0139')],
   },
   schedule: [
     shift('Mom', EVERY_DAY, '06:30', '08:30', 'Feed, meds, dressed'),
@@ -220,6 +229,7 @@ const noelle = {
     goal('Take ten steps in her walker', 'movement', '16:50', 'early', { workingWith: 'physical therapist' }),
     goal('Choose her outfit from two', 'daily_living', '07:10', 'improving', { status: 'met' }),
   ],
+  questions: [ask('How do we tell breath-holding from a seizure at night?'), ask('Could her levetiracetam dose need to change as she grows?')],
   resources: [
     { name: 'International Rett Syndrome Foundation', category: 'parent', status: 'using', url: 'https://www.rettsyndrome.org/' },
     { name: 'Wheelchair van grant', category: 'services', status: 'waitlisted', phone: '555-0168', nextStep: 'Send two quotes for the ramp', due: 0 },
@@ -230,8 +240,8 @@ const noelle = {
 const kane = {
   key: 'kane', name: 'Kane', about: 'Kane, 19. Autism and ADHD, first job.', icon: 'mountain', iconColor: 'earth',
   meds: [
-    med('Concerta (methylphenidate XR)', '36 mg', ['07:30'], 'ADHD', 'With breakfast. Not after noon'),
-    med('melatonin', '3 mg', ['22:00'], 'sleep'),
+    med('Concerta (Methylphenidate XR)', '36 mg', ['07:30'], 'ADHD', 'With breakfast. Not after noon'),
+    med('Melatonin', '3 mg', ['22:00'], 'sleep'),
   ],
   profile: {
     diagnoses: ['autism', 'adhd', 'anxiety'], diagnosisOther: '', communication: 'speaks',
@@ -271,6 +281,7 @@ const kane = {
     goal('Get up with his own alarm', 'daily_living', '07:25', 'improving', { status: 'met' }),
     goal('Learn to drive', 'learning', '16:00', 'early', { status: 'paused', details: 'His choice. Back to it in spring.' }),
   ],
+  questions: [ask('Could the Concerta be keeping him up at night?'), ask('What should he do if he forgets the morning dose?')],
   resources: [
     { name: 'Vocational rehabilitation', category: 'jobs', status: 'using', url: 'https://rsa.ed.gov/about/states', note: 'Pays for the job coach until June.' },
     { name: 'Supported decision-making agreement', category: 'legal', status: 'want', url: 'https://supporteddecisions.org/about-supported-decision-making/', nextStep: 'Read it through with Kane', due: 2 },
@@ -281,9 +292,9 @@ const kane = {
 const laurie = {
   key: 'laurie', name: 'Laurie', about: 'Laurie, 72. Epilepsy after a stroke.', icon: 'seedling', iconColor: 'gold',
   meds: [
-    med('levetiracetam (Keppra)', '500 mg', ['08:00', '20:00'], 'seizures'),
-    med('Eliquis (apixaban)', '5 mg', ['08:00', '20:00'], 'preventing another stroke', 'Blood thinner. Don’t skip'),
-    med('atorvastatin (Lipitor)', '40 mg', ['20:00'], 'cholesterol'),
+    med('Levetiracetam (Keppra)', '500 mg', ['08:00', '20:00'], 'seizures'),
+    med('Eliquis (Apixaban)', '5 mg', ['08:00', '20:00'], 'preventing another stroke', 'Blood thinner. Don’t skip'),
+    med('Atorvastatin (Lipitor)', '40 mg', ['20:00'], 'cholesterol'),
   ],
   profile: {
     diagnoses: ['epilepsy'], diagnosisOther: 'Stroke, atrial fibrillation, trouble finding words', communication: 'some_words',
@@ -292,7 +303,7 @@ const laurie = {
     allergies: 'Sulfa drugs',
     rescuePlan: 'Seizure over 5 minutes, or if she hits her head (she’s on a blood thinner): call 911. A drooping face or new weakness could be another stroke: call 911 straight away.',
     routine: 'Garden after breakfast, rest at 1, exercises at 3.',
-    contacts: [contact('Carol (daughter)', 'family', '555-0111'), contact('Dr. Banerjee (neurology)', 'neurologist', '555-0126'), contact('Joan (home aide)', 'caregiver', '555-0135')],
+    contacts: [contact('Carol (daughter)', 'family', '555-0111'), contact('Dr. Banerjee (neurology)', 'doctor', '555-0126', 'neurologist'), contact('Joan (home aide)', 'caregiver', '555-0135')],
   },
   schedule: [
     shift('Joan (home aide)', [1, 3, 5], '08:00', '13:00', 'Meds, shower, lunch'),
@@ -326,6 +337,7 @@ const laurie = {
     goal('Button her cardigan with her right hand', 'daily_living', '08:30', 'early', { workingWith: 'occupational therapist' }),
     goal('Walk to the garden gate with her walker', 'movement', '15:00', 'steady'),
   ],
+  questions: [ask('Is she safe to garden on her own?'), ask('Which signs mean a seizure, and which mean another stroke?')],
   resources: [
     { name: 'Area Agency on Aging', category: 'services', status: 'waitlisted', url: 'https://eldercare.acl.gov/', nextStep: 'Ask about respite for Carol', due: 0 },
     { name: 'Stroke support group', category: 'community', status: 'using', note: 'Second Tuesday, at the hospital.' },
@@ -336,8 +348,8 @@ const laurie = {
 const trent = {
   key: 'trent', name: 'Trent', about: 'Trent, 27. Autism, epilepsy, group home.', icon: 'ball', iconColor: 'blue',
   meds: [
-    med('Depakote (valproate)', '500 mg', ['08:00', '20:00'], 'seizures', 'Swallow whole, with food'),
-    med('risperidone (Risperdal)', '1 mg', ['20:00'], 'irritability', 'Weight checked monthly'),
+    med('Depakote (Valproate)', '500 mg', ['08:00', '20:00'], 'seizures', 'Swallow whole, with food'),
+    med('Risperidone (Risperdal)', '1 mg', ['20:00'], 'irritability', 'Weight checked monthly'),
   ],
   profile: {
     diagnoses: ['autism', 'epilepsy', 'intellectual_disability'], diagnosisOther: '', communication: 'non_speaking',
@@ -346,7 +358,7 @@ const trent = {
     allergies: 'Codeine',
     rescuePlan: 'His seizures are mostly in his sleep. Turn him on his side and stay. Over 5 minutes, or a second one: Valtoco as prescribed, and call 911.',
     routine: 'Day program Monday to Thursday. Checked every 30 minutes overnight.',
-    contacts: [contact('House manager', 'caregiver', '555-0130'), contact('Yvonne (mother)', 'family', '555-0115'), contact('Dr. Kowalski (neurology)', 'neurologist', '555-0122')],
+    contacts: [contact('House manager', 'caregiver', '555-0130'), contact('Yvonne (mother)', 'family', '555-0115'), contact('Dr. Kowalski (neurology)', 'doctor', '555-0122', 'neurologist')],
   },
   schedule: [
     shift('Tasha (day staff)', EVERY_DAY, '07:00', '15:00'),
@@ -380,6 +392,7 @@ const trent = {
     goal('Brush his teeth with one reminder', 'daily_living', '20:20', 'early', { details: 'Soft brush on the left side for now.' }),
     goal('Choose dinner from two pictures', 'daily_living', '16:30', 'improving'),
   ],
+  questions: [ask('Could his jaw or a tooth be why he hits his face?'), ask('Do the overnight checks need to be every 30 minutes?')],
   resources: [
     { name: 'Dentist for adults with disabilities', category: 'medical', status: 'using', phone: '555-0157', nextStep: 'Check-up for the new filling', due: 8 },
     { name: 'Special Olympics soccer', category: 'community', status: 'want', url: 'https://www.specialolympics.org/', nextStep: 'Get the health form signed', due: 0 },
@@ -389,7 +402,7 @@ const trent = {
 
 const callie = {
   key: 'callie', name: 'Callie', about: 'Callie, 9. Absence epilepsy and ADHD.', icon: 'star', iconColor: 'gold',
-  meds: [med('ethosuximide (Zarontin)', '250 mg', ['07:30', '19:00'], 'absence seizures', 'With food, it upsets her stomach')],
+  meds: [med('Ethosuximide (Zarontin)', '250 mg', ['07:30', '19:00'], 'absence seizures', 'With food, it upsets her stomach')],
   profile: {
     diagnoses: ['epilepsy', 'adhd'], diagnosisOther: 'Childhood absence epilepsy', communication: 'speaks',
     helps: 'Repeat what she missed without making a fuss. Movement breaks.',
@@ -397,7 +410,7 @@ const callie = {
     allergies: 'None known',
     rescuePlan: 'Absences are over in seconds: stay near and log it. If one goes past 5 minutes, or she has a full convulsion: call 911.',
     routine: 'School 8:15 to 2:45, then after-school club. Reading at 7:15.',
-    contacts: [contact('Baba', 'family', '555-0105'), contact('Dr. Sorensen (neurology)', 'neurologist', '555-0124'), contact('Mr. Diaz (teacher)', 'school', '555-0148')],
+    contacts: [contact('Baba', 'family', '555-0105'), contact('Dr. Sorensen (neurology)', 'doctor', '555-0124', 'neurologist'), contact('Mr. Diaz (teacher)', 'school', '555-0148')],
   },
   schedule: [
     shift('Baba', WEEKDAYS, '06:45', '08:15', 'Breakfast, meds, school run'),
@@ -435,6 +448,7 @@ const callie = {
     goal('Finish her morning checklist', 'daily_living', '07:45', 'steady', { details: 'Teeth, bag, water bottle, shoes.' }),
     goal('Say “I missed that, can you repeat it?”', 'communication', '11:00', 'early', { workingWith: 'Mr. Diaz (teacher)' }),
   ],
+  questions: [ask('Will she grow out of these?'), ask('Can she have extra time on tests because of the absences?')],
   resources: [
     { name: '504 plan', category: 'school', status: 'using', phone: '555-0151', note: 'Written instructions and extra time.' },
     { name: 'Reading tutor', category: 'school', status: 'waitlisted', phone: '555-0160', nextStep: 'Ask about the Tuesday spot', due: 0 },
@@ -445,8 +459,8 @@ const callie = {
 const evie = {
   key: 'evie', name: 'Evie', about: 'Evie, 11. Lennox–Gastaut, drop seizures.', icon: 'dog', iconColor: 'green',
   meds: [
-    med('Banzel (rufinamide)', '400 mg', ['08:00', '20:00'], 'seizures', 'With food'),
-    med('clobazam (Onfi)', '10 mg', ['08:00', '20:00'], 'seizures'),
+    med('Banzel (Rufinamide)', '400 mg', ['08:00', '20:00'], 'seizures', 'With food'),
+    med('Clobazam (Onfi)', '10 mg', ['08:00', '20:00'], 'seizures'),
   ],
   profile: {
     diagnoses: ['lennox_gastaut', 'epilepsy', 'intellectual_disability'], diagnosisOther: '', communication: 'some_words',
@@ -455,7 +469,7 @@ const evie = {
     allergies: 'None known',
     rescuePlan: 'Drops: check her head and mouth, then log it. Any seizure over 5 minutes, or drops that keep coming: Valtoco as prescribed, and call 911.',
     routine: 'Weighed meals at 7:30, 12 and 6. Swipe her VNS magnet when a seizure starts.',
-    contacts: [contact('Mami', 'family', '555-0107'), contact('Dr. Feldman (neurology)', 'neurologist', '555-0120'), contact('Keto dietitian', 'doctor', '555-0145')],
+    contacts: [contact('Mami', 'family', '555-0107'), contact('Dr. Feldman (neurology)', 'doctor', '555-0120', 'neurologist'), contact('Keto dietitian', 'doctor', '555-0145')],
   },
   schedule: [
     shift('Mami', EVERY_DAY, '06:30', '08:30', 'Weigh breakfast, meds'),
@@ -491,6 +505,7 @@ const evie = {
     goal('Say or point to “hungry”', 'communication', '15:50', 'steady', { workingWith: 'speech therapist' }),
     goal('Move from chair to couch with one hand held', 'movement', '18:45', 'early', { workingWith: 'physical therapist', details: 'Always with the helmet and someone behind her.' }),
   ],
+  questions: [ask('Is it time to talk about the VNS settings?'), ask('Can the rescue plan go to her new aide in writing?')],
   resources: [
     { name: 'LGS Foundation', category: 'parent', status: 'using', url: 'https://www.lgsfoundation.org/' },
     { name: 'New helmet fitting', category: 'medical', status: 'waitlisted', phone: '555-0155', nextStep: 'Call about the insurance approval', due: 0 },
@@ -505,13 +520,14 @@ const fromOutline = (p) => ({
   entries: (now, me, rand) => demoEntries(p, now, me, rand),
   practice: (now, me, goals, rand) => demoPractice(p, now, me, goals, rand),
   resources: (now, me) => demoPersonResources(p, now, me),
+  questions: p.questions,
 });
 
 // Maya's week is the same every time: it's the one shown on stage (Load demo week, DEMO.md).
 export const MAYA = {
   key: 'maya', name: 'Maya', about: 'Maya, 8. Epilepsy and autism.', icon: 'rainbow', iconColor: 'lavender',
   carePlan: DEMO_CARE_PLAN, goals: DEMO_GOALS,
-  entries: buildDemoWeek, practice: demoGoalPractice, resources: demoResources,
+  entries: buildDemoWeek, practice: demoGoalPractice, resources: demoResources, questions: DEMO_QUESTIONS,
 };
 
 export const DEMO_PEOPLE = [MAYA, ...[laurie, nathan, trent, carleigh, noelle, callie, fenix, kane, evie].map(fromOutline)];

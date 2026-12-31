@@ -5,12 +5,19 @@ import Icon from './Icon.jsx';
 // each pick is a chip with its own ×), or one key (picking closes it; picking it again clears it, unless required).
 // After beui.dev's Dropdown Menu and Multi Select (MIT License, © 2026 Saurabh Chauhan), redrawn in CSS under
 // "Pick menu" in styles.css. No search box: it would open the phone's keyboard over a short list.
-export default function PickMenu({ title, options, value, onChange, required = false }) {
+// With several, the family can add choices of their own after "Other:". own lists them, onAdd(text) and onForget(text)
+// change them. titleHidden: the title is only for screen readers, when a heading above asks already. closeOn: choices that
+// close the menu, because what the page then says can't wait.
+export default function PickMenu({ title, options, value, onChange, required = false, placeholder = 'Optional', own = [], onAdd, onForget, titleHidden = false, closeOn = [] }) {
+  const [text, setText] = useState('');
   const [state, setState] = useState('closed'); // closed | open | closing (still folding away)
   const [place, setPlace] = useState(null); // where the menu goes, in the box
   const box = useRef(null);
   const row = useRef(null);
-  const menu = useRef(null);
+  const menu = useRef(null); // the panel
+  const list = useRef(null); // the choices in it
+  const chips = useRef(null);
+  const count = useRef(0);
   const byKey = useRef(false); // keys want the first choice focused, and no waiting
   const id = useId();
   const open = state === 'open';
@@ -21,24 +28,36 @@ export default function PickMenu({ title, options, value, onChange, required = f
   const items = () => [...menu.current.querySelectorAll('[role^="menuitem"]')];
   const focusRow = () => row.current.focus({ preventScroll: true });
 
-  // Below the field if it fits there above the bottom bar (the Seizure button is never covered), or else on the
-  // roomier side, scrolling if it has to. Set in pixels once, so a new line of chips never moves the choices
-  // from under a finger.
+  // Below the field if it fits there above the bottom bar (the Seizure button is never covered; nor is Save on the seizure page), or else on the
+  // roomier side, scrolling if it has to.
   useLayoutEffect(() => {
     if (!open) return;
     const r = row.current.getBoundingClientRect();
     const top = box.current.getBoundingClientRect().top;
-    const floor = document.querySelector('.bottom-nav')?.getBoundingClientRect().top ?? window.innerHeight;
+    const floor = document.querySelector('.bottom-nav, .seizure-finish')?.getBoundingClientRect().top ?? window.innerHeight;
     const below = floor - r.bottom - 14;
     const above = r.top - 14;
-    const up = menu.current.scrollHeight > below && above > below;
+    const rest = menu.current.offsetHeight - list.current.offsetHeight; // the panel around the list
+    const height = list.current.scrollHeight + rest; // unclipped
+    const up = height > below && above > below;
+    let maxHeight = Math.max(up ? above : below, 150);
+    // If it has to scroll, it ends halfway through a choice, so it's plain there are more.
+    const one = items()[0].offsetHeight;
+    if (one && height > maxHeight && maxHeight - rest > one * 1.5) maxHeight -= (maxHeight - rest - one / 2) % one;
     setPlace({
       up,
-      maxHeight: Math.max(up ? above : below, 150),
+      maxHeight,
       ...(up ? { bottom: `calc(100% - ${r.top - top - 6}px)` } : { top: r.bottom - top + 6 }),
     });
-    (byKey.current ? items()[0] : menu.current).focus({ preventScroll: true });
+    (byKey.current ? items()[0] : list.current).focus({ preventScroll: true });
   }, [open]);
+
+  // The chips are one line that swipes sideways, so every field stays the same size: bring a new one into view.
+  useEffect(() => {
+    if (!multi) return;
+    if (value.length > count.current) chips.current.scrollLeft = chips.current.scrollWidth;
+    count.current = value.length;
+  }, [multi, value]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -51,13 +70,35 @@ export default function PickMenu({ title, options, value, onChange, required = f
     byKey.current = e.detail === 0; // a click made by Enter, Space or a screen reader
     setState(open ? 'closing' : 'open');
   };
-  const flip = (key) => onChange(value.includes(key) ? value.filter((v) => v !== key) : [...value, key]);
+  const flip = (key) => {
+    const adding = !value.includes(key);
+    onChange(adding ? [...value, key] : value.filter((v) => v !== key));
+    if (!adding || !closeOn.includes(key) || !open) return;
+    setState('closing');
+    focusRow();
+  };
+  const shown = onAdd ? options.filter(([key]) => key !== 'other' || isOn(key)) : options; // "Other:" takes its place
   const choose = (key) => {
     if (multi) { flip(key); return; }
     onChange(!required && value === key ? null : key);
     setState('closing');
     focusRow();
   };
+  const add = () => {
+    const word = text.trim().replace(/\s+/g, ' ');
+    if (!word) return;
+    const same = (s) => s.toLowerCase() === word.toLowerCase();
+    const known = options.find(([key, label]) => same(key) || same(label))?.[0] ?? own.find(same);
+    if (!known) onAdd(word);
+    else if (!value.includes(known)) flip(known);
+    setText('');
+  };
+  const choice = (key, label) => (
+    <button key={key} type="button" role={multi ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn(key)} tabIndex={-1}
+      onClick={() => choose(key)}>
+      {label}<Icon name="check" size={16} />
+    </button>
+  );
   const onKeyDown = (e) => {
     if (!open) {
       if (e.key !== 'ArrowDown' || e.target !== row.current) return;
@@ -67,9 +108,15 @@ export default function PickMenu({ title, options, value, onChange, required = f
       return;
     }
     if (e.key === 'Escape' || e.key === 'Tab') {
-      if (e.key === 'Escape') e.preventDefault();
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); } // only the menu, not the sheet around it
       setState('closed');
       focusRow(); // Tab goes on from here
+      return;
+    }
+    if (e.target.tagName === 'INPUT') {
+      if (e.key !== 'Enter') return;
+      e.preventDefault(); // or it saves the whole form
+      add();
       return;
     }
     const all = items();
@@ -82,30 +129,44 @@ export default function PickMenu({ title, options, value, onChange, required = f
 
   return (
     <div ref={box} className="pick" data-state={state} onKeyDown={onKeyDown}>
-      <span id={`${id}-title`} className="pick-title">{title}</span>
+      <span id={`${id}-title`} className={titleHidden ? 'sr-only' : 'pick-title'}>{title}</span>
       <div className="pick-field">
-        {/* The button lies under the chips and fills the field, so a tap anywhere but an × opens the menu. */}
+        {/* The button lies under the chips and fills the field; a tap on the chips, but not an ×, opens the menu too. */}
         <button ref={row} type="button" id={`${id}-row`} className="pick-row" aria-haspopup="menu" aria-expanded={open}
           aria-labelledby={`${id}-title ${id}-value`} aria-controls={open ? `${id}-menu` : undefined} onClick={toggle}>
-          <span id={`${id}-value`} className={multi && picked ? 'sr-only' : picked ? 'pick-value' : 'pick-value muted'}>{picked || 'Optional'}</span>
+          <span id={`${id}-value`} className={multi && picked ? 'sr-only' : picked ? 'pick-value' : 'pick-value muted'}>{picked || placeholder}</span>
         </button>
-        {multi && value.map((key) => (
-          <span key={key} className="pick-chip">
-            <span aria-hidden="true">{labelFor(key).replace(/ \(.*\)$/, '')}</span>
-            <button type="button" aria-label={`Remove ${labelFor(key)}`} onClick={() => { flip(key); focusRow(); }}><Icon name="x" size={14} /></button>
-          </span>
-        ))}
+        {multi && (
+          <div ref={chips} className="pick-chips" hidden={!value.length} onClick={(e) => { if (!e.target.closest('button')) toggle(e); }}>
+            {value.map((key) => (
+              <span key={key} className="pick-chip">
+                <span aria-hidden="true">{labelFor(key).replace(/ \(.*\)$/, '')}</span>
+                <button type="button" aria-label={`Remove ${labelFor(key)}`} onClick={() => { flip(key); focusRow(); }}><Icon name="x" size={14} /></button>
+              </span>
+            ))}
+          </div>
+        )}
       </div>
       {state !== 'closed' && (
-        <div ref={menu} id={`${id}-menu`} role="menu" aria-label={title} tabIndex={-1} className="pick-menu" data-up={place?.up || undefined}
+        <div ref={menu} className="pick-menu" data-up={place?.up || undefined}
           style={place ? { top: place.top, bottom: place.bottom, maxHeight: place.maxHeight } : undefined} inert={open ? undefined : ''}
           onAnimationEnd={(e) => { if (e.target === menu.current && !open) setState('closed'); }}>
-          {options.map(([key, label]) => (
-            <button key={key} type="button" role={multi ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn(key)} tabIndex={-1}
-              onClick={() => choose(key)}>
-              {label}<Icon name="check" size={16} />
-            </button>
-          ))}
+          <div ref={list} id={`${id}-menu`} role="menu" aria-label={title} tabIndex={-1} className="pick-list">
+            {shown.map(([key, label]) => choice(key, label))}
+            {own.map((word) => (
+              <div key={word} role="none" className="pick-own">
+                {choice(word, word)}
+                <button type="button" role="menuitem" tabIndex={-1} aria-label={`Take ${word} off the list`} onClick={() => onForget(word)}><Icon name="x" size={14} /></button>
+              </div>
+            ))}
+          </div>
+          {onAdd && (
+            <div className="pick-add">
+              <span aria-hidden="true">Other:</span>
+              <input value={text} onChange={(e) => setText(e.target.value)} maxLength={40} placeholder="Type your own" aria-label={`Other: ${title}`} enterKeyHint="done" />
+              <button type="button" className="btn small" onClick={add}>Add</button>
+            </div>
+          )}
         </div>
       )}
     </div>

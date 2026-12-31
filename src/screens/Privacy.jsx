@@ -1,4 +1,5 @@
 import Icon from '../components/Icon.jsx';
+import { feedbackOn } from '../lib/feedback.js';
 
 // What EVIE keeps, where, who sees it, and how to remove it. Every statement here describes the
 // code as it is (see docs/DECISIONS.md); change this page in the same change as the behavior.
@@ -13,9 +14,10 @@ export default function Privacy({ onBack }) {
       <ul>
         <li>The names you type: yours, and the first name of the person the circle is for.</li>
         <li>How you’re involved, if you say: caregiver, family or friend, or your own words.</li>
-        <li>The care plan: seizure plan, allergies, diagnoses, medications and their photos, contacts, routines and documents’ names.</li>
-        <li>Logs: seizures, medications, sleep, behavior, goals, notes and handoffs, with who logged them and when.</li>
-        <li>The caregiver schedule and the family’s list of support programs.</li>
+        <li>The care plan: seizure plan, allergies, diagnoses, medications with their photos, refill dates and how much is left, contacts, routines and documents’ names.</li>
+        <li>Logs: seizures, medications and changes to them, side effects, sleep, behavior, goals, notes and handoffs, with who logged them and when.</li>
+        <li>Questions for the doctor, and what you write down of the answers.</li>
+        <li>The caregiver schedule, the hours people say they’re free, and the family’s list of support programs.</li>
         <li>If you choose Continue with Google, your Google email address, to recognize you on another phone.</li>
       </ul>
 
@@ -26,10 +28,11 @@ export default function Privacy({ onBack }) {
         <li><strong>Three kinds of photo are shared with the circle:</strong> profile pictures, the circle’s icon, and photos of medicines, in the care plan or with a logged dose. Before taking a medicine’s photo, keep the full name, address and prescription number out of the frame.</li>
         <li>Each phone keeps a copy of the circle so EVIE works without a signal.</li>
         <li>Medicine search happens on this phone: the medicine list comes with EVIE, so nothing you type in it is sent anywhere.</li>
-        <li>Medicine labels are read on this phone too: a label’s photo isn’t sent anywhere to be read. Only the medicine and strength you say yes to are filled in, and the rest of its text isn’t kept.</li>
+        <li>Medicine labels are read on this phone too: what the camera sees while scanning isn’t saved or sent, and a label’s photo isn’t sent anywhere to be read. Only the medicine and strength you say yes to are filled in, and the rest of its text isn’t kept.</li>
         <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>
         <li>Only if you tap it, <strong>Send reminders</strong> adds medicine times, follow-up dates and shift times to a calendar in your own Google account, titled with their first name and no other details. This phone remembers which calendar it made and what it sent, so it can tell you when the reminders are out of date.</li>
         <li>Only if you turn it on in More, this phone’s lock screen says a seizure timer is running and when it started, without anyone’s name. It comes from this phone, not a server.</li>
+        {feedbackOn() && <li>Only if you tap Send, <strong>Send feedback</strong> emails your message and EVIE’s version to the person who runs EVIE, through Google. Your name and your circle aren’t sent.</li>}
         <li>This phone remembers when you last opened the circle, to show what others logged since.</li>
       </ul>
 

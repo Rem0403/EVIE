@@ -22,6 +22,22 @@ export const TRIGGERS = [
   ['med_change', 'Medication change'],
   ['other', 'Other'],
 ];
+// How they were once a seizure stopped. The ones that may need help come early, so no phone hides them below the others.
+export const SEIZURE_AFTER = [
+  ['normal', 'Back to normal'],
+  ['sleepy', 'Sleepy or tired'],
+  ['confused', 'Confused'],
+  ['breathing', 'Trouble breathing'],
+  ['wont_wake', 'Won’t wake up'],
+  ['hurt', 'Hurt'],
+  ['weak', 'Weak on one side'],
+  ['speech', 'Trouble speaking'],
+  ['headache', 'Headache'],
+  ['sore', 'Sore'],
+  ['sick', 'Sick to their stomach'],
+  ['upset', 'Upset or scared'],
+];
+export const afterText = (e) => (e.after || []).map((k) => labelOf(SEIZURE_AFTER, k)).join(', ');
 export const BEHAVIOR_KINDS = [
   ['meltdown', 'Meltdown'],
   ['shutdown', 'Shutdown'],
@@ -69,6 +85,17 @@ export const MED_STATUS = [
   ['missed', 'Missed'],
   ['rescue', 'Rescue med'],
 ];
+// The four people with epilepsy bring up most (tiredness, sleep, mood, thinking), then other common ones.
+export const SIDE_EFFECTS = [
+  ['sleepy', 'Sleepy or tired'],
+  ['insomnia', 'Trouble sleeping'],
+  ['mood', 'Mood or behavior'],
+  ['thinking', 'Thinking or memory'],
+  ['dizzy', 'Dizzy or unsteady'],
+  ['stomach', 'Upset stomach'],
+  ['rash', 'Rash'],
+  ['other', 'Other'],
+];
 export const SLEEP_QUALITY = [
   [1, 'Poor'],
   [2, 'OK'],
@@ -108,6 +135,8 @@ export function diagnosisText(profile) {
 export const TYPE_META = {
   seizure: { label: 'Seizure' },
   med: { label: 'Medication' },
+  medchange: { label: 'Medication change' },
+  sideeffect: { label: 'Side effect' },
   sleep: { label: 'Sleep' },
   behavior: { label: 'Behavior' },
   goal: { label: 'Goal' },
@@ -176,6 +205,16 @@ function truncate(text, max) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+export const effectsText = (effects = []) => effects.map((k) => labelOf(SIDE_EFFECTS, k)).join(', ');
+
+// "Keppra: 500 mg → 750 mg", "Started Keppra · 500 mg", "Stopped Keppra · 500 mg" (see medChanges.js).
+export function medChangeText({ medName, change, from, to }) {
+  const name = medName || 'Medication';
+  if (change === 'started') return [`Started ${name}`, to].filter(Boolean).join(' · ');
+  if (change === 'stopped') return [`Stopped ${name}`, from].filter(Boolean).join(' · ');
+  return `${name}: ${from || '—'} → ${to || '—'}`;
+}
+
 function sleepHours(e) {
   return e.bedtime && e.wakeTime ? `${((e.wakeTime - e.bedtime) / 3600000).toFixed(1)}h` : null;
 }
@@ -192,6 +231,10 @@ export function entryTitle(e) {
       const status = { given: '', missed: 'MISSED', rescue: 'rescue' }[e.status] || '';
       return [e.medName || 'Medication', e.dose, status].filter(Boolean).join(' · ');
     }
+    case 'medchange':
+      return medChangeText(e);
+    case 'sideeffect':
+      return [effectsText(e.effects) || 'Side effect', e.intensity && labelOf(INTENSITY, e.intensity).toLowerCase()].filter(Boolean).join(' · ');
     case 'sleep':
       return ['Sleep', sleepHours(e), e.quality ? labelOf(SLEEP_QUALITY, e.quality) : null].filter(Boolean).join(' · ');
     case 'behavior':
@@ -224,6 +267,7 @@ export function detailRows(e) {
     );
     if (e.triggers?.length) rows.push(['Possible triggers', e.triggers.map((t) => labelOf(TRIGGERS, t)).join(', ')]);
     if (e.duringSleep) rows.push(['During sleep', 'Yes']);
+    if (e.after?.length) rows.push(['Afterward', afterText(e)]);
   }
   if (e.type === 'med') {
     rows.push(['Medication', e.medName || '—'], ['Dose', e.dose || '—'], ['Status', labelOf(MED_STATUS, e.status) || '—']);
@@ -231,6 +275,17 @@ export function detailRows(e) {
       const [h, m] = e.slot.split(':').map(Number);
       rows.push(['Scheduled for', formatTime(new Date(2000, 0, 1, h, m).getTime())]);
     }
+  }
+  if (e.type === 'medchange') {
+    rows.push(['Medication', e.medName || '—'], ['Change', { started: 'Started', stopped: 'Stopped' }[e.change] || 'Changed']);
+    const only = e.change === 'started' || e.change === 'stopped'; // one dose to show, not a before and after
+    if (e.from) rows.push([only ? 'Dose' : 'From', e.from]);
+    if (e.to) rows.push([only ? 'Dose' : 'To', e.to]);
+  }
+  if (e.type === 'sideeffect') {
+    rows.push(['Side effect', effectsText(e.effects) || '—']);
+    if (e.medName) rows.push(['Medication', e.medName]);
+    if (e.intensity) rows.push(['Intensity', labelOf(INTENSITY, e.intensity)]);
   }
   if (e.type === 'sleep') {
     rows.push(

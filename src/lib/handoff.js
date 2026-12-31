@@ -32,6 +32,10 @@ export function sinceText(entries, since, now) {
   if (given) parts.push(`${plural(given, 'dose')} given`);
   const missed = count((e) => e.type === 'med' && e.status === 'missed');
   if (missed) parts.push(plural(missed, 'missed dose'));
+  const changes = count((e) => e.type === 'medchange');
+  if (changes) parts.push(plural(changes, 'medication change'));
+  const effects = count((e) => e.type === 'sideeffect');
+  if (effects) parts.push(plural(effects, 'side effect'));
   for (const [kind, [one, many]] of Object.entries(BEHAVIOR_WORDS)) {
     const n = count((e) => e.type === 'behavior' && (BEHAVIOR_WORDS[e.kind] ? e.kind : 'other') === kind);
     if (n) parts.push(plural(n, one, many));

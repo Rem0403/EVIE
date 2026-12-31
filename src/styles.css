@@ -50,6 +50,8 @@
   --gold-given: #1f5a3f;  --gold-missed: #8e1d16;   /* dose status on the gold block */
   --icon-ink: #2b2340;          /* circle icons: dark ink on pastels, same in both themes */
   --media-bg: #000000;          /* behind video and the photo cropper */
+  --scan-light: #4cc9ff;         /* the light that sweeps the label */
+  --scan-found: #7ee0a1;         /* a label was read, on the always-dark scanner */
   --danger-on-dark: #ff8a80;    /* errors on the always-dark cropper */
   --shadow-ink: var(--text);    /* shadows take the palette's own ink, never pure black */
   --nav-bg: #1f1733;  --on-nav: #f4f2f8;  --nav-active: #e8c15a;   /* icons 15:1 on the bar */
@@ -476,6 +478,10 @@ video { background: var(--media-bg); }
 .sum-grid dd { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .summary-page .detail-rows { margin: 0; }
 .summary-page .detail-rows dd { font-weight: 400; text-wrap: pretty; }
+.sum-meds { display: grid; gap: 8px; }
+.sum-meds h2 { margin: 0; }
+.sum-meds h2:not(:first-child) { margin-top: 8px; }
+.sum-meds .btn { justify-self: start; }
 .sum-patterns { display: grid; gap: 8px; }
 .sum-patterns h2 { margin: 0; }
 .sum-patterns dt { color: var(--seizure); font-weight: 700; white-space: nowrap; }
@@ -509,7 +515,7 @@ video { background: var(--media-bg); }
 .icon { flex: none; vertical-align: -0.2em; }
 .with-icon { display: inline-flex; align-items: center; gap: 8px; }
 .type-seizure .icon { color: var(--seizure); }
-.type-med .icon { color: var(--med); }
+.type-med .icon, .type-medchange .icon, .type-sideeffect .icon { color: var(--med); }
 .type-sleep .icon { color: var(--sleep); }
 .type-behavior .icon { color: var(--behavior); }
 .type-goal .icon { color: var(--goal); }
@@ -669,8 +675,6 @@ button.med-photo { cursor: pointer; }
 .med-photo-field, .med-photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .med-photo-actions { flex: 1; }
 
-.contact-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 10px; }
-.contact-fields :is(input, select) { width: 100%; min-width: 0; }
 
 /* Today's meds */
 .dose { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid var(--separator); }
@@ -743,16 +747,30 @@ button.med-photo { cursor: pointer; }
 .on-now { display: flex; flex-direction: column; gap: 6px; }
 .on-now p { margin: 0; }
 .on-now-who { font-size: 1.35rem; font-weight: 600; }
-.day-list { display: flex; flex-direction: column; gap: 12px; }
-.day-card h2 { font-size: 1.05rem; margin: 0 0 8px; }
-.day-card > .muted { margin: 0; }
-.day-card.today { box-shadow: inset 0 0 0 2px var(--accent-line), var(--shadow-card); }
-.shift-row { display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; min-height: 44px; padding: 8px 0; border-top: 1px solid var(--border); }
-.shift-row:first-of-type { border-top: none; }
-.shift-row > :first-child { flex: 0 0 9.5em; }
-.shift-row > :nth-child(2) { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }   /* drops under the time when large text leaves no room */
-.shift-name { display: block; font-weight: 500; }
-.shift-note { display: block; font-size: 0.9rem; }
+/* The month, with a dot in each person's color on the days they come. Names are in the list and the labels, so
+   nothing depends on color alone. No purple: that means a seizure. */
+.who-0 { --who: var(--med); }
+.who-1 { --who: var(--behavior); }
+.who-2 { --who: var(--sleep); }
+.who-3 { --who: var(--goal); }
+.who-4 { --who: var(--handoff); }
+.who-5 { --who: var(--note); }
+.sched-month .cal-day { grid-template-rows: auto 0.5rem; align-content: center; gap: 2px; aspect-ratio: 1.12; background: none; }
+.sched-month .cal-day.selected { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }   /* today keeps its plain ring */
+.sched-dots { display: flex; justify-content: center; gap: 3px; }
+.sched-dots > span { width: 7px; height: 7px; border-radius: 50%; background: var(--who); }
+.stack.tight.sched-day { gap: 8px; }
+.sched-day h2 { font-size: 1.125rem; margin: 0; }
+.sched-day > .muted { margin: 0; }
+.sched-shift {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--tap); color: var(--text); font: inherit;
+  text-align: left; cursor: pointer; border: 0; border-left: 5px solid var(--who);
+}
+.sched-shift .icon { flex: none; color: var(--muted); }
+.sched-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.chips.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(2rem, 1fr)); gap: 4px; }   /* a week in one row; wraps at large text */
+.shift-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr)); gap: 8px; }   /* side by side; stacked at large text */
+.chips.days .chip { min-height: var(--tap); padding: 0; font-size: 0.875rem; }
 .check-row { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; }   /* row, over the column every label gets */
 .check-row input { width: 22px; height: 22px; flex: none; accent-color: var(--accent-fill); }
 
@@ -761,6 +779,9 @@ button.med-photo { cursor: pointer; }
 .chart-bar { fill: var(--seizure); transform-box: fill-box; transform-origin: bottom; animation: bar-grow var(--dur-slide) var(--ease-slide) both; }
 .chart-base { fill: var(--seizure-line); }
 .chart-grid { stroke: var(--border); stroke-width: 0.5; }
+.chart-change { fill: var(--med); }   /* a medication change: when, not why */
+.chart-change line { stroke: var(--med); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart-key { display: flex; align-items: center; gap: 6px; }
 .chart-axis { fill: var(--muted); font-size: 13px; font-family: var(--font); }   /* SVG units: about 14px on a phone */
 @keyframes bar-grow { from { transform: scaleY(0); } }
 
@@ -782,6 +803,7 @@ button.med-photo { cursor: pointer; }
 .cal-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; max-width: 420px; margin: 0 auto; }
 .cal-title { text-align: center; font-size: 1.125rem; margin: 0; }
 .cal-arrow { min-width: var(--tap); padding: 0; }
+.cal-arrow:disabled { visibility: hidden; }   /* nowhere to go, so nothing to tap; its place is kept */
 .cal-page { animation: fade var(--dur) ease-out both; touch-action: pan-y; }
 .cal-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; max-width: 420px; margin: 8px auto; }
 .cal-weekday { text-align: center; font-size: 0.875rem; color: var(--muted); padding-bottom: 2px; }
@@ -849,10 +871,6 @@ button.cal-day { cursor: pointer; }
 .fold-sub { flex-basis: 100%; order: 3; }
 .info .fold > p { margin: 8px 0; }
 
-@media (min-width: 760px) {   /* after the base .day-list rule, so it wins */
-  .day-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}
-
 /* Handoff */
 .type-handoff .icon { color: var(--accent); }
 .handoff-note { display: block; overflow-wrap: anywhere; hanging-punctuation: first; }   /* the opening “ sits outside the text edge */
@@ -890,10 +908,6 @@ button.cal-day { cursor: pointer; }
 .avatar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .photo-picker { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .photo-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.photo-field { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.photo-field legend { padding: 0; margin-bottom: 8px; font-weight: 500; }
-.involvement-field { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.involvement-field legend { padding: 0; margin-bottom: 0.5rem; font-weight: 500; }
 .profile-sheet h2 { text-align: center; overflow-wrap: anywhere; }
 .profile-sheet > .muted { text-align: center; margin: 0; }
 .profile-row .with-icon { gap: 12px; text-align: left; }
@@ -983,6 +997,37 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .cropper .error { color: var(--danger-on-dark); text-align: center; margin: 0; }
 .cropper-actions { display: flex; gap: 12px; width: 100%; max-width: 400px; margin: 0 auto; }
 .cropper-actions .btn { flex: 1; }
+/* Scanning a label (components/LabelScanner.jsx): the camera fills the same black screen, behind the same cut-out */
+.scanner .cropper-stage, .scanner .cropper-stage:active { cursor: default; }
+.scanner-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scanner .cropper-hole {
+  --scan: var(--on-fill); border-radius: 20px; overflow: hidden;
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--media-bg) 60%, transparent);
+}
+.scanner[data-state="found"] .cropper-hole { --scan: var(--scan-found); }
+/* The frame's four corners. */
+.cropper-hole i { position: absolute; width: 36px; height: 36px; border: 4px solid var(--scan); transition: border-color var(--dur); }
+.cropper-hole i:nth-of-type(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 20px; }
+.cropper-hole i:nth-of-type(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 20px; }
+.cropper-hole i:nth-of-type(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 20px; }
+.cropper-hole i:nth-of-type(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 20px; }
+/* A line of light going slowly down and up while it looks. Slow and steady on purpose: it never blinks (seizure safety). */
+.scan-light {
+  position: absolute; inset: 0 0 auto; height: 72px; margin-top: -36px;
+  background:
+    linear-gradient(var(--scan-light), var(--scan-light)) center / 100% 3px no-repeat,
+    radial-gradient(closest-side, color-mix(in srgb, var(--scan-light) 60%, transparent), transparent) center / 100% 100% no-repeat;
+  animation: scan-light 2.6s ease-in-out infinite alternate; transition: opacity var(--dur);
+}
+.scanner:is([data-state="starting"], [data-state="found"]) .scan-light { opacity: 0; }
+@keyframes scan-light {
+  from { transform: translateY(12px); }
+  to { transform: translateY(calc(var(--scan-size) - 12px)); }
+}
+@media (prefers-reduced-motion: reduce) { .scan-light { display: none; } }
+.scanner .cropper-hint { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 1.5rem; font-weight: 600; }
+.scanner .cropper-actions .btn { padding-inline: 8px; }
+.scanner .cropper-actions .btn[aria-pressed="true"] { background: var(--on-fill); color: var(--media-bg); }
 .page-title { margin-bottom: 16px; overflow-wrap: anywhere; }
 
 .tile { gap: 4px; min-height: 0; }
@@ -992,13 +1037,13 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .feature.compact { padding: 14px 16px; }
 .card-label { color: var(--text); }
 .tc-seizure .icon { color: var(--seizure); }
-.tc-med .icon { color: var(--med); }
+.tc-med .icon, .tc-medchange .icon, .tc-sideeffect .icon { color: var(--med); }
 .tc-sleep .icon { color: var(--sleep); }
 .tc-behavior .icon { color: var(--behavior); }
 .tc-goal .icon { color: var(--goal); }
 .tc-note .icon { color: var(--note); }
 .tc-handoff .icon { color: var(--handoff); }
-.tc-seizure, .tc-med, .tc-sleep, .tc-behavior, .tc-goal, .tc-note, .tc-handoff { color: var(--text); }
+.tc-seizure, .tc-med, .tc-medchange, .tc-sideeffect, .tc-sleep, .tc-behavior, .tc-goal, .tc-note, .tc-handoff { color: var(--text); }
 
 .block-hero .card-value { font-family: var(--font); font-weight: 700; font-size: 28px; }
 .block-hero .card-label, .block-hero .card-time { color: var(--on-hero); }
@@ -1030,7 +1075,6 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
   .app-home .bento .since-card { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; padding-block: 2px 8px; }
   .app-home .bento .since-card .setup-list { grid-row: 2; grid-column: 1 / -1; margin: 0; }
   .app-home .bento .since-card .link-btn { grid-row: 1; grid-column: 2; margin: 0; min-height: 44px; }
-  .app-home .bento .tour:has(.spread) { padding-block: 2px 8px; }
   .app-home .bento .setup-row { padding: 6px 0; }
   .app-home .bento .emergency-row { gap: 12px; padding-block: 8px; }
   .app-home .bento .emergency-text { gap: 0; }
@@ -1060,9 +1104,6 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
   .card.med-edit > .btn.ghost.small { margin: -4px 0 -6px -14px; }
   .on-now { gap: 2px; }
   .on-now-who { font-size: 1.15rem; }
-  .day-list { gap: 8px; }
-  .day-card h2 { font-size: 1rem; margin: 0 0 2px; }
-  .shift-row { min-height: 0; padding: 5px 0; line-height: 1.35; }
   .guide-toggle { padding: 8px 14px; font-size: 1.0625rem; }
   .guide-item { padding: 10px 14px 12px; }
   .guide-item p { line-height: 1.4; }
@@ -1311,6 +1352,12 @@ button.setup-row { cursor: pointer; }
 .goal-try { font-size: 0.9375rem; }
 .goal-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 
+/* Questions for the doctor (cards as for Goals) */
+.question-answer { padding-left: 12px; border-left: 3px solid var(--border); overflow-wrap: anywhere; }
+.question-text { min-height: 72px; }
+.row-count { display: inline-flex; align-items: center; gap: 8px; }
+.print-questions li { margin-bottom: 14px; padding-bottom: 52px; border-bottom: 1px solid var(--border); break-inside: avoid; font-weight: 600; }
+
 /* A calm status message (not an error). */
 .notice { padding: 12px 14px; border-radius: 14px; background: var(--fill); color: var(--text); margin: 0; }
 
@@ -1481,25 +1528,108 @@ button.setup-row { cursor: pointer; }
 .log-lined textarea::placeholder { color: var(--muted); opacity: 1; }   /* it says the note is optional, so it has to be readable */
 .log-lined .med-photo-actions .btn { flex: 1 1 0; padding-inline: 0.375rem; }
 .log-lined > .use-slider { align-self: stretch; }
+.med-edit > .log-lined { row-gap: 0.625rem; }
+.lined-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lined-row .photo-picker { flex-direction: row; flex-wrap: wrap; text-align: left; }
+.lined-row .photo-actions { justify-content: flex-start; }
 .log-lined .btn.big { min-height: 3.5rem; }
 [role="status"]:empty { position: absolute; }   /* nothing to say, so no gap; still there for screen readers */
 @supports (grid-template-columns: subgrid) {
   @media (min-width: 21.75em) {
     .log-lined { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.75rem; }
     .log-lined > *, .log-lined > .med-photo-field > * { grid-column: 1 / -1; }
-    .log-lined > :is(label, .med-photo-field, .pick) { display: grid; grid-template-columns: subgrid; gap: normal; align-items: center; }
+    .log-lined > :is(label, .med-photo-field, .lined-row) { display: grid; grid-template-columns: subgrid; gap: normal; align-items: center; }
+    /* A set label width here, not subgrid: an iPhone lost the shared column once chips were added. */
+    .log-lined:has(> .pick), .log-lined > .pick { grid-template-columns: 7.625rem minmax(0, 1fr); }
+    .log-lined > .pick { display: grid; gap: 0 0.75rem; align-items: center; }
     .log-lined > .med-photo-field > .med-photo { grid-column: 1; }
     .log-lined > .use-slider, .log-lined > .med-photo-field > .med-photo ~ .med-photo-actions { grid-column: 2; }
   }
 }
+
+/* Did their medication change? (components/MedChangeCheck.jsx), and what to do about a serious side effect */
+.med-check { display: grid; gap: 10px; }
+.med-check strong { overflow-wrap: anywhere; }
+.med-check-title:focus, .page-title:focus { outline: none; }
+
+/* Log medication: the care plan's medicines, then one of them in full (PlanMeds.jsx). */
+.plan-meds { margin: 0; padding: 0; list-style: none; }
+.med-facts { display: grid; gap: 10px; }
+.med-facts-head { display: flex; align-items: center; gap: 12px; }
+.med-facts-head h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.med-facts .detail-rows { margin: 0; align-items: center; }
+.refill-line { display: block; }
+.refill-low { color: var(--danger); font-weight: 600; }
+.refill-name { margin: 0; overflow-wrap: anywhere; }
+.med-guess { padding: 8px 14px 2px; color: var(--muted); font-size: 0.9rem; }
+/* No medicines yet: the whole list to look through, scrolling in its own box so the page still fits (MedicineBrowser.jsx). */
+.med-none { margin: 0; text-align: center; font-weight: 600; color: var(--muted); }
+.med-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 8px; }
+.med-ways .btn { padding-inline: 8px; }
+.med-browse { display: grid; gap: 8px; }
+.med-browse-list {
+  height: max(260px, calc(100svh - 26.5rem)); overflow-y: auto; overscroll-behavior: contain; padding: 4px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface);
+}
+.med-browse-list ul { margin: 0; padding: 0; list-style: none; }
+.med-browse-list h2.med-guess { margin: 0; font-weight: 600; }
+.med-browse-list button {
+  display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: var(--tap); padding: 6px 12px;
+  border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.med-browse-list button:active { background: var(--fill); }
+.med-browse-typed { color: var(--accent); }
+.back-delete { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.back-delete > :only-child { grid-column: 1 / -1; }
+
+/* A bin button, and the question it asks first (DeleteButton.jsx, after beui.dev's Delete Button). */
+.delete-btn { color: var(--danger); }
+.delete-btn .icon { transition: transform var(--dur-press) var(--ease); }
+.delete-btn:active .icon { transform: scale(0.8) rotate(-8deg); }
+.btn.danger-fill { background: var(--danger-fill); border-color: var(--danger-fill); color: var(--on-fill); }
+
+/* A small question or form over the page (Modal.jsx). */
+.small-modal .day-modal-panel { display: grid; background: var(--surface); border: 1px solid var(--separator); gap: 14px; width: min(100%, 360px); padding: 20px; }
+.small-modal h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.small-modal h2:focus, .small-modal:focus { outline: none; }
+.small-modal p { margin: 0; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.modal-actions .btn { white-space: normal; padding-inline: 10px; }
+.drawn-check { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 96px; font-weight: 600; font-size: 1.125rem; animation: fade var(--dur) var(--ease-slide) both; }
+.drawn-check svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.drawn-check path { stroke-dasharray: 1; animation: draw-check 0.4s 0.1s var(--ease-slide) both; }
+.feedback { display: grid; gap: 14px; }
+
+/* My availability: a week of switches, one day open at a time (Availability.jsx). */
+.avail { margin: 0; padding: 4px 14px; list-style: none; }
+.avail li + li { border-top: 1px solid var(--separator); }
+.avail-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
+.avail-switch, .avail-hours { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.avail-switch { font-weight: 600; }
+.avail-hours { text-align: right; font-size: 0.9375rem; }
+.avail-hours > span > span { display: block; }
+.avail-hours .icon { flex: none; color: var(--muted); transition: transform var(--dur) var(--ease-slide); }
+.avail-hours[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.avail-off { font-size: 0.9375rem; }
+.avail-edit { display: grid; gap: 8px; padding-bottom: 12px; animation: fade var(--dur) var(--ease-slide) both; }
+.avail-range { display: flex; align-items: center; gap: 4px; }
+.avail-range input { flex: 1 1 0; width: 0; min-width: 0; padding-inline: 6px; }
+.avail-range input::-webkit-calendar-picker-indicator { margin-inline-start: 0; }
+.avail-title { margin: 4px 0 0; font-size: 1rem; }
+.sched-free { border: 1px dashed var(--muted); background: none; }
+
+@keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.effect-calls { display: grid; gap: 4px; }
+.after-call { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.after-call .effect-call { flex: 1 1 12rem; }
+.effect-call { color: var(--danger); font-weight: 600; }
 
 /* Pick menu (components/PickMenu.jsx), after beui.dev's Dropdown Menu and Multi Select: the panel grows a little
    out of its field, and the check marks and chips pop in, at EVIE's own slower times. It floats over the page. */
 .pick { position: relative; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .pick-title { font-weight: 500; font-size: 0.95rem; }
 .pick-field {
-  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; min-width: 0; min-height: var(--tap);
-  padding: 0.3125rem 2.25rem 0.3125rem 0.3125rem; border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-2);
+  position: relative; min-width: 0; height: max(var(--tap), 3rem); border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-2);
   transition: border-color var(--dur);
 }
 .pick[data-state="open"] .pick-field { border-color: var(--accent); }
@@ -1508,18 +1638,27 @@ button.setup-row { cursor: pointer; }
   border: 0; border-radius: inherit; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .pick-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Over the field and out of its layout, so the picks can't change its size. The last bit fades: there's more to swipe to. */
+.pick-chips {
+  position: absolute; inset: 0 2.25rem 0 0; display: flex; align-items: center; gap: 0.375rem; padding: 0 1rem 0 0.3125rem; cursor: pointer;
+  overflow: auto hidden; overscroll-behavior-x: contain; scroll-behavior: smooth; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent); mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent);
+}
+.pick-chips[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .pick-chips { scroll-behavior: auto; } }
+.pick-chips::-webkit-scrollbar { display: none; }
 .pick-chip {
-  position: relative; display: inline-flex; align-items: center; max-width: 100%; min-height: 2.25rem; padding-left: 0.75rem; pointer-events: none;
+  flex: none; display: flex; align-items: center; height: 2.25rem; padding-left: 0.75rem; white-space: nowrap;
   border-radius: 0.5rem; background: color-mix(in srgb, var(--accent) 26%, var(--surface-2)); font-size: 0.875rem; font-weight: 600;
   animation: chip-in var(--dur) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.pick-chip button { position: relative; display: grid; place-items: center; width: 1.875rem; align-self: stretch; border: 0; border-radius: inherit; background: none; color: var(--text); cursor: pointer; pointer-events: auto; }
+.pick-chip button { position: relative; display: grid; place-items: center; width: 1.875rem; align-self: stretch; border: 0; border-radius: inherit; background: none; color: var(--text); cursor: pointer; }
 .pick-chip button::before { content: ''; position: absolute; inset: -4px -6px; }   /* easier to hit */
 @keyframes chip-in { from { opacity: 0; transform: scale(0.8); } }
 .pick-row::after { content: ''; flex: none; margin-left: auto; width: 8px; height: 8px; margin-top: -4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform var(--dur) var(--ease-slide); }
 .pick[data-state="open"] .pick-row::after { transform: translateY(4px) rotate(-135deg); }
 .pick-menu {
-  position: absolute; z-index: 5; left: 0; right: 0; padding: 0.375rem; overflow-y: auto; overscroll-behavior: contain;
+  position: absolute; z-index: 5; left: 0; right: 0; display: flex; flex-direction: column; padding: 0.375rem;
   border: 1px solid var(--muted); border-radius: 1rem; background: var(--surface); box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow-ink) 25%, transparent);
   --from: -6px; transform-origin: top; animation: pick-open var(--dur) cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -1527,17 +1666,23 @@ button.setup-row { cursor: pointer; }
 .pick[data-state="closing"] .pick-menu { pointer-events: none; animation: pick-close calc(var(--dur) / 2) ease-in both; }
 @keyframes pick-open { from { opacity: 0; transform: translateY(var(--from)) scale(0.94); } }
 @keyframes pick-close { to { opacity: 0; transform: translateY(calc(var(--from) / 2)) scale(0.97); } }
-.pick-menu:focus { outline: none; }
-.pick-menu button {
+.pick-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.pick-list:focus { outline: none; }
+.pick-own { display: flex; }
+.pick-list .pick-own > :last-child { flex: none; width: 2.75rem; justify-content: center; padding: 0; color: var(--muted); }
+.pick-list .pick-own > :last-child .icon { opacity: 1; transform: none; color: inherit; }
+.pick-add { flex: none; display: flex; align-items: center; gap: 0.5rem; padding-left: 0.75rem; font-size: 0.9375rem; margin-top: 0.375rem; }
+.pick-add input { flex: 1; min-width: 0; }
+.pick-list button {
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0.375rem 0.75rem;
   border: 0; border-radius: 0.625rem; background: transparent; color: var(--text); font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer;
   transition: background-color var(--dur);
 }
-:is(.pick-menu button, .pick-row, .pick-chip button):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.pick-menu [aria-checked="true"] { background: var(--accent-soft); font-weight: 600; }
-.pick-menu .icon { flex: none; color: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.pick-menu [aria-checked="true"] .icon { opacity: 1; transform: none; }
-@media (hover: hover) { .pick-menu button:not([aria-checked="true"]):hover { background: var(--fill); } }
+:is(.pick-list button, .pick-row, .pick-chip button):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pick-list [aria-checked="true"] { background: var(--accent-soft); font-weight: 600; }
+.pick-list .icon { flex: none; color: var(--accent); opacity: 0; transform: scale(0.6); transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+.pick-list [aria-checked="true"] .icon { opacity: 1; transform: none; }
+@media (hover: hover) { .pick-list button:not([aria-checked="true"]):hover { background: var(--fill); } }
 /* End pick menu */
 
 /* What a photographed label seems to say, to confirm before anything is filled in. */
@@ -1553,14 +1698,12 @@ button.setup-row { cursor: pointer; }
 .label-check-actions .btn { flex: 1; }
 /* End medicine picker */
 
-/* The optional tour: a card in Home's own flow, so it never covers anything. */
-.tour-title { margin: 0; font-size: 1.0625rem; }
-.tour-title:focus { outline: none; }
-.tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-top: 4px; }
-.tour-count { margin-right: auto; }
-.tour .spread { min-height: 44px; }
-.tour .tour-end { flex: none; align-self: center; color: var(--accent); }
-/* End tour */
+/* The tour's cards (Tour.jsx). */
+.tour-card { display: grid; justify-items: center; align-content: start; gap: 10px; min-height: 172px; text-align: center; animation: fade var(--dur) var(--ease-slide) both; }
+.tour-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--fill); }
+.tour-dots { display: flex; justify-content: center; gap: 8px; }
+.tour-dots > [aria-hidden] { width: 8px; height: 8px; border-radius: 50%; background: var(--separator); transition: background-color var(--dur); }
+.tour-dots > .on { background: var(--accent); }
 
 /* Reminders (More → Reminders): checkbox rows with a line of help under each, shift picks indented. */
 .reminder-choices { border: none; margin: 0; padding: 0; min-width: 0; }

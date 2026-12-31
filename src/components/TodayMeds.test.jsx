@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
+vi.mock('../data/circles.js', () => ({ updateCircle: vi.fn(() => Promise.resolve()) }));
+vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'm1') }));
 
 import TodayMeds from './TodayMeds.jsx';

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ChipGroup from './ChipGroup.jsx';
-import { savedName } from '../lib/medicines.js';
+import { capitalName, savedName } from '../lib/medicines.js';
 
-// What the label reader thinks the photo says, for a person to confirm. Nothing is filled in until they
+// What the label reader thinks the label says, for a person to confirm. Nothing is filled in until they
 // do. One question at a time: "Is this right?", then, after a No or when the photo could be of two
 // different medicines (unclear), "Which medicine is it?". A strength that wasn't read has to be chosen.
 // found: from readLabel(). noteFor(entry, strength): what saying yes changes. onUse(entry, strength),
@@ -29,7 +29,7 @@ export default function LabelCheck({ found, unclear = false, photo, noteFor, onU
           </div>
         </div>
         <ChipGroup value={null} onChange={(i) => { setWhich(i); setStrength(refused.includes(i) ? null : found[i].strength); }}
-          options={found.map((f, i) => [i, `${f.entry.name} · ${f.entry.form}${refused.includes(i) ? ', another strength' : ''}`])} />
+          options={found.map((f, i) => [i, `${capitalName(f.entry.name)} · ${f.entry.form}${refused.includes(i) ? ', another strength' : ''}`])} />
         <div className="label-check-actions">
           <button type="button" className="btn" onClick={onNo}>None of these</button>
         </div>
@@ -56,7 +56,7 @@ export default function LabelCheck({ found, unclear = false, photo, noteFor, onU
           <span className="muted small">{entry.form}</span>
         </div>
       </div>
-      <p className="med-hint"><strong>Is this right?</strong> Check it against the label. Photos can be misread.</p>
+      <p className="med-hint"><strong>Is this right?</strong> Check it against the label. Labels can be misread.</p>
       {!longActing(entry) && found.some((f) => longActing(f.entry)) && (
         <p className="med-hint">If the label says XR, ER, CR or extended release, tap No.</p>
       )}

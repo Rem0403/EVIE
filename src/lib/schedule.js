@@ -45,15 +45,18 @@ export function nextToday(schedule = [], now = Date.now()) {
   return later ? { shift: later.shift, from: later.span[0] } : null;
 }
 
-// Seven rows starting at `startDay` (Monday unless told otherwise).
-export function weekRows(schedule = [], startDay = 1) {
-  const i = WEEKDAYS.findIndex(([day]) => day === startDay);
-  return [...WEEKDAYS.slice(i), ...WEEKDAYS.slice(0, i)].map(([day, label]) => ({
-    day,
-    label,
-    shifts: schedule.filter((s) => s.days.includes(day)).sort((a, b) => a.start.localeCompare(b.start)),
-  }));
+// One day of the calendar, in time order: [{ shift, from, to, early }]. early: it began the night before.
+export function shiftsOn(schedule = [], dayMs) {
+  const yesterday = timeOn(dayMs, '00:00', -1);
+  const today = timeOn(dayMs, '00:00');
+  return schedule.flatMap((shift) => [yesterday, today].map((day) => ({ shift, span: occurrence(shift, day), early: day === yesterday })))
+    .filter(({ span, early }) => span && (!early || span[1] > today))
+    .map(({ shift, span, early }) => ({ shift, from: span[0], to: span[1], early }))
+    .sort((a, b) => a.from - b.from);
 }
+
+// Everyone on the schedule, in the order they first appear; a person's place picks their color.
+export const peopleOn = (schedule = []) => [...new Set(schedule.map((s) => s.name))];
 
 export function cleanSchedule(rows) {
   const shifts = rows

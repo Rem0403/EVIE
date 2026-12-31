@@ -69,9 +69,10 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Behind the title:** area, who it's worked on with, details, the last five tries, the status, **Other day or note** (the full log form) and **Edit goal**. Met and paused goals are one line each, at the bottom.
 - **Tradeoffs:** a stray tap logs a try everyone sees; Undo or deleting the entry takes it back, and a second tap within 0.7 seconds is ignored. A goal typed quickly has no area until someone edits it.
 
-**An optional tour, asked once, instead of automatic onboarding.** 2026-12-29. Replaces the Getting started list, the Welcome card and the tip bubble over the Seizure button.
-- **Why:** Remy wants nobody put through a tutorial, and the tip bubble covered Emergency info. Home asks once ("New to EVIE?", Start tour / No thanks); More → Help starts it any time. It runs as a card at the top of Home, in the page's own flow, so it can't cover anything and doesn't break when the layout changes. Steps still missing from the circle's setup (medications, seizure plan, invite) come last, only for whoever started the circle or helps with care.
-- **Tradeoffs:** Someone who taps No thanks isn't told what's left to set up; the Medications card still offers it. Remembered per phone, not per person.
+**A tour only behind the i button.** 2026-12-30. Replaces the "New to EVIE?" card on Home and the button in Help.
+- **What it is:** Remy asked for it to open only from an info button at the top right of Home, asking "Would you like a small tour of the app and what each feature does?" Then one card for each feature, with Back and Next or a swipe.
+- **beUI:** its free set has no tour (a Product Tour is in its paid set), so this is its Center Morph Modal, which EVIE already had for a day's entries, with cards inside (`components/Modal.jsx`).
+- **Tradeoffs:** nobody new is told a tour exists. Help still lists the main things to do.
 
 **Setup asks for the care team and medications, and writes the circle only at the end.** 2026-09-30.
 - **Why:** Tester feedback: creating a circle was too bare. The care team becomes the care plan's contacts (they need a phone, since they make up the emergency info), and medications become the daily schedule, using the same editors and validation as the care plan, including the ID-number guard. Writing once at the end means leaving halfway doesn't leave an empty circle.
@@ -118,6 +119,21 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **With a logged dose:** **Log medication** has the same buttons, at the top. That photo's record uses the entry's own id and the entry says `photoStatus: 'shared'`, so it needed no rules change, and a refused photo never blocks the dose from being logged. It loads only when the entry is opened, and is deleted with it. It doesn't become the medicine's photo in the care plan.
 - **Tradeoffs:** The rules must be deployed with the app. If they aren't, the medicine still saves and only its photo is refused. A phone on an older copy of the app that saves the care plan drops the photo's link.
 
+**After a seizure, one menu says how they are now.** Revisitable. 2026-12-30.
+- **Why:** the step asked "How are they now?" but offered only "Happened while asleep". Remy asked for more choices, a dropdown, and **Other:** for the family's own.
+- **How it works:** entries store `after` (a list, like triggers); the family's own words are kept in `profile.seizureAfter`. "Happened while asleep" is in the same menu but still saved as `duringSleep`, so the summary's count is unchanged. The security rules had to learn `after`, so they deploy first.
+- **When it matters:** "Trouble breathing" and "Won't wake up" close the menu and show **Call 911**; "Hurt" and "Weak on one side" say to follow the seizure plan or call. [CDC's seizure first aid](https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html) lists trouble breathing or waking, and being hurt, as reasons to call. One-sided weakness can follow a seizure, but can also be a stroke (general medical knowledge, not from that page).
+
+**Labels are scanned live, inside EVIE; a photo is the fallback.** Revisitable. 2026-12-30.
+- **Why:** Remy had trouble adding medicines from a photo. A photo means leaving for the camera, framing it, and one try at reading; and an iPhone can reload a web app while its camera is open, which would lose a half-filled form.
+- **How it works:** `LabelScanner.jsx` shows the camera behind a frame and reads one look after another. `labelScan.js` settles only when two separate looks agree on the medicine and strength. If just the name holds up for 8 seconds, the strength is asked for. The person still confirms, as with a photo.
+- **What's kept:** nothing. A label shows a full name, address and prescription number, so the scan is never saved. **Add photo** is separate, for a picture the circle can see.
+- **Close focus:** newer iPhones can't focus up close, so it zooms to 2x where the browser allows, and the bottle can be held further away. Not yet tried on a real iPhone.
+- **Why not the barcode:** pharmacy bottles carry the store's own code, not the medicine's, and Safari has no barcode reader.
+
+**Setup, joining, contacts and medications look like the Log pages.** Revisitable. 2026-12-30.
+- **How it works:** labels beside their boxes, and dropdowns (`PickMenu`) for your role, who a contact is and what kind of doctor. "How are you involved with them?" became **Your role**.
+
 **A photo of a label fills in the medicine and its strength. The phone reads it, and a person confirms it.** 2026-12-30.
 - **Why:** Medicine names are hard to spell, and some caregivers can't type well. EVIE didn't read labels at first, because a misread strength is a dosing error. So the reader only suggests: nothing is filled in until someone taps **Yes, fill it in**.
 - **How it works:** `src/lib/ocr.js` runs Tesseract, a small neural network that reads print, in the browser. Its files come from EVIE's own site (`scripts/ocr-assets.mjs`), so neither the photo nor its text goes anywhere to be read. They're about 4.4 MB, downloaded the first time a phone photographs a label and then kept for offline use. `src/lib/labelReader.js` looks in the text for a name from the medicine list, with its release letters (XR, DR), form and strength. When the strength wasn't read clearly, or the text fits more than one medicine, the card asks.
@@ -147,6 +163,17 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 **A scheduled dose is a med entry with `slot: 'HH:MM'`.** Final. 2026-09-28.
 - **How it works:** A dose counts for a slot if it's the exact slot, or the same medication within 3 hours of it. This stops a quick-logged dose from being offered again. A medicine's other name counts as the same one: a dose logged as "levetiracetam (Keppra)" counts for "Keppra", but "Keppra XR" doesn't.
 - **Tradeoffs:** A dose given after midnight counts toward the next day.
+
+**The caregiver schedule is a month calendar.** Revisitable. 2026-12-30.
+- **Why:** a first tester found the list of seven days squished and hard to read, and asked for a calendar. The month shows a dot in each person's color; the day you tap lists its shifts, and each opens on its own to edit, instead of every shift in one long form.
+- **Tradeoff:** shifts still repeat every week, so there's no one-time shift or day off yet. The stored data didn't change.
+
+**A family can add its own choices to Before and What helped.** Revisitable. 2026-12-30.
+- **Why:** the same tester wanted something specific to the person ("vacuum cleaner").
+- **How it works:** up to 20 each, in `profile.behaviorBefore` and `profile.behaviorHelped` on the circle, so everyone sees them and no rules change was needed. An entry stores the words themselves, so it still reads right after a choice is taken off the list. The care plan's Save keeps them.
+
+**Neurologist is a kind of doctor, not a role beside it.** Final. 2026-12-30.
+- **Why:** the tester read "Doctor" and "Neurologist" as the same thing. Picking Doctor now asks which kind (`doctorType`). Contacts saved with the old role show and edit as Doctor, Neurologist.
 
 **The caregiver schedule is the family's own plan, not a timesheet.** Final. 2026-09-28.
 - **Why:** Medicaid personal care services must be recorded in the state's electronic visit verification (EVV) system (42 U.S.C. § 1396b(l)), so EVIE must never look like a record of hours or pay.
@@ -245,17 +272,56 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Seizure safety:** one rise and one fade; no loop, pulse or flash. Under reduce motion the symbol is simply full and still. A small script in `index.html` sets the saved colors before the first paint, because Safari showed a dark page before a light one; its hash is in `firebase.json`.
 - **Tradeoffs:** opening takes about a second longer than the app needs. A tap goes straight in, and a seizure being timed never waits for the fill.
 
+**Questions for the doctor are one shared list, printed at the top of the care summary PDF.** 2026-12-30.
+- **Why:** Remy asked for it after reading what people with epilepsy say about daily life. Questions come up between visits, to whoever is there, and the PDF is what goes to the visit.
+- **How it works:** `circles/{id}/questions`, one document per question, so two people adding at once never overwrite each other. Any member can add, edit, answer or remove one. The PDF and Print list the open ones oldest first, whatever the date range, with two writing lines each (one when there are more than five). **Asked** folds a question away with what the doctor said.
+- **Nothing goes missing quietly:** the PDF and Print wait until every question has loaded, and if they can't be, the page says some may be missing. If two people answer the same question, the second sees the first's answer before replacing it.
+- **Left out for now:** which doctor a question is for, reminders, suggested questions, and questions in the CSV.
+- **Tradeoff:** the new collection needs its rules deployed with the app; until then the page says it couldn't load all the questions.
+
+**Medication changes and side effects go on the timeline. EVIE shows them together and never says one caused the other.** 2026-12-30.
+- **Why:** side effects and dose changes come up repeatedly in the published studies of what people with epilepsy ask about online, and a doctor needs the dates. Changing a dose in the care plan used to leave no trace.
+- **How it works:** saving the care plan compares each medicine's dose and times with what is saved now (`src/lib/medChanges.js`). If something differs, one step asks *Real change* or *Just a correction*, because fixing a typo is not a change in treatment. Real changes become `medchange` entries in the same write as the care plan, so there is never one without the other. A circle's first list of medicines starts on *Already taking it*. Side effects are their own quick log, with the medicine optional, since families often don't know which it is.
+- **Wording:** "logged since the change", never "caused by" or "because of". There is no count of seizures before and after a change: a few weeks can't show that a dose worked, and it would read as advice.
+- **Safety lines:** *Don't stop or change a medicine without talking to their doctor* is always on the page. *Rash* and *Mood or behavior* add when to call. The wording follows MedlinePlus for [levetiracetam](https://medlineplus.gov/druginfo/meds/a699059.html), [lamotrigine](https://medlineplus.gov/druginfo/meds/a695007.html) and [phenytoin](https://medlineplus.gov/druginfo/meds/a682022.html), read on 2026-12-30. A clinician hasn't reviewed it yet.
+- **Left out:** step-by-step dose schedules, reminders about a change, and side effect warnings per medicine.
+- **Tradeoffs:** the rules must be deployed with the app, or saving a real change is refused. A phone still running an older version shows these entries as "Entry" until it updates.
+
 **The care summary is one card, a short list and two folded lists. The PDF keeps the full wording.** 2026-12-30.
 - **What changed:** Remy asked for the cleanest page possible, with fewer words and only what's needed. Eight boxes and seven headed sections became one seizure card (count, seizure-free days, chart, six numbers), patterns if there are any, one line for each other thing that was logged, then **Day by day** and **Seizure list**. A circle with one seizure and one goal fits a large phone without scrolling.
 - **Empty lines are left out:** the lines about no patterns, no behavior, no goals and not enough history are gone, and so are days with nothing logged. The count of every kind of log went too; the CSV has the entries themselves. With no seizures, the chart and the six numbers go.
 - **What stays for the doctor:** the PDF is unchanged, and still says what wasn't logged. Print uses the page, plus the diagnoses, when it was made, every day, and each pattern as a whole sentence ("other hard time" on the screen means a shutdown, self-injury or anxious time).
 - **Tradeoffs:** a missing row can't be told from a feature someone hasn't found. "×1" is left off, so "Focal" alone means one.
 
+**Refills: a count that goes down with each dose.** 2026-12-30.
+- **How it works:** each medicine can have how many are left, how much one dose uses, and a refill date. They're on the circle as `supply`, apart from the care plan's list, and changed by adding and subtracting (`increment`), so two phones logging at once both count. Deleting a log puts its amount back.
+- **The dose comes first:** the count is saved separately, so if it can't be saved the dose still is.
+- **What isn't counted:** missed doses, and doses from before the count was entered, since those were already out of the bottle.
+- **Low** means 7 days or less left, or a refill date within 7 days. Then it also shows on Home.
+- **Tradeoffs:** a dose nobody logs isn't taken off, so the count can drift; entering it again fixes it.
+
+**Deleting asks first, in a modal.** 2026-12-30. After beui.dev's Delete Button, rebuilt in CSS: a bin, a question, then a check that draws itself. Its spinner was left out, because nothing here takes long enough to wait for. Used for medicines and logged entries.
+
+**Medicine names start with a capital.** 2026-12-30. "tramadol (Ultram)" is shown and saved as "Tramadol (Ultram)" (`capitalName`). Older ones are capitalized as they're read, so nothing had to be rewritten. When a typed name matches nothing, the list asks "Did you mean" with names a letter or two away; it never changes a name itself, because some medicines' names really are that close.
+
+**Availability is apart from shifts.** 2026-12-30. After beui.dev's Availability Scheduler. Each person sets their own weekly hours. A day in the schedule lists who's free under its shifts, and tapping one starts a shift with their name and hours filled in. It's never treated as someone being on duty.
+
+**Feedback by email goes through the owner's own Google Apps Script.** 2026-12-30.
+- **Why:** EVIE has no server, and putting an address in the app would show it to everyone. The script (`docs/feedback-email.gs`) runs in the owner's Google account and emails them, so no new company sees the messages.
+- **What's sent:** the message and the app's version. Nothing about the person or circle.
+- **Tradeoffs:** the script's URL is public, so someone could send junk; it only ever emails the owner, and Google stops it at about 100 a day.
+
+**Log medication opens as a list of the care plan's medicines.** 2026-12-30.
+- **What changed:** it used to open with the last medicine filled in. Now you tap one to see all of it (amount, times, what it's for, notes, last given), then log it. **Change** gives a different amount this time and leaves the care plan alone.
+- **+ New medication** adds one to the care plan. It never logs a dose, so "added" can't be read as "given". As in the care plan, only one they just started goes on the timeline.
+- **Added, not replaced:** the medicine is added to whatever list is saved (`addMedicine` in `data/entries.js`), so two people adding at once keep both.
+- **Tradeoffs:** one more tap to log the same medicine as last time. Home still logs a scheduled dose in one.
+
 **Log medication lines up in one column.** 2026-12-30.
 - **What changed:** Remy found the boxes odd: each started wherever its label ended. The labels now share one column as wide as the longest (a subgrid), so every box starts and ends in line, and Given / Missed / Rescue med split the row evenly. With large text or a very narrow phone, labels go above.
 - **Note** says "Optional" inside its box, because "Note (optional)" would have made that column, and so every box, narrower.
 - **The date box:** an iPhone gives it its own width, past the edge of the page, so its own styling is off and the row sets its size.
-- **Log behavior** uses the same column. All five of its questions are menus that drop over the page (`components/PickMenu.jsx`; until 2026-12-30 only the two long lists were), so it fits a phone and the choices never move under a finger. Before and What helped take several, shown as chips with an × each, after beui.dev's Multi Select; its search box was left out, because it would open the keyboard over nine choices or fewer. They're after beui.dev's Dropdown Menu, which Remy asked for, rebuilt in CSS without its sounds, submenus and Motion library. Tradeoff: one more tap to answer each question.
+- **Log behavior** uses the same column. All five of its questions are menus that drop over the page (`components/PickMenu.jsx`; until 2026-12-30 only the two long lists were), so it fits a phone and the choices never move under a finger. Before and What helped take several, shown as chips with an × each in one line that swipes sideways, so every box is the same size, after beui.dev's Multi Select; its search box was left out, because it would open the keyboard over nine choices or fewer. They're after beui.dev's Dropdown Menu, which Remy asked for, rebuilt in CSS without its sounds, submenus and Motion library. Tradeoff: one more tap to answer each question.
 
 **The dose sliders move like two of beui.dev's Range Sliders, rebuilt in CSS (`components/SlideBar.jsx`).** 2026-12-30.
 - **What moves:** Remy asked for the animations on beui.dev's Range Slider page. Strengths use *Stepped*: the fill and handle glide from stop to stop, and the handle stretches while it's held. The ml of a liquid use *Fluid*: a pill that fills up and swells 3% while it's held. They look different on purpose, so a strength isn't mistaken for an amount. This replaces the thin rail, round thumb and "no spring" of the 2026-12-14 spec.
@@ -272,6 +338,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 **Attachments stay on the phone that added them, like clips.** Final. 2026-09-29.
 - **How it works:** notes hold several files, and the care plan has a Documents list. Firestore stores only the name, type, size and whose phone has each file.
 - **What was left out:** the reference component's simulated upload progress (nothing is uploaded), its audio and link attachments, and its spinner and spring animations.
+- **Only photos, PDFs and documents (added 2026-12-30):** checked by type, or by the name's ending when the picker gives none, and again before **Open**. A web page or SVG can carry code that would run as EVIE and read its data. The picker's own filter is only a suggestion, and drag and drop skips it.
 - **Tradeoffs:** other caregivers see the list and ask the owner to share the file.
 
 **Lexend is the only UI font, bundled with the app.** Final. 2026-09-29.

@@ -75,10 +75,10 @@ it('offers the generic when a curved bottle hides its name and only “FOR KEPPR
 
 it('names the brand on the label, never a different product', () => {
   const named = (text) => savedName(readLabel(LIST, text)[0].entry);
-  expect(named('LEVETIRACETAM ER 750 MG TABLET\nGENERIC FOR KEPPRA XR')).toBe('levetiracetam XR (Keppra XR)');
-  expect(named('METHYLPHENIDATE ER 36 MG TABLET\nGENERIC FOR CONCERTA')).toBe('methylphenidate XR (Concerta XR)');
-  expect(named('METHYLPHENIDATE ER 36 MG TABLET')).toBe('methylphenidate XR');
-  expect(named('CARBAMAZEPINE ER 200 MG TABLET\nGENERIC FOR TEGRETOL XR')).toBe('carbamazepine XR (Tegretol XR)');
+  expect(named('LEVETIRACETAM ER 750 MG TABLET\nGENERIC FOR KEPPRA XR')).toBe('Levetiracetam XR (Keppra XR)');
+  expect(named('METHYLPHENIDATE ER 36 MG TABLET\nGENERIC FOR CONCERTA')).toBe('Methylphenidate XR (Concerta XR)');
+  expect(named('METHYLPHENIDATE ER 36 MG TABLET')).toBe('Methylphenidate XR');
+  expect(named('CARBAMAZEPINE ER 200 MG TABLET\nGENERIC FOR TEGRETOL XR')).toBe('Carbamazepine XR (Tegretol XR)');
 });
 
 it('offers both when a misread name could be two medicines', () => {
@@ -146,8 +146,8 @@ it.each([
 
 it('never takes the long-acting version, or another medicine, for the one in the plan', () => {
   expect(fill('LEVETIRACETAM ER 500 MG TABLET', [plan('Keppra', '500 mg')])).toMatchObject({ dose: '', count: '' });
-  expect(fill('LEVETIRACETAM ER 500 MG TABLET', [plan('Keppra', '500 mg')]).name).toMatch(/^levetiracetam XR/);
-  expect(fill('CLONAZEPAM 0.5 MG TABLET', [plan('Keppra', '500 mg')])).toEqual({ name: 'clonazepam (Klonopin)', dose: '', count: '', ml: '' });
+  expect(fill('LEVETIRACETAM ER 500 MG TABLET', [plan('Keppra', '500 mg')]).name).toMatch(/^Levetiracetam XR/);
+  expect(fill('CLONAZEPAM 0.5 MG TABLET', [plan('Keppra', '500 mg')])).toEqual({ name: 'Clonazepam (Klonopin)', dose: '', count: '', ml: '' });
 });
 
 it('trusts the care plan over last time', () => {

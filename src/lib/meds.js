@@ -1,4 +1,5 @@
 import { formatTime, startOfDay } from './format.js';
+import { capitalName } from './medicines.js';
 
 // A scheduled dose is logged as a med entry with `slot: 'HH:MM'`. It counts for today when
 // today has an entry for the same medication and slot.
@@ -21,7 +22,7 @@ const RENAMED = [['epitol', 'tegretol'], ['elepsia xr', 'keppra xr'], ['vigadron
 
 // "Keppra", "Keppra (levetiracetam)" and "levetiracetam (Keppra)" are one medicine. What's in the brackets
 // only counts against the other's own name: "Zinc (morning)" and "Iron (morning)" are two.
-function sameMedName(a, b) {
+export function sameMedName(a, b) {
   const [[nameA, alsoA], [nameB, alsoB]] = [a, b].map((s) => s.toLowerCase().split(/[()]/).map((x) => x.trim()));
   if (!nameA || !nameB) return false;
   if (nameA === nameB) return !alsoA || !alsoB || alsoA === alsoB || RENAMED.some((pair) => pair.includes(alsoA) && pair.includes(alsoB));
@@ -72,12 +73,13 @@ export function doseAdherence(entries) {
 export function cleanMeds(rows) {
   const meds = rows
     .map((r) => ({
-      name: r.name.trim(),
+      name: capitalName(r.name.trim()),
       dose: r.dose.trim(),
       times: [...new Set(r.times.filter(Boolean))].sort(),
       purpose: (r.purpose || '').trim(),
       notes: (r.notes || '').trim(),
       ...(r.photoId ? { photoId: r.photoId } : {}),
+      ...(r.supplyId ? { supplyId: r.supplyId } : {}), // its refill count (lib/supply.js)
     }))
     .filter((r) => r.name || r.dose || r.times.length || r.purpose || r.notes || r.photoId);
   const unnamed = meds.find((m) => !m.name);

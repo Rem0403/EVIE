@@ -6,6 +6,24 @@ export const MAX_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 export const ATTACHMENT_ACCEPT = 'image/*,application/pdf,.pdf,.doc,.docx,.txt,.rtf';
 
+// The only kinds that can be added: photos, PDFs and documents. A web page or an SVG can carry code, which
+// would run as EVIE when opened, so nothing outside this list gets in.
+const TYPES = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif',
+  avif: 'image/avif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff',
+  pdf: 'application/pdf', txt: 'text/plain', rtf: 'application/rtf', doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+const ALLOWED = new Set([...Object.values(TYPES), 'image/jpg', 'text/rtf']);
+
+// The file's type if it's one of those, or null. Some pickers give no type, so then the name's ending decides.
+export function allowedType(type = '', name = '') {
+  const t = type.split(';')[0].trim().toLowerCase();
+  if (t && t !== 'application/octet-stream') return ALLOWED.has(t) ? t : null;
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase();
+  return Object.hasOwn(TYPES, ext ?? '') ? TYPES[ext] : null;
+}
+
 export const mediaKey = (id) => `file:${id}`;
 
 export function kindOf(type = '', name = '') {
@@ -22,12 +40,13 @@ export function formatBytes(bytes) {
   return `${v >= 10 || exp === 0 ? v.toFixed(0) : v.toFixed(1)} ${units[exp]}`;
 }
 
-// Which new files fit: under the size limit, and no more than the total allowed.
+// Which new files fit: an allowed kind, under the size limit, and no more than the total allowed.
 export function checkFiles(existingCount, files, { maxFiles = MAX_ATTACHMENTS, maxBytes = MAX_ATTACHMENT_BYTES } = {}) {
   const accepted = [];
   const rejected = [];
   for (const file of files) {
-    if (file.size > maxBytes) rejected.push({ file, reason: `${file.name} is too large (max ${formatBytes(maxBytes)}).` });
+    if (!allowedType(file.type, file.name)) rejected.push({ file, reason: `${file.name} wasn't added: only photos, PDFs and documents.` });
+    else if (file.size > maxBytes) rejected.push({ file, reason: `${file.name} is too large (max ${formatBytes(maxBytes)}).` });
     else if (existingCount + accepted.length >= maxFiles) rejected.push({ file, reason: `${file.name} wasn't added: the limit is ${maxFiles} files.` });
     else accepted.push(file);
   }
@@ -42,7 +61,7 @@ export async function saveAttachments(files) {
   for (const file of files) {
     const id = newId();
     await putMedia(mediaKey(id), file);
-    saved.push({ id, name: file.name, type: file.type || '', size: file.size });
+    saved.push({ id, name: file.name, type: allowedType(file.type, file.name) || '', size: file.size });
   }
   return saved;
 }

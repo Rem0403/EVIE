@@ -51,6 +51,38 @@ export function squareToDataUrl(img, square, px = PHOTO_PX) {
   throw new Error("Couldn't use that photo. Try a different one.");
 }
 
+// Copies of a live picture's square, taken a moment apart; returns the sharpest, since a phone held by hand
+// blurs some of them. { canvas, square } to hand to the functions below.
+export async function sharpestLook(video, { sx, sy, size }, times = 3, gapMs = 70) {
+  let best = null;
+  const side = Math.round(size);
+  const part = Math.min(480, side); // the middle is enough to judge by
+  for (let i = 0; i < times; i += 1) {
+    if (i) await new Promise((r) => { setTimeout(r, gapMs); });
+    const canvas = document.createElement('canvas');
+    canvas.width = side;
+    canvas.height = side;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(video, sx, sy, size, size, 0, 0, side, side);
+    const at = Math.floor((side - part) / 2);
+    const sharp = sharpness(ctx.getImageData(at, at, part, part));
+    if (!best || sharp > best.sharp) best = { canvas, sharp };
+  }
+  return { canvas: best.canvas, square: { sx: 0, sy: 0, size: side } };
+}
+
+// How abruptly neighboring pixels change: more in a sharp picture than in a blurred one of the same thing.
+export function sharpness({ data, width, height }) {
+  let sum = 0;
+  for (let y = 0; y < height; y += 2) {
+    for (let x = 1; x < width; x += 1) {
+      const i = (y * width + x) * 4 + 1; // green carries most of the detail
+      sum += (data[i] - data[i - 4]) ** 2;
+    }
+  }
+  return sum;
+}
+
 // The same square, bigger and in high-contrast gray, for the label reader. Never saved or sent.
 export function squareForReading(img, { sx, sy, size }) {
   const side = Math.round(Math.min(1800, Math.max(1200, size)));

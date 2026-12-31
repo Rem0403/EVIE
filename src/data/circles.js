@@ -4,9 +4,16 @@ import {
 import { db } from '../firebase.js';
 import { generateJoinCode, isCurrentCode, normalizeJoinCode } from '../lib/codes.js';
 import { involvementPatch } from '../lib/involvement.js';
+import { capitalName } from '../lib/medicines.js';
 
 const circlesRef = collection(db, 'circles');
 const codeRef = (code) => doc(db, 'joinCodes', code);
+
+// Medicines saved before names were capitalized are shown the new way too, and saved so the next time.
+function fromFirestore(snap) {
+  const data = snap.data();
+  return { id: snap.id, ...data, ...(Array.isArray(data.meds) ? { meds: data.meds.map((m) => ({ ...m, name: capitalName(m.name) })) } : {}) };
+}
 
 // The circle, your member doc and its join code are written together; the rules check them as one.
 // profile and meds are the care team and medications from setup, when it filled them in.
@@ -70,7 +77,7 @@ function dropOldCode(batch, oldCode) {
 
 // Live copy of the circle, so care plan and schedule edits show on every phone at once.
 export function subscribeCircle(circleId, onChange, onError) {
-  return onSnapshot(doc(circlesRef, circleId), (snap) => snap.exists() && onChange({ id: snap.id, ...snap.data() }), onError);
+  return onSnapshot(doc(circlesRef, circleId), (snap) => snap.exists() && onChange(fromFirestore(snap)), onError);
 }
 
 // Queued locally like entries, so it works offline and syncs later.
@@ -78,11 +85,16 @@ export function updateCircle(circleId, patch) {
   return updateDoc(doc(circlesRef, circleId), patch);
 }
 
+// The family's own choices for a dropdown. field: 'behaviorBefore' | 'behaviorHelped' | 'seizureAfter'.
+export function changeOwnChoice(circleId, field, { add, remove }) {
+  return updateCircle(circleId, { [`profile.${field}`]: add ? arrayUnion(add) : arrayRemove(remove) });
+}
+
 // Null if it doesn't exist or you're no longer a member (the rules hide it then).
 export async function getCircle(circleId) {
   try {
     const snap = await getDoc(doc(circlesRef, circleId));
-    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    return snap.exists() ? fromFirestore(snap) : null;
   } catch (err) {
     if (err.code === 'permission-denied') return null;
     throw err;
@@ -96,7 +108,7 @@ export async function findMyCircle(uid) {
   const newest = snap.docs.sort((a, b) => (b.data().createdAt?.toMillis() || 0) - (a.data().createdAt?.toMillis() || 0))[0];
   if (!newest) return null;
   const member = await getDoc(doc(newest.ref, 'members', uid));
-  return { circle: { id: newest.id, ...newest.data() }, name: member.data()?.displayName || '' };
+  return { circle: fromFirestore(newest), name: member.data()?.displayName || '' };
 }
 
 // Your member record, live, so a new profile picture shows at once. Null if there isn't one
@@ -163,12 +175,12 @@ export async function removeMember(circle, uid) {
 const BATCH_LIMIT = 400; // Firestore allows 500 writes in one batch
 
 // Deletes the circle and everything in it, for everyone: entries (all of them, not just the ones
-// loaded), goals, resources, medicine photos, member records and its code, then the circle itself last, because
+// loaded), goals, questions, resources, medicine photos, member records and its code, then the circle itself last, because
 // the rules check membership against it. Only whoever started the circle may (firestore.rules).
 export async function deleteCircle(circle) {
   const ref = doc(circlesRef, circle.id);
   const refs = [];
-  for (const sub of ['entries', 'goals', 'resources', 'medPhotos', 'members']) {
+  for (const sub of ['entries', 'goals', 'questions', 'resources', 'medPhotos', 'members']) {
     const snap = await getDocs(collection(ref, sub));
     refs.push(...snap.docs.map((d) => d.ref));
   }

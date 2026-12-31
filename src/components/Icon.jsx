@@ -1,13 +1,15 @@
 import {
   faArrowLeft, faArrowUpRightFromSquare, faBullseye, faCalendarDays, faCamera, faCapsules, faChartSimple, faCheck, faChevronLeft, faChevronRight,
-  faEllipsis, faFileLines, faFlag, faHandHoldingHeart, faHandshake, faHouse, faImage, faMoon, faNoteSticky, faPhone,
-  faPlus, faUpload, faUser, faUserPlus, faVideo, faXmark,
+  faEllipsis, faFileLines, faFlag, faFaceFrown, faHandHoldingHeart, faHandshake, faHouse, faImage, faMoon, faNoteSticky, faPhone,
+  faPlus, faRightLeft, faTrash, faUpload, faUser, faUserPlus, faVideo, faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 
 // Font Awesome Free solid icons (icons CC BY 4.0, code MIT: https://fontawesome.com/license/free),
 // drawn inline in currentColor so each takes its type's color from CSS. The seizure mark is EVIE's own.
 const ICONS = {
   med: faCapsules,
+  medchange: faRightLeft,
+  sideeffect: faFaceFrown,
   sleep: faMoon,
   behavior: faHandHoldingHeart,
   goal: faBullseye,
@@ -24,6 +26,7 @@ const ICONS = {
   flag: faFlag,
   home: faHouse,
   more: faEllipsis,
+  trash: faTrash,
   upload: faUpload,
   plus: faPlus,
   chevron: faChevronRight,

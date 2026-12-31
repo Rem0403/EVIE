@@ -31,13 +31,13 @@ service cloud.firestore {
       // Whoever started the circle can delete it, after clearing everything in it (see deleteCircle).
       allow delete: if signedIn() && request.auth.uid == resource.data.memberIds[0];
       allow create: if signedIn() && request.resource.data.memberIds == [request.auth.uid]
-        && request.resource.data.keys().hasOnly(['name', 'personName', 'joinCode', 'memberIds', 'createdAt', 'profile', 'meds', 'icon', 'iconColor', 'iconPhoto'])
+        && request.resource.data.keys().hasOnly(['name', 'personName', 'joinCode', 'memberIds', 'createdAt', 'profile', 'meds', 'supply', 'icon', 'iconColor', 'iconPhoto'])
         && validCircle(request.resource.data);
       allow update: if signedIn() && (
         // Members may edit the care plan and schedule, rename or replace the code, but not change who is in the circle.
         (
           request.auth.uid in resource.data.memberIds
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'personName', 'joinCode', 'meds', 'profile', 'schedule', 'documents', 'icon', 'iconColor', 'iconPhoto'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'personName', 'joinCode', 'meds', 'supply', 'profile', 'schedule', 'availability', 'documents', 'icon', 'iconColor', 'iconPhoto'])
           && validCircle(request.resource.data)
         )
         || (
@@ -71,6 +71,10 @@ service cloud.firestore {
         return text(d, 'name', 200) && text(d, 'personName', 60) && text(d, 'joinCode', 40)
           && list(d, 'meds', 100) && list(d, 'schedule', 300) && list(d, 'documents', 300)
           && (!('profile' in d) || d.profile is map)
+          // Each person's weekly hours, by their id (src/lib/availability.js).
+          && (!('availability' in d) || (d.availability is map && d.availability.size() <= 100))
+          // How much of each medicine is left (src/lib/supply.js).
+          && (!('supply' in d) || (d.supply is map && d.supply.size() <= 200))
           // The circle's icon: one of the symbols in src/lib/circleIcon.js, on one of its colors or any
           // color's code, and nothing else, so it can only ever be a color.
           && (!('icon' in d) || d.icon in ['heart', 'infinity', 'ribbon', 'star', 'smile', 'sun', 'moon', 'rainbow', 'cloud', 'snowflake', 'umbrella', 'leaf', 'seedling', 'clover', 'tree', 'feather', 'mountain', 'wave', 'dove', 'kiwi', 'fish', 'otter', 'hippo', 'frog', 'cat', 'dog', 'paw', 'horse', 'cow', 'dragon', 'apple', 'carrot', 'icecream', 'cookie', 'pizza', 'cake', 'mug', 'ball', 'basketball', 'bike', 'music', 'guitar', 'drum', 'headphones', 'art', 'book', 'game', 'robot', 'rocket', 'astronaut', 'plane', 'train', 'bus', 'car', 'sailboat', 'home'])
@@ -162,13 +166,37 @@ service cloud.firestore {
           && validGoal(request.resource.data);
       }
 
+      // Questions for the doctor, and what the doctor said: any member can add, edit, answer or remove one.
+      // Sizes match src/lib/questions.js.
+      function validQuestion(d) {
+        return d.keys().hasOnly(['text', 'answer', 'status', 'askedAt',
+            'createdAt', 'createdBy', 'createdByName', 'updatedAt', 'updatedByName'])
+          && d.text is string && d.text.size() > 0 && d.text.size() <= 300
+          && d.status in ['open', 'asked']
+          && text(d, 'answer', 2000)
+          && d.createdAt is number && (!('askedAt' in d) || d.askedAt is number)
+          && (!('updatedAt' in d) || d.updatedAt is number)
+          && text(d, 'createdByName', 60) && text(d, 'updatedByName', 60);
+      }
+      match /questions/{questionId} {
+        allow read, delete: if isMember(circleId);
+        allow create: if isMember(circleId) && request.resource.data.createdBy == request.auth.uid
+          && validQuestion(request.resource.data);
+        allow update: if isMember(circleId) && request.resource.data.createdBy == resource.data.createdBy
+          && validQuestion(request.resource.data);
+      }
+
       // Every field any version of the app writes to an entry. Anything else is refused.
       function validEntry(d) {
         return d.keys().hasOnly(['type', 'occurredAt', 'createdBy', 'createdByName', 'note', 'attachments', 'attachmentsOn',
-            'durationSec', 'seizureType', 'triggers', 'rescueMedGiven', 'duringSleep', 'clipStatus', 'clipOn',
+            'durationSec', 'seizureType', 'triggers', 'rescueMedGiven', 'duringSleep', 'after', 'clipStatus', 'clipOn',
             'photoStatus', 'photoOn', 'medName', 'dose', 'status', 'slot', 'bedtime', 'wakeTime', 'quality',
-            'kind', 'before', 'helped', 'length', 'intensity', 'until', 'goalId', 'goalTitle', 'result', 'createdAt'])
-          && d.type in ['seizure', 'med', 'sleep', 'behavior', 'goal', 'note', 'handoff']
+            'kind', 'before', 'helped', 'length', 'intensity', 'until', 'goalId', 'goalTitle', 'result', 'createdAt',
+            'change', 'from', 'to', 'effects', 'supplyId', 'used'])
+          && d.type in ['seizure', 'med', 'medchange', 'sideeffect', 'sleep', 'behavior', 'goal', 'note', 'handoff']
+          // A changed medicine (src/lib/medChanges.js) says which one and what happened; a side effect says what it was.
+          && (d.type != 'medchange' || (d.medName is string && d.medName.size() > 0 && d.change in ['started', 'stopped', 'changed']))
+          && (d.type != 'sideeffect' || (d.effects is list && d.effects.size() > 0))
           && d.occurredAt is timestamp
           // When it was logged, by the phone's clock. Not checked against the server's time: a phone
           // with a wrong clock must never have a seizure log refused.
@@ -176,8 +204,11 @@ service cloud.firestore {
           && d.createdByName is string && d.createdByName.size() <= 60
           && text(d, 'note', 5000) && text(d, 'medName', 200) && text(d, 'dose', 100) && text(d, 'goalTitle', 200)
           && text(d, 'attachmentsOn', 60) && text(d, 'clipOn', 60) && text(d, 'photoOn', 60)
+          // What a dose took off the medicine's count, so deleting it can put that back.
+          && text(d, 'supplyId', 60) && (!('used' in d) || (d.used is number && d.used >= 0 && d.used <= 1000))
+          && text(d, 'from', 300) && text(d, 'to', 300) && list(d, 'effects', 30)
           && (!('durationSec' in d) || (d.durationSec is number && d.durationSec >= 0))
-          && list(d, 'triggers', 30) && list(d, 'before', 30) && list(d, 'helped', 30) && list(d, 'attachments', 10);
+          && list(d, 'triggers', 30) && list(d, 'after', 40) && list(d, 'before', 30) && list(d, 'helped', 30) && list(d, 'attachments', 10);
       }
       // The name on an entry is the author's name in this circle, so nobody can log as someone else.
       // (Circles from before member records existed have none to check against.)

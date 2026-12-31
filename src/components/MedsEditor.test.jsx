@@ -11,15 +11,15 @@ vi.mock('../lib/medicines.js', async (orig) => {
 import MedsEditor from './MedsEditor.jsx';
 
 afterEach(cleanup);
-const saved = [{ name: 'Keppra (levetiracetam)', dose: '1000 mg (2 × 500 mg tablets)', times: ['08:00'] }];
+const saved = [{ name: 'Keppra (Levetiracetam)', dose: '1000 mg (2 × 500 mg tablets)', times: ['08:00'] }];
 
 it('keeps an existing saved name untouched', async () => {
   const onChange = vi.fn();
   render(<MedsEditor meds={saved} onChange={onChange} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Edit Keppra (levetiracetam)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit Keppra (Levetiracetam)' }));
   const box = screen.getByRole('combobox', { name: 'Medication' });
   await act(async () => { fireEvent.focus(box); });
-  expect(box.value).toBe('Keppra (levetiracetam)');
+  expect(box.value).toBe('Keppra (Levetiracetam)');
   expect(screen.getByRole('textbox', { name: 'Dose' }).value).toBe('1000 mg (2 × 500 mg tablets)');
   expect(screen.queryByRole('slider')).toBeNull();
   expect(screen.queryByRole('listbox')).toBeNull();
@@ -48,9 +48,9 @@ it('removing a row never hands its strength picker to the next medicine', async 
   const box = screen.getAllByRole('combobox', { name: 'Medication' })[0];
   await act(async () => { fireEvent.focus(box); });
   fireEvent.change(box, { target: { value: 'kep' } });
-  fireEvent.click(await screen.findByRole('option', { name: 'Keppra · Oral Pill · levetiracetam' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Keppra · Oral Pill · Levetiracetam' }));
   expect(screen.getByRole('slider', { name: 'Strength for Keppra' })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Remove Keppra (levetiracetam)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Keppra (Levetiracetam)' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit lamotrigine (Lamictal)' }));
   expect(screen.getByRole('combobox', { name: 'Medication' }).value).toBe('lamotrigine (Lamictal)');
   expect(screen.queryByRole('slider')).toBeNull();
@@ -73,7 +73,7 @@ it('shows a saved medicine as one row, and moves focus as it opens and closes', 
 
 it('“Done” waits for an amount that was started, since closing would hide what’s missing', async () => {
   function Host() {
-    const [meds, setMeds] = useState([{ name: 'Keppra (levetiracetam)', dose: '500 mg', times: ['08:00'] }]);
+    const [meds, setMeds] = useState([{ name: 'Keppra (Levetiracetam)', dose: '500 mg', times: ['08:00'] }]);
     return <MedsEditor meds={meds} onChange={setMeds} />;
   }
   render(<Host />);
@@ -101,12 +101,12 @@ it('stays open while a new medicine is being named', () => {
   expect(box.value).toBe('Ke');
 });
 
-it('offers the phone’s back camera and the photo library; a saved photo can be seen and removed', () => {
+it('offers a label scan and a photo; a saved photo can be seen and removed', () => {
   const onChange = vi.fn();
   const med = { name: '', dose: '', times: ['08:00'] };
   const { container, rerender } = render(<MedsEditor meds={[med]} onChange={onChange} />);
-  expect(screen.getByRole('button', { name: 'Take photo' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Choose photo' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Scan label' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add photo' })).toBeTruthy();
   expect(container.querySelector('input[capture="environment"]').accept).toBe('image/*');
   rerender(<MedsEditor meds={[{ ...med, photoId: 'p1' }]} photos={{ p1: JPEG }} onChange={onChange} />);
   fireEvent.click(screen.getByRole('button', { name: 'See the photo of the medicine' }));

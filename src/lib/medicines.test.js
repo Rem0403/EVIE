@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import MEDICINES from '../data/medicines.json';
-import { BRAND, NO_BRAND, brandCase, doseText, genericCase, parseStrength, pickFor, savedName, searchMedicines, toEntries } from './medicines.js';
+import { BRAND, brandCase, capitalName, closeSpellings, doseText, genericCase, NO_BRAND, parseStrength, pickFor, savedName, searchMedicines, sortMedicines, toEntries } from './medicines.js';
 
 describe('parseStrength', () => {
   it('reads tablets and capsules as solids', () => {
@@ -36,14 +36,14 @@ describe('names', () => {
   it('saves both names, picked one first', () => {
     expect(genericCase('levETIRAcetam XR')).toBe('levetiracetam XR');
     expect(genericCase('diclofenac sodium EC')).toBe('diclofenac sodium EC');
-    expect(savedName({ name: 'Keppra', brand: true, other: ['levetiracetam'] })).toBe('Keppra (levetiracetam)');
-    expect(savedName({ name: 'levetiracetam', brand: false, other: ['Keppra', 'Spritam'] })).toBe('levetiracetam (Keppra)');
-    expect(savedName({ name: 'melatonin', brand: false, other: [] })).toBe('melatonin');
+    expect(savedName({ name: 'Keppra', brand: true, other: ['levetiracetam'] })).toBe('Keppra (Levetiracetam)');
+    expect(savedName({ name: 'levetiracetam', brand: false, other: ['Keppra', 'Spritam'] })).toBe('Levetiracetam (Keppra)');
+    expect(savedName({ name: 'melatonin', brand: false, other: [] })).toBe('Melatonin');
     // the brand people know, or none when its brands are different products
-    expect(savedName({ name: 'carbamazepine', brand: false, other: ['Epitol', 'Tegretol'] })).toBe('carbamazepine (Tegretol)');
-    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'] })).toBe('methylphenidate XR');
-    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Quillivant XR'] })).toBe('methylphenidate XR (Quillivant XR)');
-    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'], printed: 'Concerta XR' })).toBe('methylphenidate XR (Concerta XR)');
+    expect(savedName({ name: 'carbamazepine', brand: false, other: ['Epitol', 'Tegretol'] })).toBe('Carbamazepine (Tegretol)');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'] })).toBe('Methylphenidate XR');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Quillivant XR'] })).toBe('Methylphenidate XR (Quillivant XR)');
+    expect(savedName({ name: 'methylphenidate XR', brand: false, other: ['Metadate XR', 'Aptensio XR'], printed: 'Concerta XR' })).toBe('Methylphenidate XR (Concerta XR)');
   });
 });
 
@@ -71,6 +71,16 @@ describe('doseText', () => {
   it('uses the strength text for everything else', () => {
     expect(doseText(parseStrength('10% Spray'))).toEqual({ readout: '10% spray', saved: '10% spray' });
   });
+});
+
+it('sorts the whole list for looking through, with one of each common medicine first', () => {
+  const entries = toEntries(MEDICINES);
+  const { common, all } = sortMedicines(entries);
+  expect(all).toHaveLength(entries.length);
+  expect(common).toHaveLength(18);
+  expect(common.slice(0, 3).map(savedName)).toEqual(['Levetiracetam (Keppra)', 'Valproate (Depakote)', 'Lamotrigine (Lamictal)']);
+  expect(common.find((e) => e.name === 'midazolam').form).toBe('Nasal');
+  expect(common.every((e) => e.form !== 'Injectable')).toBe(true);
 });
 
 describe('searchMedicines', () => {
@@ -147,4 +157,22 @@ describe('pickFor', () => {
     expect(pickFor(entries, 'Divalproex', '')).toMatchObject({ entry: entries[3], exact: false });
     expect(searchMedicines(entries, 'divalp')[0].name).toBe('valproate');
   });
+});
+
+it('starts every medicine name with a capital', () => {
+  for (const [from, to] of [['tramadol (Ultram)', 'Tramadol (Ultram)'], ['Keppra (levetiracetam XR)', 'Keppra (Levetiracetam XR)'],
+    ['metformin/sitagliptin', 'Metformin/Sitagliptin'], ['zinc w/food', 'Zinc w/food'], ['éthosuximide', 'Éthosuximide'], ['pH tablets', 'pH tablets'],
+    ['5-HTP', '5-HTP'], ['Keppra', 'Keppra'], ['', '']]) expect(capitalName(from)).toBe(to);
+  expect(capitalName(undefined)).toBe('');
+});
+
+it('offers close spellings of a name that isn’t listed, nearest first, and nothing for a short or far-off one', () => {
+  const list = toEntries({ meds: [['tramadol', 'Oral Pill', 0, ['Ultram'], ['50 mg Tab']], ['tramadol', 'Oral Liquid', 0, [], ['5 mg/ml Sol']],
+    ['trazodone', 'Oral Pill', 0, [], ['50 mg Tab']], ['Keppra', 'Oral Pill', 1, ['levetiracetam'], ['500 mg Tab']]] });
+  const near = (q) => closeSpellings(list, q).map((e) => `${e.name} ${e.form}`);
+  expect(near('tramadore')).toEqual(['tramadol Oral Pill']);
+  expect(near('Kepra')).toEqual(['Keppra Oral Pill']);
+  expect(near('levetiracitam')).toEqual(['Keppra Oral Pill']);
+  expect(near('kep')).toEqual([]);
+  expect(near('amoxicillin')).toEqual([]);
 });

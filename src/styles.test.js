@@ -3,11 +3,9 @@ import { expect, it } from 'vitest';
 
 const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
 
-it('lets the wide-screen two-column week override the base day list', () => {
-  const base = css.indexOf('.day-list { display: flex');
-  const wide = css.indexOf('.day-list { display: grid');
-  expect(base).toBeGreaterThan(-1);
-  expect(wide).toBeGreaterThan(base); // same specificity: the later rule wins
+it('puts a week of days in one row, and hides a calendar arrow that leads nowhere', () => {
+  expect(rule('.chips.days')).toMatch(/grid-template-columns: repeat\(auto-fit, minmax\(2rem, 1fr\)\)/);
+  expect(rule('.cal-arrow:disabled')).toMatch(/visibility: hidden/);
 });
 
 // Every literal colour lives in a custom-property declaration (the design system);
@@ -93,6 +91,12 @@ it('defines Cream for light, for a dark phone, and for dark chosen in EVIE, each
   expect(css).toMatch(/:root\[data-palette="cream"\]\[data-theme="dark"\] \{[^}]*--bg: #15130f;[^}]*--accent: #/);
 });
 
+it('keeps every dropdown field one size, whatever is picked', () => {
+  expect(rule('.pick-field')).toMatch(/height: max\(var\(--tap\), 3rem\)/);
+  expect(rule('.pick-chips')).toMatch(/position: absolute/); // out of the layout, so chips can't stretch the field
+  expect(css).toMatch(/\.log-lined:has\(> \.pick\), \.log-lined > \.pick \{ grid-template-columns: 7\.625rem minmax\(0, 1fr\)/);
+});
+
 const slider = css.slice(css.indexOf('/* Strength slider:'), css.indexOf('/* End strength slider */'));
 
 it('sizes the strength slider in rem, with a 48px hit area that still scrolls the page', () => {
@@ -129,12 +133,6 @@ it('sizes the medicine picker in rem, with 48px suggestion rows', () => {
     expect(m[2]).toBe('rem');
     expect(Number(m[1])).toBeGreaterThanOrEqual(0.875);
   }
-});
-
-it('keeps the tour in the page, never floating over Home', () => {
-  const block = css.slice(css.indexOf('/* The optional tour:'), css.indexOf('/* End tour */'));
-  expect(block.length).toBeGreaterThan(30);
-  expect(block).not.toMatch(/animation|transition|position:/);
 });
 
 it('keeps the small line under list rows at the 0.875rem label minimum', () => {

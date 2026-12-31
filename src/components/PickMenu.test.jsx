@@ -66,6 +66,47 @@ it('picks just one: closes, and the same choice again clears it unless one is re
   expect(row().textContent).toBe('Hungry');
 });
 
+it('takes a choice of your own, without saving the form or repeating one that is there', () => {
+  const onAdd = vi.fn();
+  const onForget = vi.fn();
+  const onSubmit = vi.fn((e) => e.preventDefault());
+  const Own = () => {
+    const [value, setValue] = useState([]);
+    return <form onSubmit={onSubmit}><PickMenu title="Before?" options={OPTIONS} value={value} onChange={setValue} own={['Vacuum']} onAdd={onAdd} onForget={onForget} /></form>;
+  };
+  render(<Own />);
+  tap(row());
+  const field = screen.getByLabelText('Other: Before?');
+  const type = (value) => { fireEvent.change(field, { target: { value } }); field.focus(); key('Enter'); };
+  type('  Loud   blender ');
+  expect(onAdd).toHaveBeenCalledWith('Loud blender');
+  expect(field.value).toBe('');
+  type('tired');
+  type('VACUUM');
+  type('  ');
+  expect(onAdd).toHaveBeenCalledTimes(1);
+  expect(item('Tired').getAttribute('aria-checked')).toBe('true');
+  expect(item('Vacuum').getAttribute('aria-checked')).toBe('true');
+  tap(screen.getByRole('menuitem', { name: 'Take Vacuum off the list' }));
+  expect(onForget).toHaveBeenCalledWith('Vacuum');
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it('closes for a choice that can’t wait, and “Other:” stands in for a plain Other', () => {
+  const Urgent = () => {
+    const [value, setValue] = useState([]);
+    return <PickMenu title="Now?" titleHidden options={[['hurt', 'Hurt'], ['sore', 'Sore'], ['other', 'Other']]} value={value} onChange={setValue} closeOn={['hurt']} onAdd={vi.fn()} />;
+  };
+  render(<Urgent />);
+  const field = screen.getByRole('button', { name: /^Now\?/ });
+  tap(field);
+  expect(screen.queryByRole('menuitemcheckbox', { name: 'Other' })).toBeNull();
+  tap(item('Sore'));
+  expect(field.getAttribute('aria-expanded')).toBe('true');
+  tap(item('Hurt'));
+  expect(field.getAttribute('aria-expanded')).toBe('false');
+});
+
 it('works with keys, and gives the focus back', () => {
   render(<Form />);
   row().focus();

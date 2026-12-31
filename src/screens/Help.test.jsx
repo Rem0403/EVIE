@@ -34,10 +34,3 @@ it('points to Reminders', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Set up reminders' }));
   expect(onReminders).toHaveBeenCalled();
 });
-
-it('starts the tour again', () => {
-  const onTour = vi.fn();
-  render(<Help person="Maya" onAction={vi.fn()} onTour={onTour} onBack={vi.fn()} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Take the tour' }));
-  expect(onTour).toHaveBeenCalled();
-});

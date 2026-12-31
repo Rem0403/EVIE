@@ -1,8 +1,9 @@
 import {
-  collection, deleteDoc, doc, getDocFromServer, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where, writeBatch,
+  arrayUnion, collection, deleteDoc, doc, getDocFromServer, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
 import { forgetMedia, hasPhoneMedia } from '../lib/entryMedia.js';
+import { capitalName } from '../lib/medicines.js';
 
 // createdAt: when it was logged (this phone's clock), apart from occurredAt, when it happened.
 // A dose marked missed at noon happened at 8 AM; "Since you last looked" goes by createdAt.
@@ -24,6 +25,7 @@ function toFirestore(entry) {
 function fromFirestore(snap) {
   const data = snap.data();
   const out = { id: snap.id, ...data };
+  if (out.medName) out.medName = capitalName(out.medName); // as in circles.js
   for (const key of TIME_FIELDS) if (data[key]?.toMillis) out[key] = data[key].toMillis();
   return out;
 }
@@ -40,6 +42,18 @@ export async function addEntriesBatch(circleId, entries) {
   for (const entry of entries) batch.set(doc(entriesRef(circleId)), toFirestore(stamped(entry)));
   await batch.commit();
 }
+
+// Saves the circle's record and the entries that go with it as one, so a changed dose is never saved without
+// its place on the timeline, or the other way round. Queued like addEntry.
+export function saveCircleWithEntries(circleId, patch, entries) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'circles', circleId), patch);
+  for (const entry of entries) batch.set(doc(entriesRef(circleId)), toFirestore(stamped(entry)));
+  return batch.commit();
+}
+
+// Adds one medicine to the care plan. Added to whatever list is saved by then, so two people adding at once keep both.
+export const addMedicine = (circleId, med, entries) => saveCircleWithEntries(circleId, { meds: arrayUnion(med) }, entries);
 
 export function updateEntry(circleId, id, patch) {
   return updateDoc(doc(db, 'circles', circleId, 'entries', id), toFirestore(patch));
