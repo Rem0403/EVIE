@@ -10,7 +10,7 @@ const tryOf = (goalId, occurredAt, result, goalTitle = 'Ask for more') => ({ typ
 describe('cleanGoal', () => {
   it('trims and keeps the fields', () => {
     expect(cleanGoal({ ...EMPTY_GOAL, title: '  Ask for more ', workingWith: ' speech ' })).toEqual([
-      { title: 'Ask for more', area: 'communication', status: 'active', details: '', workingWith: 'speech' }, null,
+      { title: 'Ask for more', area: 'other', status: 'active', details: '', workingWith: 'speech' }, null,
     ]);
   });
   it('needs a title', () => {

@@ -59,13 +59,7 @@ export async function joinCircleByCode({ uid, displayName, code, photo, involvem
 // Old 4-digit codes stop working for new joins; existing members aren't affected.
 export async function upgradeJoinCode(circle) {
   if (isCurrentCode(circle.joinCode)) return circle;
-  const joinCode = generateJoinCode(circle.personName);
-  const batch = writeBatch(db);
-  batch.update(doc(circlesRef, circle.id), { joinCode });
-  batch.set(codeRef(joinCode), { circleId: circle.id });
-  dropOldCode(batch, circle.joinCode);
-  await batch.commit();
-  return { ...circle, joinCode };
+  return { ...circle, joinCode: await newJoinCode(circle) };
 }
 
 // The replaced code's record goes in the same write: it would only point at this circle, and it

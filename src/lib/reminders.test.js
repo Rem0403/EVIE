@@ -119,12 +119,12 @@ describe('defaultChoices', () => {
 });
 
 describe('reminderFingerprint', () => {
-  const fp = (c = circle, r = [waiver], ch = all) => reminderFingerprint(c, r, ch, NOW);
+  const fp = (c = circle, ch = all) => reminderFingerprint(c, ch);
   const base = fp();
   it('changes when anything the reminders show changes', () => {
     expect(fp({ ...circle, meds: [{ ...keppra, times: ['09:00', '20:00'] }, vitD] })).not.toBe(base);
     expect(fp({ ...circle, meds: [{ ...keppra, times: ['08:00', '20:00', '12:00'] }, vitD] })).not.toBe(base);
-    expect(fp(circle, [waiver], { ...all, check: false })).not.toBe(base);
+    expect(fp(circle, { ...all, check: false })).not.toBe(base);
     expect(fp({ ...circle, schedule: [{ ...sam, start: '07:30' }, mom] })).not.toBe(base);
     expect(fp({ ...circle, personName: 'Mia' })).not.toBe(base);
   });
@@ -132,11 +132,10 @@ describe('reminderFingerprint', () => {
     expect(fp({ ...circle, meds: [{ ...keppra, notes: 'With dinner', dose: '750 mg' }, vitD] })).toBe(base);
     expect(fp({ ...circle, meds: [vitD, keppra] })).toBe(base); // order
     expect(fp({ ...circle, schedule: [{ ...sam, note: 'New note', end: '16:00' }, mom] })).toBe(base);
-    expect(fp(circle, [{ ...waiver, nextDate: '2026-12-17' }, old])).toBe(base); // follow-ups are compared separately (followUpList)
   });
   it('ignores what was switched off', () => {
     const medsOnly = { meds: true, check: false, followUps: false, shifts: [] };
-    expect(fp(circle, [{ ...waiver, nextDate: '2026-12-17' }], medsOnly)).toBe(fp(circle, [waiver], medsOnly));
+    expect(fp({ ...circle, schedule: [{ ...sam, start: '07:30' }, mom] }, medsOnly)).toBe(fp(circle, medsOnly));
   });
 });
 

@@ -75,10 +75,7 @@ export default function Reminders({ circle, resources = [], me, involvement, onB
   return (
     <section className="stack reminders">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
-      <div>
-        <h1>Reminders</h1>
-        <p className="muted">EVIE adds reminders to a calendar in your own Google account. Your phone’s Google Calendar notifies you.</p>
-      </div>
+      <h1>Reminders</h1>
 
       {stale && (
         <div className="callout stale-reminders">
@@ -92,19 +89,19 @@ export default function Reminders({ circle, resources = [], me, involvement, onB
         <label className="check-row">
           <input type="checkbox" checked={choices.meds && hasMeds} disabled={!hasMeds}
             onChange={(e) => set({ meds: e.target.checked, check: e.target.checked && choices.check })} />
-          <span>Medicine times<span className="list-sub">{hasMeds ? 'An alert at each time in the medication schedule.' : 'No medication schedule yet'}</span></span>
+          <span>Medicine times{!hasMeds && <span className="list-sub">No medication schedule yet</span>}</span>
         </label>
         <label className="check-row indent">
           <input type="checkbox" checked={choices.meds && choices.check} disabled={!choices.meds || !hasMeds}
             onChange={(e) => set({ check: e.target.checked })} />
-          <span>Also check 30 minutes later<span className="list-sub">A second alert asking if the dose was logged. It comes every day, even when it was.</span></span>
+          <span>Also check 30 minutes later</span>
         </label>
         <label className="check-row">
           <input type="checkbox" checked={choices.followUps} onChange={(e) => set({ followUps: e.target.checked })} />
-          <span>Support follow-ups<span className="list-sub">An alert at 9 AM on the day a next step is due.</span></span>
+          <span>Support follow-ups, 9 AM</span>
         </label>
         <div className="stack tight">
-          <span className="check-head">Shifts<span className="list-sub">An alert 30 minutes before the shifts you pick.</span></span>
+          <span className="check-head">Shifts, 30 minutes before</span>
           {schedule.length === 0 && (
             <p className="small muted">
               No shifts in the schedule yet.{' '}
@@ -114,7 +111,7 @@ export default function Reminders({ circle, resources = [], me, involvement, onB
           {schedule.map((s) => {
             const key = shiftKey(s);
             return (
-              <label key={key} className="check-row indent shift-pick">
+              <label key={key} className="check-row indent">
                 <input type="checkbox" checked={choices.shifts.includes(key)} onChange={(e) => toggleShift(key, e.target.checked)} />
                 <span>{s.name} · {daysLabel(s.days)} · {formatSlot(s.start)}</span>
               </label>
@@ -145,8 +142,7 @@ export default function Reminders({ circle, resources = [], me, involvement, onB
         )}
       </div>
 
-      <p className="small muted">On iPhone, add your Google account in Settings → Calendar, or install Google Calendar, to get the alerts.</p>
-      <p className="small muted">Reminders are a copy. If the medication schedule, follow-ups or shifts change, EVIE tells you here and on Home so you can update them.</p>
+      <p className="small muted">On iPhone, add your Google account in Settings → Calendar.</p>
     </section>
   );
 }

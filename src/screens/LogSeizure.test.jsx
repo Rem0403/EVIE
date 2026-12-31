@@ -3,10 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'e1') }));
-vi.mock('../data/clips.js', () => ({ attachMedia: vi.fn() }));
+vi.mock('../data/clips.js', () => ({ attachClip: vi.fn() }));
+vi.mock('../lib/timerNotice.js', () => ({ followTimer: vi.fn(() => stopFollowing) }));
+const stopFollowing = vi.hoisted(() => vi.fn());
 
 import LogSeizure from './LogSeizure.jsx';
 import { addEntry } from '../data/entries.js';
+import { followTimer } from '../lib/timerNotice.js';
 
 const T0 = new Date(2026, 8, 26, 7, 0).getTime();
 const props = () => ({ circle: { id: 'c1' }, me: { uid: 'u1', name: 'Remy' }, onDone: vi.fn() });
@@ -66,6 +69,17 @@ it('forgets the draft once the seizure is saved', () => {
   cleanup();
   render(<LogSeizure {...props()} />);
   expect(screen.getByText('00:00')).toBeTruthy();
+});
+
+it('has the lock screen follow the timer, by its corrected start, only until Stop', () => {
+  render(<LogSeizure {...props()} />);
+  expect(followTimer).toHaveBeenLastCalledWith(T0);
+  fireEvent.click(screen.getByText('+30s'));
+  expect(followTimer).toHaveBeenLastCalledWith(T0 - 30_000);
+  stopFollowing.mockClear();
+  fireEvent.click(screen.getByText('Stop'));
+  expect(stopFollowing).toHaveBeenCalledTimes(1);
+  expect(followTimer).toHaveBeenCalledTimes(2);
 });
 
 it('alerts at 5 minutes, not before', () => {

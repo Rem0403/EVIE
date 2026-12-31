@@ -1,11 +1,10 @@
 // Clips and photos live only on the phone that took them (IndexedDB), so the app runs on the free Spark plan.
 export const MEDIA_DB = 'evie-media';
-const DB = MEDIA_DB;
 const STORE = 'media';
 
 function open() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(MEDIA_DB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);

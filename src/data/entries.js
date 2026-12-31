@@ -1,7 +1,8 @@
 import {
-  collection, deleteDoc, doc, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where, writeBatch,
+  collection, deleteDoc, doc, getDocFromServer, onSnapshot, orderBy, query, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
+import { forgetMedia, hasPhoneMedia } from '../lib/entryMedia.js';
 
 // createdAt: when it was logged (this phone's clock), apart from occurredAt, when it happened.
 // A dose marked missed at noon happened at 8 AM; "Since you last looked" goes by createdAt.
@@ -48,6 +49,19 @@ export function deleteEntry(circleId, id) {
   return deleteDoc(doc(db, 'circles', circleId, 'entries', id));
 }
 
+// An entry someone deleted takes its video and files with it, on whichever phone has them. Firestore
+// can also drop an entry from the list when this phone has lost access to it, so the server has to say
+// it's really gone. Any doubt (offline, refused) keeps the files.
+async function clearIfDeleted(circleId, entry) {
+  if (!hasPhoneMedia(entry)) return;
+  try {
+    const snap = await getDocFromServer(doc(entriesRef(circleId), entry.id));
+    if (!snap.exists()) await forgetMedia(entry);
+  } catch (err) {
+    console.warn('kept the files of an entry that may be deleted', err);
+  }
+}
+
 // Entries from the last `days` days, live. The app opens with a short window (each entry read is
 // billed, and the free plan allows 50,000 a day for everyone), and widens it for older entries
 // or a longer care summary.
@@ -58,5 +72,8 @@ export function subscribeEntries(circleId, days, onChange, onError) {
   // hold the narrower one. Metadata changes are included so the server's answer always arrives,
   // even when it matches the cache.
   return onSnapshot(q, { includeMetadataChanges: true },
-    (snap) => onChange(snap.docs.map(fromFirestore), { fromCache: snap.metadata.fromCache }), onError);
+    (snap) => {
+      for (const change of snap.docChanges()) if (change.type === 'removed') clearIfDeleted(circleId, fromFirestore(change.doc));
+      onChange(snap.docs.map(fromFirestore), { fromCache: snap.metadata.fromCache });
+    }, onError);
 }

@@ -17,14 +17,14 @@ const key = (k) => fireEvent.keyDown(document.activeElement, { key: k });
 
 it('stays open to pick several, says what is picked, and folds away on a tap elsewhere', () => {
   render(<Form />);
-  expect(row().textContent).toBe('Before?Optional');
+  expect(row().textContent).toBe('Optional');
   tap(row());
   expect(document.activeElement).toBe(screen.getByRole('menu')); // no choice looks picked already
   tap(item('Pain'));
   tap(item('Tired'));
   tap(item('Pain'));
   expect(item('Tired').getAttribute('aria-checked')).toBe('true');
-  expect(row().textContent).toBe('Before?Tired');
+  expect(row()).toBe(screen.getByRole('button', { name: 'Before? Tired' }));
   fireEvent.pointerDown(item('Tired'));
   expect(row().getAttribute('aria-expanded')).toBe('true');
   fireEvent.pointerDown(screen.getByText('Save'));
@@ -32,6 +32,38 @@ it('stays open to pick several, says what is picked, and folds away on a tap els
   // jsdom has no AnimationEvent, so React listens for the event's old prefixed name here
   fireEvent(document.querySelector('.pick-menu'), new Event('webkitAnimationEnd', { bubbles: true }));
   expect(document.querySelector('.pick-menu')).toBeNull();
+});
+
+it('shows each pick as a chip, and takes one off with its ×', () => {
+  const { container } = render(<Form />);
+  tap(row());
+  tap(item('Pain'));
+  tap(item('Tired'));
+  const chips = () => [...container.querySelectorAll('.pick-chip')].map((c) => c.textContent);
+  expect(chips()).toEqual(['Pain', 'Tired']); // in the order they were picked, so none of them jumps
+  tap(screen.getByRole('button', { name: 'Remove Pain' }));
+  expect(chips()).toEqual(['Tired']);
+  expect(item('Pain').getAttribute('aria-checked')).toBe('false');
+  expect(document.activeElement).toBe(row());
+});
+
+it('picks just one: closes, and the same choice again clears it unless one is required', () => {
+  const One = ({ required }) => {
+    const [value, setValue] = useState('b');
+    return <PickMenu title="Before?" options={OPTIONS} value={value} onChange={setValue} required={required} />;
+  };
+  const one = (name) => { tap(row()); tap(screen.getByRole('menuitemradio', { name })); };
+  render(<One />);
+  one('Pain');
+  expect(row().textContent).toBe('Pain');
+  expect(row().getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(row());
+  one('Pain');
+  expect(row().textContent).toBe('Optional');
+  cleanup();
+  render(<One required />);
+  one('Hungry');
+  expect(row().textContent).toBe('Hungry');
 });
 
 it('works with keys, and gives the focus back', () => {

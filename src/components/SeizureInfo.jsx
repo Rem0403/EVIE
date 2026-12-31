@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { SEIZURE_TYPES } from '../lib/format.js';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 import { AFTER_SEIZURE, EMERGENCY, FIRST_AID, SEIZURE_INFO, SOURCE_URL } from '../lib/seizureInfo.js';
 
@@ -7,16 +8,11 @@ import { AFTER_SEIZURE, EMERGENCY, FIRST_AID, SEIZURE_INFO, SOURCE_URL } from '.
 export default function SeizureInfo({ onClose }) {
   const title = useRef(null);
   const sheet = useSwipeDismiss(onClose);
+  useEscape(true, sheet.dismiss);
 
   useEffect(() => {
     title.current?.focus();
   }, []);
-
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   return (
     <div className="sheet-backdrop" onClick={sheet.dismiss}>

@@ -16,8 +16,8 @@ export const SEIZURE_INFO = {
     full: [
       'Starts in one area of the brain. It may stay there or spread.',
       'They may stay aware (focal aware), or their awareness may be affected (focal impaired awareness).',
-      'There can be repeated movements they aren’t aware of, like lip smacking or picking at things.',
-      'It is often preceded by an aura: an unusual smell, sound, sight or feeling.',
+      'They may repeat movements without being aware of it, like lip smacking or picking at things.',
+      'An aura often comes first: an unusual smell, sound, sight or feeling.',
     ],
   },
   absence: {
@@ -31,7 +31,7 @@ export const SEIZURE_INFO = {
     short: 'Suddenly goes limp. Often falls.',
     full: [
       'A sudden loss of muscle tone. The head may drop, or they may fall.',
-      'Falls can cause injuries. Note any in Notes.',
+      'Falls can cause injuries. Add any to Notes.',
     ],
   },
   unknown: {

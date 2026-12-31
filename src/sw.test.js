@@ -38,3 +38,20 @@ test('index.html served for a missing asset is not cached as that asset', async 
   await new Promise((r) => setTimeout(r, 0));
   expect(store.has('/assets/App-old.js')).toBe(false);
 });
+
+test('tapping the timer notification goes back to EVIE, or opens it', async () => {
+  const tap = async (windows) => {
+    let done;
+    const close = vi.fn();
+    self.clients = { matchAll: async () => windows, openWindow: vi.fn() };
+    handlers.notificationclick({ notification: { close }, waitUntil: (p) => { done = p; } });
+    await done;
+    expect(close).toHaveBeenCalled();
+  };
+  const focus = vi.fn();
+  await tap([{ focus }]);
+  expect(focus).toHaveBeenCalled();
+  expect(self.clients.openWindow).not.toHaveBeenCalled();
+  await tap([]);
+  expect(self.clients.openWindow).toHaveBeenCalledWith('/');
+});

@@ -95,15 +95,12 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
   return (
     <form className="stack" onSubmit={save}>
       <h1>About {circle.personName}</h1>
-      <p className="muted">
-        Everyone in the circle sees this, and it fills the emergency info.
-      </p>
 
       <h2>In an emergency</h2>
       <label>
         Their seizure plan (optional)
         <textarea value={rescuePlan} onChange={(e) => setRescuePlan(e.target.value)} maxLength={1000}
-          placeholder="Copy it from the plan their doctor gave you, e.g. which rescue medication, how much, and when to give it" />
+          placeholder="From their doctor: which rescue medication, how much, when" />
       </label>
       <label>
         Allergies (optional)
@@ -116,7 +113,6 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
       <MedsEditor meds={meds} onChange={setMeds} photos={photos} />
 
       <h2>Documents</h2>
-      <p className="muted small">The doctor’s seizure plan, letters, the IEP, test results. Everyone sees the list; each file stays on the phone that added it and can be shared from there.</p>
       <AttachmentList
         items={documents}
         label="Care plan documents"

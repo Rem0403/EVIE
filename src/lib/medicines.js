@@ -56,7 +56,7 @@ export function parseStrength(text) {
     text,
     amount: Number(amount),
     unit: unit.toLowerCase(),
-    ...(liquid ? { per: per ? Number(per) : 1, perUnit: 'ml' } : {}),
+    ...(liquid ? { per: per ? Number(per) : 1 } : {}),
     form,
     kind: liquid ? 'liquid' : /\b(Tab|Cap)\b/i.test(form) ? 'solid' : 'other',
   };
@@ -64,7 +64,7 @@ export function parseStrength(text) {
 
 // Float noise trimmed (0.30000000000000004 -> 0.3) without rounding real digits (0.0625 stays);
 // with halves, 0.5 -> "½" and 1.5 -> "1½".
-export function formatNumber(n, halves = false) {
+function formatNumber(n, halves = false) {
   if (halves && Number.isInteger(n * 2) && !Number.isInteger(n)) return `${Math.floor(n) || ''}½`;
   return String(Number(n.toPrecision(10)));
 }
@@ -117,7 +117,7 @@ export function pickFor(entries, name, dose) {
 }
 
 // Epilepsy and autism medicines sort first within each group (spec §2).
-export const PRIORITY = [
+const PRIORITY = [
   'levetiracetam', 'valproate', 'divalproex', 'lamotrigine', 'oxcarbazepine', 'carbamazepine', 'lacosamide', 'topiramate',
   'zonisamide', 'clobazam', 'clonazepam', 'diazepam', 'midazolam', 'cannabidiol',
   'risperidone', 'aripiprazole', 'guanfacine', 'clonidine', 'melatonin',
@@ -151,8 +151,7 @@ export function searchMedicines(entries, query, limit = 8) {
         : name.includes(q) ? 2
           : others.some((o) => o.includes(q)) ? 3 : -1;
     if (group < 0) continue;
-    const route = ROUTE_ORDER.indexOf(e.form);
-    found.push({ e, key: [group, e.priority, route < 0 ? ROUTE_ORDER.length : route], name });
+    found.push({ e, key: [group, e.priority, routeOf(e)], name });
   }
   found.sort((a, b) => a.key[0] - b.key[0] || a.key[1] - b.key[1] || a.key[2] - b.key[2] || a.name.localeCompare(b.name));
   return found.slice(0, limit).map((f) => f.e);
@@ -160,14 +159,10 @@ export function searchMedicines(entries, query, limit = 8) {
 
 // The list is loaded on first use (a separate hashed file, kept offline by the service worker).
 // A failed load is forgotten, so the next try can succeed; until then fields work as plain text.
-export let MEDICINE_LIST_VERSION = null;
 let loading = null;
 export function loadMedicines() {
   loading ||= import('../data/medicines.json')
-    .then((m) => {
-      MEDICINE_LIST_VERSION = m.default.version;
-      return toEntries(m.default);
-    })
+    .then((m) => toEntries(m.default))
     .catch((err) => {
       loading = null;
       throw err;

@@ -6,7 +6,7 @@ import { addResource, deleteResource, updateResource } from '../data/resources.j
 
 // Add or edit one of the family's resources. `resource` is an existing one; `prefill` starts a new one.
 export default function ResourceForm({ circle, me, resource, prefill, onDone }) {
-  const [f, setF] = useState(() => ({ ...EMPTY_RESOURCE, ...(resource || prefill || {}) }));
+  const [f, setF] = useState(() => ({ ...EMPTY_RESOURCE, ...(resource || prefill) }));
   const [error, setError] = useState('');
   const set = (key) => (e) => setF({ ...f, [key]: e.target.value });
 

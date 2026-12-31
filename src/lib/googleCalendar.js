@@ -2,20 +2,17 @@
 // creates, and turn a week of someone's events into shifts. Runs in the browser with a short-lived token from the
 // Google sign-in popup (see googleAccessToken in ../firebase.js); the token is never stored.
 
+import {
+  cleanChoices, firstName, floating, followUpList, isFutureDate, pad, reminderEvents, reminderFingerprint, weekly,
+} from './reminders.js';
+
 export const SEND_SCOPES = ['https://www.googleapis.com/auth/calendar.app.created'];
 export const IMPORT_SCOPES = [
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
   'https://www.googleapis.com/auth/calendar.events.readonly',
 ];
 
-import {
-  cleanChoices, firstName, floating, followUpList, isFutureDate, reminderEvents, reminderFingerprint,
-} from './reminders.js';
-
-const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-const pad = (n) => String(n).padStart(2, '0');
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
 
 export function shiftToEvent(shift, timeZone, today) {
   const offset = [0, 1, 2, 3, 4, 5, 6].find((i) => shift.days.includes((today.getDay() + i) % 7));
@@ -25,7 +22,7 @@ export function shiftToEvent(shift, timeZone, today) {
     description: shift.note,
     start: { dateTime: floating(first, shift.start), timeZone },
     end: { dateTime: floating(first, shift.end, shift.end <= shift.start ? 1 : 0), timeZone },
-    recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${shift.days.map((d) => BYDAY[d]).join(',')}`],
+    recurrence: weekly(shift.days),
     visibility: 'private',
     reminders: { useDefault: false },
   };
@@ -72,6 +69,14 @@ async function gcal(token, path, { method = 'GET', body } = {}) {
   return method === 'DELETE' || res.status === 204 ? null : res.json();
 }
 
+async function deleteCalendar(token, id) {
+  try {
+    await gcal(token, `/calendars/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  } catch (err) {
+    if (err.status !== 404 && err.status !== 410) throw err; // already deleted in Google: fine
+  }
+}
+
 // Replaces this device's EVIE calendar for the circle with a fresh one holding every shift.
 // Returns how many shifts were sent. A failure part-way leaves the new calendar remembered,
 // so the next send deletes it and starts again.
@@ -79,11 +84,7 @@ export async function sendSchedule(token, circle) {
   const key = remembered(circle.id);
   const old = localStorage.getItem(key);
   if (old) {
-    try {
-      await gcal(token, `/calendars/${encodeURIComponent(old)}`, { method: 'DELETE' });
-    } catch (err) {
-      if (err.status !== 404 && err.status !== 410) throw err; // already deleted in Google: fine
-    }
+    await deleteCalendar(token, old);
     localStorage.removeItem(key);
   }
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -113,14 +114,6 @@ export function savedReminders(circleId) {
   return saved.choices ? { ...saved, choices: cleanChoices(saved.choices) } : saved;
 }
 
-async function deleteCalendar(token, id) {
-  try {
-    await gcal(token, `/calendars/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  } catch (err) {
-    if (err.status !== 404 && err.status !== 410) throw err; // already deleted in Google: fine
-  }
-}
-
 // Replaces this phone's reminders calendar for the circle with a fresh one. Returns how many
 // events were added.
 export async function sendReminders(token, circle, resources, choices, now = Date.now()) {
@@ -137,7 +130,7 @@ export async function sendReminders(token, circle, resources, choices, now = Dat
   }
   localStorage.setItem(key, JSON.stringify({
     calendarId: cal.id,
-    fingerprint: reminderFingerprint(circle, resources, choices, now),
+    fingerprint: reminderFingerprint(circle, choices),
     followUps: choices.followUps ? followUpList(resources, now) : [],
     timeZone,
     choices,
@@ -157,7 +150,7 @@ export async function removeReminders(token, circleId) {
 export function remindersStale(circle, resources, now = Date.now()) {
   const saved = savedReminders(circle.id);
   if (!saved?.fingerprint || !saved.choices) return false;
-  if (reminderFingerprint(circle, resources, saved.choices, now) !== saved.fingerprint) return true;
+  if (reminderFingerprint(circle, saved.choices) !== saved.fingerprint) return true;
   if (saved.timeZone && saved.timeZone !== Intl.DateTimeFormat().resolvedOptions().timeZone) return true;
   if (!saved.choices.followUps) return false;
   const stillAhead = (saved.followUps || []).filter(([, date]) => isFutureDate(date, now));

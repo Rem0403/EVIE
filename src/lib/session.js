@@ -10,7 +10,7 @@ export function loadSession() {
   }
 }
 
-// demo: the circle was made by "Try a demo" and holds sample data.
+// demo: which made-up person (lib/demoPeople.js) "Try a demo" made the circle for, or false.
 export function saveSession({ circleId, name, demo = false }) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ circleId, name, demo }));

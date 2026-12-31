@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
-import { cleanGoal, EMPTY_GOAL, GOAL_AREAS, GOAL_STATUS } from '../lib/goals.js';
-import { addGoal, deleteGoal, updateGoal } from '../data/goals.js';
+import { cleanGoal, EMPTY_GOAL, GOAL_AREAS } from '../lib/goals.js';
+import { deleteGoal, updateGoal } from '../data/goals.js';
 
-// Add or edit one goal. Practice already logged stays on the timeline if the goal is removed.
+// Edit one goal (Goals adds it, and sets its status). Practice already logged stays on the timeline if the goal is removed.
 export default function GoalForm({ circle, me, goal, onDone }) {
-  const [f, setF] = useState(() => ({ ...EMPTY_GOAL, ...(goal || {}) }));
+  const [f, setF] = useState(() => ({ ...EMPTY_GOAL, ...goal }));
   const [error, setError] = useState('');
   const set = (key) => (e) => setF({ ...f, [key]: e.target.value });
 
@@ -16,9 +16,8 @@ export default function GoalForm({ circle, me, goal, onDone }) {
       setError(err);
       return;
     }
-    const stamp = { updatedAt: Date.now(), updatedByName: me.name };
-    if (goal) updateGoal(circle.id, goal.id, { ...clean, ...stamp });
-    else addGoal(circle.id, { ...clean, ...stamp, createdAt: Date.now(), createdBy: me.uid, createdByName: me.name });
+    const { status, ...changed } = clean; // someone else may have just marked it met
+    updateGoal(circle.id, goal.id, { ...changed, updatedAt: Date.now(), updatedByName: me.name });
     onDone();
   }
 
@@ -30,7 +29,7 @@ export default function GoalForm({ circle, me, goal, onDone }) {
 
   return (
     <form className="stack" onSubmit={save}>
-      <h1>{goal ? 'Edit goal' : 'Add a goal'}</h1>
+      <h1>Edit goal</h1>
       <label>
         Goal
         <input value={f.title} onChange={set('title')} maxLength={120} placeholder="e.g. Ask for “more” with a word or sign" />
@@ -46,15 +45,9 @@ export default function GoalForm({ circle, me, goal, onDone }) {
         <textarea value={f.details} onChange={set('details')} maxLength={1000}
           placeholder="What counts as doing it, how you practice, what helps" />
       </label>
-      {goal && (
-        <>
-          <span className="field-label">Status</span>
-          <ChipGroup options={GOAL_STATUS} value={f.status} onChange={(status) => setF({ ...f, status })} />
-        </>
-      )}
       {error && <p className="error">{error}</p>}
       <button className="btn primary big">Save</button>
-      {goal && <button type="button" className="btn danger" onClick={remove}>Remove goal</button>}
+      <button type="button" className="btn danger" onClick={remove}>Remove goal</button>
       <button type="button" className="btn ghost" onClick={onDone}>Cancel</button>
     </form>
   );

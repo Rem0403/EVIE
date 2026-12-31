@@ -11,7 +11,7 @@ describe('parseStrength', () => {
     expect(parseStrength('1,000 mg Tab').amount).toBe(1000);
   });
   it('reads liquids per ml or per 5 ml', () => {
-    expect(parseStrength('500 mg/5ml Sol')).toMatchObject({ amount: 500, unit: 'mg', per: 5, perUnit: 'ml', kind: 'liquid' });
+    expect(parseStrength('500 mg/5ml Sol')).toMatchObject({ amount: 500, unit: 'mg', per: 5, kind: 'liquid' });
     expect(parseStrength('100 mg/ml Sol')).toMatchObject({ amount: 100, per: 1, kind: 'liquid' });
   });
   it('keeps anything else as text only', () => {

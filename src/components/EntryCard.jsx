@@ -10,7 +10,7 @@ export default function EntryCard({ entry, onClick }) {
   const failed = entry.clipStatus === 'failed' || entry.photoStatus === 'failed';
   return (
     <div className="entry-group">
-      <button className={`summary-card entry entry-${entry.type}`} onClick={onClick}>
+      <button className="summary-card" onClick={onClick}>
         <span className="card-head">
           <span className={`card-label tc-${entry.type}`}><Icon name={entry.type} size={18} />{meta.label}</span>
           <span className="card-time">{formatTime(entry.occurredAt)}<Icon name="chevron" size={14} /></span>

@@ -48,11 +48,12 @@ EVIE sounds like a calm, experienced friend who has done this before.
 | During a seizure | Few words, direct, steady | "5 minutes. Follow their seizure plan. If you don't have one, call emergency services now." |
 | Logging | Friendly, quick, everything optional | "Anything that might have set it off?" |
 | Errors | What happened, then what to do; never blame | "Couldn't save the photo on this phone. The note is saved without it." |
-| Medical or program facts | Factual, sourced, with a disclaimer | "US programs. Names and rules vary by state…" |
-| Empty states | Invite the next step | "Nothing saved yet. Start with the guide below…" |
+| Medical or program facts | Factual, sourced, with a disclaimer | "US programs. Rules vary by state…" |
+| Empty states | Say it's empty, nothing more | "Nothing saved yet." |
 | Privacy and limits | Clear and direct about why | "Please don't save ID numbers… Everyone in the circle can see them." |
 
 **Writing rules**
+- **Titles only.** No line under a title, button or menu row saying what it does; if the title isn't clear, change the title. What may sit there: real information (a dose, a date, "Still to add: allergies"), why something can't be used, errors, and safety or privacy wording, in as few words as possible.
 - Sentence case for every title, button and label ("Care plan", not "Care Plan").
 - Buttons say what happens: "Save seizure", "Take over", "Start seizure".
 - No exclamation marks and no emoji in the interface.
@@ -79,7 +80,7 @@ EVIE sounds like a calm, experienced friend who has done this before.
 
 ## 4. Visual identity
 
-**Style.** Plain and useful first. EVIE should look like a well-made health tool, not a wellness concept. Our references are public-service design systems built for stressed people: the NHS service manual and the GOV.UK Design System (`alphagov/govuk-frontend`). Use them for patterns like cards, error messages and forms. What makes EVIE feel like EVIE is real content, the purple seizure signal and calm motion, not decoration.
+**Style.** Plain and useful first. EVIE should look like a well-made health tool, not a wellness concept. Our references are public-service design systems built for stressed people: the NHS service manual and the GOV.UK Design System (`alphagov/govuk-frontend`). Use them for patterns like cards, error messages and forms. EVIE's own character comes from real content, the purple seizure signal and calm motion, not decoration.
 
 Avoid the template look: no gradients, no glass or blur effects, no bento grids, no pastel icon circles, no big soft shadows, no stock illustrations or mascots.
 
@@ -157,7 +158,6 @@ A card's size follows its state: a dose that's due is big; everything already lo
 - Logging something shows a toast with Undo. It stays until it's dismissed or the caregiver does something else, not on a short timer, so a tired or interrupted caregiver can still undo it (WCAG 2.2.1). Undo is also available from the entry itself.
 - Support's Start here sections open one at a time with a plain height ease (320ms) and the chevron turns with it. The tapped header stays put while a section above it closes.
 - Loading shows three dots rising and falling in turn (1.4s cycle, movement only, never a brightness change), with a text label; they hold still under reduced motion.
-- Keep one hero block per screen.
 
 **Logo.** The welcome screen shows "EVIE" as a flat title in the seizure purple, with what it stands for underneath in plain gray (Event Video & Information Exchange), then one sentence and the two choices. No per-letter colors, icon bullets or logo tile. Inside the app the name isn't repeated; the home header starts with the circle's icon. The app icon is a placeholder (white "E" on purple, `public/icon.svg`); a final mark and PNG icons are still to be made.
 

@@ -1,18 +1,21 @@
 import { useId, useState } from 'react';
-import ColorSelector from './ColorSelector.jsx';
+import ColorPicker from './ColorPicker.jsx';
 import Icon from './Icon.jsx';
 import Tabs, { tabPanelProps } from './Tabs.jsx';
 import { usePhotoChooser } from './usePhotoChooser.jsx';
-import { CIRCLE_COLORS, CIRCLE_ICONS, circleIconOf } from '../lib/circleIcon.js';
+import { CIRCLE_COLORS, CIRCLE_ICONS, circleIconOf, colorKeyOf, hexOf } from '../lib/circleIcon.js';
+import { needsLightInk } from '../lib/color.js';
 
-const KINDS = [['symbol', 'Symbol'], ['photo', 'Photo']];
+const KINDS = [['symbol', 'Symbol'], ['color', 'Color'], ['photo', 'Photo']];
 
-// A big preview, then Symbol or Photo. Symbol: a grid of symbols and a row of colors (native
-// radio groups, so Tab and the arrow keys work). Photo: choose one and frame it in Move and scale.
+// A big preview, then Symbol, Color or Photo, so each fits on a phone's screen. Symbol: a grid of them.
+// Color: a row of soft ones, or any color at all (both rows are native radio groups, so Tab and the
+// arrow keys work). Photo: choose one and frame it in Move and scale.
 // value: { icon, iconColor, iconPhoto }; iconPhoto is '' unless Photo is picked and a photo chosen.
 // A photo picked earlier is remembered while switching back and forth.
 export default function CircleIconPicker({ value, onChange }) {
   const name = useId();
+  const setColor = (hex) => onChange({ ...value, iconColor: colorKeyOf(hex) });
   const [kind, setKind] = useState(value.iconPhoto ? 'photo' : 'symbol');
   const [photo, setPhoto] = useState(value.iconPhoto || '');
   const chooser = usePhotoChooser((p) => {
@@ -33,32 +36,42 @@ export default function CircleIconPicker({ value, onChange }) {
 
   return (
     <div className="circle-icon-picker">
-      <CircleIcon icon={circleIconOf(value)} size={96} />
+      <CircleIcon icon={circleIconOf(value)} size={80} />
       <Tabs id={`${name}-kind`} label="Icon type" options={KINDS} value={kind} onChange={switchTo} />
       <div {...tabPanelProps(`${name}-kind`, kind)} className="circle-icon-panel">
-        {kind === 'symbol' ? (
+        {kind === 'symbol' && (
+          <fieldset className="color-selector">
+            <legend className="sr-only">Symbol</legend>
+            <div className="icon-grid">
+              {CIRCLE_ICONS.map(([key, symbol, label]) => (
+                <label key={key} className="swatch">
+                  <input type="radio" name={name} value={key} checked={value.icon === key}
+                    onChange={() => onChange({ ...value, icon: key })} />
+                  <span className="swatch-ring" aria-hidden="true"><Icon icon={symbol} size={20} /></span>
+                  <span className="sr-only">{label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {kind === 'color' && (
           <>
             <fieldset className="color-selector">
-              <legend>Symbol</legend>
-              <div className="swatches icon-grid">
-                {CIRCLE_ICONS.map(([key, symbol, label]) => (
-                  <label key={key} className="swatch">
-                    <input type="radio" name={name} value={key} checked={value.icon === key}
-                      onChange={() => onChange({ ...value, icon: key })} />
-                    <span className="swatch-ring" aria-hidden="true"><Icon icon={symbol} size={20} /></span>
+              <legend className="sr-only">Soft colors</legend>
+              <div className="soft-colors">
+                {CIRCLE_COLORS.map(([key, label, color]) => (
+                  <label key={key} className="swatch" style={{ '--swatch': color }}>
+                    <input type="radio" name={`${name}-color`} value={key} checked={value.iconColor === key} onChange={() => setColor(color)} />
+                    <span className="swatch-ring" aria-hidden="true"><span className="swatch-dot" /></span>
                     <span className="sr-only">{label}</span>
                   </label>
                 ))}
               </div>
             </fieldset>
-            <ColorSelector
-              legend="Color"
-              value={value.iconColor}
-              onChange={(iconColor) => onChange({ ...value, iconColor })}
-              options={CIRCLE_COLORS.map(([key, label, color]) => ({ value: key, label, color }))}
-            />
+            <ColorPicker value={hexOf(value.iconColor)} onChange={setColor} />
           </>
-        ) : (
+        )}
+        {kind === 'photo' && (
           <div className="photo-picker">
             <div className="photo-actions">
               <button ref={chooser.buttonRef} type="button" className="btn small" disabled={chooser.busy} onClick={chooser.open}>
@@ -80,8 +93,9 @@ export function CircleIcon({ icon, size = 40 }) {
   if (!icon) return null;
   const style = { width: size, height: size };
   if (icon.photo) return <img className="circle-icon" src={icon.photo} alt="" style={style} draggable={false} />;
+  const ink = needsLightInk(icon.color) ? 'var(--on-fill)' : 'var(--icon-ink)';
   return (
-    <span className="circle-icon" aria-hidden="true" style={{ ...style, background: icon.color }}>
+    <span className="circle-icon" aria-hidden="true" style={{ ...style, background: icon.color, color: ink }}>
       <Icon icon={icon.symbol} size={Math.round(size * 0.5)} />
     </span>
   );

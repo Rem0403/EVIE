@@ -15,7 +15,7 @@ const shortDate = (ymd) => {
 };
 
 // The family's shared list of programs and groups, and a "Start here" guide for each stage.
-export default function Support({ circle, resources, loading = false, onBack, onAdd, onEdit }) {
+export default function Support({ resources, loading = false, onBack, onAdd, onEdit }) {
   const today = toLocalInput(Date.now()).slice(0, 10);
   const saved = new Set(resources.map((r) => r.name.trim().toLowerCase()));
   // A family with nothing saved yet starts on the guide; after that, on their own list. Until the
@@ -27,10 +27,7 @@ export default function Support({ circle, resources, loading = false, onBack, on
   return (
     <section className="stack">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
-      <div>
-        <h1>Support</h1>
-        <p className="muted">Programs, services and groups for {circle.personName}.</p>
-      </div>
+      <h1>Support</h1>
 
       <Tabs id="support" label="Support" options={[['resources', 'Our resources'], ['guide', 'Start here']]} value={tab} onChange={setTab} />
 
@@ -42,7 +39,7 @@ export default function Support({ circle, resources, loading = false, onBack, on
           </div>
           {loading && <Skeleton kind="item" count={2} label="Loading your resources…" />}
           {!loading && resources.length === 0 && (
-            <p className="empty-inline muted">Nothing saved yet. Look through Start here, or add a program or group you already use.</p>
+            <p className="empty-inline muted">Nothing saved yet.</p>
           )}
           {sortResources(resources).map((r) => {
             // Every link is rebuilt from the stored text: the database may hold anything a member

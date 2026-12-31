@@ -6,6 +6,7 @@ import { CircleIcon } from '../components/CircleIconPicker.jsx';
 import { circleIconOf } from '../lib/circleIcon.js';
 import { normalizeJoinCode } from '../lib/codes.js';
 import { seedDemo } from '../data/demo.js';
+import { pickDemoPerson } from '../lib/demoPeople.js';
 import { withTimeout } from '../lib/timeout.js';
 import { InviteCode } from '../components/InviteCode.jsx';
 import InvolvementPicker from '../components/InvolvementPicker.jsx';
@@ -60,7 +61,8 @@ export default function Welcome({
     }
   }
 
-  // A throwaway circle filled with a sample week, so the app can be tried without typing anything.
+  // A throwaway circle for one of the made-up people, with their sample entries, so the app can be
+  // tried without typing anything. Someone different each time.
   async function handleDemo() {
     if (!navigator.onLine) {
       setError(OFFLINE);
@@ -70,9 +72,11 @@ export default function Welcome({
     setError('');
     try {
       const me = { uid, name: 'You' };
-      const circle = await withTimeout(createCircle({ uid, displayName: me.name, personName: 'Maya' }), NETWORK_TIMEOUT_MS);
-      await withTimeout(seedDemo(circle, me), NETWORK_TIMEOUT_MS);
-      onJoined(circle, me.name, true);
+      const person = pickDemoPerson();
+      const { name: personName, icon, iconColor } = person;
+      const circle = await withTimeout(createCircle({ uid, displayName: me.name, personName, icon, iconColor }), NETWORK_TIMEOUT_MS);
+      await withTimeout(seedDemo(circle, me, { person }), NETWORK_TIMEOUT_MS);
+      onJoined(circle, me.name, person.key);
     } catch (err) {
       console.error(err);
       setError("Couldn't start the demo. Check your connection and try again.");
@@ -104,9 +108,6 @@ export default function Welcome({
       <section className="stack">
         <CircleIcon icon={circleIconOf(created)} size={72} />
         <h1>Circle created</h1>
-        <p className="muted">
-          Share this code so family and caregivers can join. Find it again under Invite on the home screen.
-        </p>
         <InviteCode circle={created} />
         <button className="btn" onClick={() => onJoined(created, name.trim())}>Go to timeline</button>
       </section>

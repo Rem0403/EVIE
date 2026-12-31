@@ -16,12 +16,15 @@ const Member = () => (
   </div>
 );
 
+// The care summary: the seizure card (count, chart, six numbers), then the short list under it.
 const Stats = () => (
   <div className="skeleton sk-stats" aria-hidden="true">
-    <div className="stats">{Array.from({ length: 8 }, (_, i) => <span key={i} className="stat sk-tile" />)}</div>
-    <span className="sk-chart" />
-    <span className="sk-line" />
-    <span className="sk-line short" />
+    <div className="card">
+      <span className="sk-line short" />
+      <span className="sk-chart" />
+      <div className="sum-grid">{Array.from({ length: 6 }, (_, i) => <span key={i} className="sk-line" />)}</div>
+    </div>
+    <div className="card"><span className="sk-line" /><span className="sk-line short" /></div>
   </div>
 );
 

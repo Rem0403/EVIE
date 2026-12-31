@@ -30,7 +30,7 @@ export function InviteCode({ circle }) {
         <button type="button" className="btn primary" onClick={share}>Share invite link</button>
         <button type="button" className="btn" onClick={copy}>Copy code</button>
       </div>
-      <p className="muted small" role="status">{msg || 'The link fills in the code for them.'}</p>
+      <p className="muted small" role="status">{msg}</p>
     </>
   );
 }
@@ -64,13 +64,11 @@ export default function InviteSheet({ circle, onClose }) {
     <div className="sheet-backdrop" onClick={sheet.dismiss}>
       <div ref={sheet.ref} {...sheet.handlers} className="sheet panel" role="dialog" aria-modal="true" aria-label="Invite family" onClick={(e) => e.stopPropagation()}>
         <h2>Invite family</h2>
-        <p className="muted">
-          Anyone with this code can join {circle.personName}’s circle and see everything in it. Share it only with people who care for them.
-        </p>
+        <p className="muted">Anyone with this code can see everything.</p>
         <InviteCode circle={circle} />
         {error && <p className="error">{error}</p>}
         <button className="card-action link-btn" onClick={renew} disabled={busy}>
-          {busy ? 'Making a new code…' : 'Code went to the wrong person? Get a new code'}
+          {busy ? 'Making a new code…' : 'Get a new code'}
         </button>
         <button className="btn" onClick={sheet.dismiss}>Close</button>
       </div>

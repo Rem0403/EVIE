@@ -16,7 +16,7 @@ import { saveAttachments } from '../lib/attachments.js';
 import { findIdNumber, ID_NUMBER_MESSAGE } from '../lib/privacy.js';
 import { GOAL_RESULTS, sortGoals } from '../lib/goals.js';
 
-const LINED = ['med', 'behavior']; // laid out to fit a phone's screen: .log-lined in styles.css
+const LINED = ['med', 'behavior']; // labels beside their fields, to fit a phone's screen: .log-lined in styles.css
 
 // goals and goalId are for type 'goal': the goals to choose from, and the one to start on.
 export default function QuickLog({ circle, me, type, entries, goals = [], goalId, onDone }) {
@@ -138,7 +138,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
   }
 
   return (
-    <form className={`stack${LINED.includes(type) ? ` log-lined log-${type}` : ''}`} onSubmit={save}>
+    <form className={`stack${LINED.includes(type) ? ' log-lined' : ''}`} onSubmit={save}>
       <h1 className={`with-icon type-${type}`}>
         <Icon name={type} size={28} />Log {meta.label.toLowerCase()}
       </h1>
@@ -177,16 +177,13 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
 
       {type === 'behavior' && (
         <>
-          <span className="field-label">What happened?</span>
-          <ChipGroup options={BEHAVIOR_KINDS} value={kind} onChange={setKind} />
+          <PickMenu title="What happened" options={BEHAVIOR_KINDS} value={kind} onChange={setKind} required />
           {details && (
             <>
-              <PickMenu title="What happened before?" options={BEHAVIOR_BEFORE} value={before} onChange={setBefore} />
-              <PickMenu title="What helped?" options={BEHAVIOR_HELPED} value={helped} onChange={setHelped} />
-              <span className="field-label">How long? (optional)</span>
-              <ChipGroup className="even" options={BEHAVIOR_LENGTH} value={length} onChange={(v) => setLength(v === length ? null : v)} />
-              <span className="field-label">How intense? (optional)</span>
-              <ChipGroup className="even" options={INTENSITY} value={intensity} onChange={(v) => setIntensity(v === intensity ? null : v)} />
+              <PickMenu title="Before" options={BEHAVIOR_BEFORE} value={before} onChange={setBefore} />
+              <PickMenu title="What helped" options={BEHAVIOR_HELPED} value={helped} onChange={setHelped} />
+              <PickMenu title="How long" options={BEHAVIOR_LENGTH} value={length} onChange={setLength} />
+              <PickMenu title="Intensity" options={INTENSITY} value={intensity} onChange={setIntensity} />
             </>
           )}
         </>

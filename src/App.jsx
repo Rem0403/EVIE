@@ -18,6 +18,8 @@ import { subscribeMedPhoto } from './data/medPhotos.js';
 import { okToLeave } from './lib/unsaved.js';
 import { clearSession, loadSession, saveSession } from './lib/session.js';
 import { loadSeizureDraft } from './lib/seizureDraft.js';
+import { clearTimerNotice } from './lib/timerNotice.js';
+import { demoAbout } from './lib/demoPeople.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import AppNav, { openLogSheet } from './components/AppNav.jsx';
 import InviteSheet from './components/InviteCode.jsx';
@@ -32,6 +34,7 @@ import { usePageSwitch } from './lib/usePageSwitch.js';
 import { finishSplash } from './lib/splash.js';
 import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
+import { openFrom, tabOf } from './lib/navTab.js';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
 import Welcome from './screens/Welcome.jsx';
@@ -79,13 +82,13 @@ export default function App() {
   const [email, setEmail] = useState(''); // set once the account is linked to Google
   const [googlePic, setGooglePic] = useState(''); // the Google account picture, once linked
   const [member, setMember] = useState(null); // your record in the circle: name and photo
-  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false); // or 'more' when it was opened from More
   const [iconOpen, setIconOpen] = useState(false);
   const [circle, setCircle] = useState(null);
   const [name, setName] = useState('');
-  const [demo, setDemo] = useState(false); // a "Try a demo" circle full of sample data
+  const [demo, setDemo] = useState(false); // in a "Try a demo" circle: which made-up person it's for
   const [inviteCode, setInviteCode] = useState(() => inviteCodeFrom());
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState(false); // the same
   const [exited, setExited] = useState(null); // null | 'saving' | 'synced' | 'queued'
   const [notice, setNotice] = useState(takeNotice); // shown on the welcome screen, e.g. after leaving
   const [clearing, setClearing] = useState(''); // what's happening while this phone is cleared
@@ -104,6 +107,10 @@ export default function App() {
   const [visit, setVisit] = useState(null);
   // Reopen an unsaved seizure after a reload so its timing isn't lost.
   const [screen, setScreen] = useState(() => (loadSeizureDraft() ? { name: 'seizure' } : { name: 'timeline' }));
+  useEffect(() => {
+    const draft = loadSeizureDraft();
+    if (!draft || draft.stopMs) clearTimerNotice(); // nothing's running, so nothing should say so
+  }, []);
   const switching = usePageSwitch(screen);
   const swipeStart = useRef(null);
 
@@ -130,7 +137,7 @@ export default function App() {
             return c;
           }));
           setName(session.name);
-          setDemo(!!session.demo);
+          setDemo(session.demo || false);
         } else {
           clearSession();
           setNotice("You're no longer in that circle. Ask someone in it for the code to join again.");
@@ -416,9 +423,9 @@ export default function App() {
       <main className="app">
         <div className="center" role="status">
           {exited === 'saving' && <Loader label="Saving your changes…" quiet />}
-          {exited === 'synced' && <><h1>All changes saved</h1><p className="muted">You can close EVIE now.</p></>}
+          {exited === 'synced' && <h1>All changes saved</h1>}
           {exited === 'queued' && (
-            <><h1>Saved on this phone</h1><p className="muted">Changes will sync the next time EVIE is open and online. You can close it now.</p></>
+            <><h1>Saved on this phone</h1><p className="muted">Open EVIE online to sync.</p></>
           )}
           {exited !== 'saving' && <button className="btn primary" onClick={() => setExited(null)}>Open EVIE again</button>}
         </div>
@@ -437,9 +444,10 @@ export default function App() {
     console.error('involvement', err);
     showToast("Couldn't save how you're involved. Try again.");
   });
-  const go = (next) => setScreen(next);
-  // With no goal to log against yet, Goal opens the goals list, which explains them.
-  const quickLog = (type) => go(type === 'goal' && !goals.some((g) => g.status === 'active') ? { name: 'goals' } : { name: 'quick', type });
+  // tab: the bottom bar's button this was opened with; otherwise it stays with the one you're in.
+  const go = (next, tab) => setScreen((from) => openFrom(from, next, tab));
+  // With no goal to log against yet, Goal opens the goals list, where one can be typed in.
+  const quickLog = (type) => go(type === 'goal' && !goals.some((g) => g.status === 'active') ? { name: 'goals' } : { name: 'quick', type }, 'log');
   const home = () => setScreen({ name: 'timeline' });
   // Help's rows: the ones on Home go there, then scroll to the card.
   const helpAction = (action) => {
@@ -473,12 +481,12 @@ export default function App() {
       case 'quick':
         body = (
           <QuickLog circle={circle} me={me} type={screen.type} entries={entries} goals={goals} goalId={screen.goalId}
-            onDone={() => setScreen(screen.back || { name: 'timeline' })} />
+            onDone={() => go(screen.back || { name: 'timeline' })} />
         );
         break;
       case 'detail': {
         const entry = entries.find((e) => e.id === screen.id);
-        const back = () => setScreen(screen.back || { name: 'timeline' });
+        const back = () => go(screen.back || { name: 'timeline' });
         body = entry
           ? <EntryDetail circle={circle} entry={entry} me={me} onBack={back} />
           : !entriesLoaded
@@ -489,7 +497,6 @@ export default function App() {
       case 'support':
         body = (
           <Support
-            circle={circle}
             resources={resources}
             loading={!resourcesLoaded}
             onBack={home}
@@ -512,20 +519,21 @@ export default function App() {
         body = (
           <Goals
             circle={circle}
+            me={me}
             goals={goals}
             loading={!goalsLoaded}
             entries={entries}
             onBack={home}
-            onAdd={() => go({ name: 'goal' })}
             onEdit={(id) => go({ name: 'goal', id })}
             onPractice={(goalId) => go({ name: 'quick', type: 'goal', goalId, back: { name: 'goals' } })}
+            onOpen={(id) => go({ name: 'detail', id, back: { name: 'goals' } })}
           />
         );
         break;
       case 'goal': {
-        const goal = screen.id ? goals.find((g) => g.id === screen.id) : null;
+        const goal = goals.find((g) => g.id === screen.id);
         const back = () => go({ name: 'goals' });
-        body = screen.id && !goal
+        body = !goal
           ? !goalsLoaded
             ? <Skeleton kind="item" label="Loading this goal…" />
             : <div className="center"><p className="muted">This goal was removed.</p><button className="btn" onClick={back}>Back</button></div>
@@ -637,7 +645,7 @@ export default function App() {
         onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {demo && circle && atHome && (
           <p className="demo-banner no-print">
-            Demo circle with made-up data.
+            <span><strong>{demoAbout(demo)}</strong> Made-up data.</span>
             <button className="btn small" onClick={endDemo}>End demo</button>
           </p>
         )}
@@ -660,21 +668,22 @@ export default function App() {
           demo={DEMO}
           email={email}
           photo={myPhoto}
-          onProfile={() => setProfileOpen(true)}
+          onProfile={() => setProfileOpen('more')}
+          tab={[inviting, profileOpen].includes('more') ? 'more' : tabOf(screen)}
           active={screen.name === 'summary' ? 'summary' : atHome ? 'home' : null}
           onHome={leaving(() => { setScreen({ name: 'timeline' }); scrollToTop(); })}
-          onSummary={leaving(() => go({ name: 'summary' }))}
+          onSummary={leaving(() => go({ name: 'summary' }, 'summary'))}
           onSeizure={() => go({ name: 'seizure' })}
           onQuickLog={leaving(quickLog)}
-          onGoals={leaving(() => go({ name: 'goals' }))}
-          onCarePlan={leaving(() => go({ name: 'careplan' }))}
-          onSchedule={leaving(() => go({ name: 'schedule' }))}
-          onReminders={leaving(() => go({ name: 'reminders' }))}
-          onSupport={leaving(() => go({ name: 'support' }))}
-          onInvite={() => setInviting(true)}
-          onPeople={leaving(() => go({ name: 'people' }))}
-          onPrivacy={leaving(() => go({ name: 'privacy' }))}
-          onHelp={leaving(() => go({ name: 'help' }))}
+          onGoals={leaving(() => go({ name: 'goals' }, 'more'))}
+          onCarePlan={leaving(() => go({ name: 'careplan' }, 'more'))}
+          onSchedule={leaving(() => go({ name: 'schedule' }, 'more'))}
+          onReminders={leaving(() => go({ name: 'reminders' }, 'more'))}
+          onSupport={leaving(() => go({ name: 'support' }, 'more'))}
+          onInvite={() => setInviting('more')}
+          onPeople={leaving(() => go({ name: 'people' }, 'more'))}
+          onPrivacy={leaving(() => go({ name: 'privacy' }, 'more'))}
+          onHelp={leaving(() => go({ name: 'help' }, 'more'))}
           onGoogle={signInWithGoogle}
           onSignOut={signOutOfGoogle}
           onExit={leaving(exitApp)}

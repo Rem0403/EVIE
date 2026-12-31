@@ -19,9 +19,16 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Why:** Push needs Cloud Functions, which require the paid Blaze plan.
 - **Tradeoffs:** Live updates only reach phones that have the app open. Scheduled reminders now go through Google Calendar instead (see "Reminders through Google Calendar" below).
 
+**A running seizure timer can show on the lock screen: a notification and an icon badge, from the phone itself.** On trial, until it's been tried on a real iPhone. 2026-12-30.
+- **Why:** Remy asked for the timer to keep showing after EVIE is closed, like Apple's Clock. That's a Live Activity, which only a native iPhone app can start, so this is the closest a web app gets.
+- **How it works:** `src/lib/timerNotice.js`. **More → Seizure timer on lock screen** turns it on, off by default, so the permission question never comes up during a seizure. The badge goes on when the timer starts. As EVIE leaves the screen, the service worker posts "Seizure timer running. Started 12:41 PM. 5 minutes is at 12:46 PM."; coming back, Stop or Cancel takes it away, and opening EVIE with no timer clears a leftover. It's silent and names nobody. No server, so it isn't push and works on the free plan.
+- **Tradeoffs:** it can't tick, and **nothing alerts at 5 minutes while EVIE is closed**; it only says when that is. It's posted in the moment EVIE leaves the screen, so a phone that stops the app too fast could miss it. Reports conflict on whether iPhones allow a notification without push.
+- **Alternatives:** wrapping EVIE as a native app with a Live Activity, which ticks and can schedule the 5-minute alert (needs a Mac or an online build service, and Apple's paid developer account); push from Cloud Functions (project E, paid plan).
+
 **Reminders through Google Calendar; alerts when something happens wait for Blaze (project E).** Revisitable when a paid plan is acceptable. 2026-12-19.
 - **Why:** Dose times, follow-up dates and shifts are known in advance, so a calendar can carry them, and each person's own Google Calendar already notifies their phone. No server, so EVIE stays on the free Spark plan. Each person sends their own, which makes it opt-in per person.
-- **How it works:** **More → Reminders** sends an "EVIE – <first name> reminders" calendar with the same `calendar.app.created` scope and browser-only token as Send to Google Calendar (`sendReminders` in `src/lib/googleCalendar.js`, events from `src/lib/reminders.js`). Titles carry the first name and what it's about, never medicine names, doses, programs or notes, because they show on lock screens. The phone keeps a fingerprint of what it sent and says "Your reminders are out of date" (on Reminders and Today's medications) when the circle no longer matches. Home's **Since you last looked** card stands in for live alerts. It goes by when an entry was *logged*: new entries carry `createdAt` (the phone's clock, apart from `occurredAt`), so a dose marked missed at noon for 8 AM still shows; the rules accept it as an optional timestamp and never check it against the server's time, so a wrong phone clock can't get a seizure log refused. See `docs/superpowers/specs/2026-12-19-calendar-reminders-design.md`.
+- **How it works:** **More → Reminders** sends an "EVIE – <first name> reminders" calendar with the same `calendar.app.created` scope and browser-only token as Send to Google Calendar (`sendReminders` in `src/lib/googleCalendar.js`, events from `src/lib/reminders.js`). Titles carry the first name and what it's about, never medicine names, doses, programs or notes, because they show on lock screens. The phone keeps a fingerprint of what it sent and says "Your reminders are out of date" (on Reminders and Today's medications) when the circle no longer matches. See `docs/superpowers/specs/2026-12-19-calendar-reminders-design.md`.
+- **Since you last looked:** this card on Home stands in for live alerts. It goes by when an entry was *logged*: new entries carry `createdAt` (the phone's clock, apart from `occurredAt`), so a dose marked missed at noon for 8 AM still shows. The rules accept it as an optional timestamp and never check it against the server's time, so a wrong phone clock can't get a seizure log refused.
 - **Alternatives:** Blaze with Cloud Functions and Firebase Cloud Messaging (works when the app is closed, needs a card on file, and Home Screen install on iPhone); notifications from the page only while EVIE is open (unreliable once the phone closes the app).
 - **Tradeoffs:** Reminders are a copy: someone has to tap Update after changes. The "was the dose logged?" check comes every day, because a calendar can't see the log. Nothing alerts anyone when a seizure is logged, a timer passes 5 minutes or someone takes over until project E. People without a Google account get no reminders.
 
@@ -33,14 +40,34 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Alternatives:** Email or Google accounts for everyone; email-link sign-in (more setup, more steps for the person).
 - **Tradeoffs:** Without Google, clearing the browser or changing phones still gives a new identity. Clips stay on the phone that recorded them either way. Popup sign-in needs pop-ups allowed.
 
-**"Try a demo" makes a real, throwaway circle.** Revisitable if demo circles pile up. 2026-09-30.
+**The circle's icon can be any color, from a picker in its own tab.** Revisitable. 2026-12-30.
+- **Why:** six soft colors weren't enough, and choosing the icon took scrolling. Symbol, Color and Photo are now three tabs under one preview, so each fits on a phone's screen.
+- **How it works:** after beui.dev's Color Picker, in plain CSS (`ColorPicker.jsx`): a square, a rainbow bar and a code to type. A color is saved as `#rrggbb`, a soft one still by its name; the rules accept nothing else. The symbol turns dark or white, whichever shows up better, so it always has at least 3:1.
+- **Symbols:** 56, up from 24. The infinity sign is there for autism acceptance and the ribbon for epilepsy awareness. Still no puzzle piece and nothing that looks like an alert.
+- **Tradeoffs:** the rules have to be deployed before the site, or a new symbol or color is refused. A phone still running an older version shows a picked color as lavender, and a new symbol as EVIE's own mark, until it updates.
+- **Alternatives:** beui's version opens over the page from a small chip; a tab keeps everything in place and leaves nothing to close.
+
+**"Try a demo" opens a different made-up person each time: ten people, not only Maya.** Revisitable as families say what's missing. 2026-12-30.
+- **Why:** Maya alone made EVIE look like it's only for a child with epilepsy and autism. The ten run from age 6 to 72: autism without seizures, a first job, an adult living alone, a group home, Rett and Lennox–Gastaut syndromes, absence and teenage epilepsy, epilepsy after a stroke. Each has their own medicines, care plan, schedule, goals, resources and ten days of entries. Remy chose the names; the people and their details are invented.
+- **How it works:** `src/lib/demoPeople.js` holds the people and `demoBuild.js` turns one into entries. What makes each story (seizures, missed doses, short nights) always happens, so the patterns on the Care summary hold; times, a few everyday moments and goal practice vary. Nobody repeats until all ten have been shown (kept in `sessionStorage`). Doses are meant to be ordinary ones for someone of that age, but no clinician has reviewed them.
+- **Tradeoffs:** you can't choose the person. Days are counted back from today, so a school moment can land on a weekend. **Load demo week** (`?demo=1`) is still always Maya, so the stage demo doesn't change.
+- **Alternatives:** a list to pick from (one more step before seeing anything); fully random data (it wouldn't make medical sense).
+
+**"Try a demo" makes a real, throwaway circle.** Revisitable if demo circles pile up. 2026-09-30, deleted on End demo since.
 - **Why:** Reuses the real app and the existing demo week, so what people try is exactly what they'd use. A fake offline mode would need a second data layer.
-- **Tradeoffs:** Each demo leaves a small circle (about 40 entries) in Firestore after **End demo**. Members can't delete circles under the rules; add a cleanup if storage ever matters.
+- **How it ends:** **End demo** deletes the circle and everything in it, then clears the phone.
+- **Tradeoffs:** A demo ended offline, or never ended, leaves its small circle in Firestore. Add a cleanup if storage ever matters.
 
 **Goals are their own collection (`circles/{id}/goals`), practice is a `goal` entry.** 2026-09-30.
 - **Why:** Tester feedback: families working on speech and other skills need goals apart from general notes, often several at once. One doc per goal (like Support resources) means two caregivers editing different goals can't overwrite each other, which an array on the circle would allow. Practice as an entry puts it on the shared timeline, in handoffs, the CSV and the summary with no new sync code.
 - **How it works:** Any member can add, edit or remove a goal; `createdBy` is set once, like resources (rules + emulator tests). Each entry stores `goalTitle` as well as `goalId`, so practice still reads correctly after a goal is renamed or removed. Results are *on their own*, *with help* or *not yet*.
 - **Tradeoffs:** Goals load with the circle (no paging); fine for the handful a family works on.
+
+**Goals are added and tracked on the Goals page itself.** 2026-12-30.
+- **What changed:** Remy asked to type goals in and keep track of them there. Adding was a separate form and each try took another page. Now a goal needs only a title, typed at the top, and one tap on its card (*On their own*, *With help*, *Not yet*) logs a try for right now, with Undo.
+- **Progress** is a dot per try over the last two weeks, oldest first: full, half or empty, so it doesn't depend on color, with the counts in words under it. EVIE doesn't say whether that's good or when a goal is met; a person marks it.
+- **Behind the title:** area, who it's worked on with, details, the last five tries, the status, **Other day or note** (the full log form) and **Edit goal**. Met and paused goals are one line each, at the bottom.
+- **Tradeoffs:** a stray tap logs a try everyone sees; Undo or deleting the entry takes it back, and a second tap within 0.7 seconds is ignored. A goal typed quickly has no area until someone edits it.
 
 **An optional tour, asked once, instead of automatic onboarding.** 2026-12-29. Replaces the Getting started list, the Welcome card and the tip bubble over the Seizure button.
 - **Why:** Remy wants nobody put through a tutorial, and the tip bubble covered Emergency info. Home asks once ("New to EVIE?", Start tour / No thanks); More → Help starts it any time. It runs as a card at the top of Home, in the page's own flow, so it can't cover anything and doesn't break when the layout changes. Steps still missing from the circle's setup (medications, seizure plan, invite) come last, only for whoever started the circle or helps with care.
@@ -55,6 +82,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Entries can't be rewritten:** after creation, only the clip and photo status fields can change (attaching media, from any member's phone). The author's name must match their member record, except in circles from before member records existed. Every collection has a field allow-list, types and size limits.
 - **Leaving and signing out clear the phone:** Firestore's offline copy, the media kept only on this phone and EVIE's saved settings (not appearance), after syncing. It is never done automatically on an error: a misconfigured App Check also returns "permission denied", and wiping then would destroy unsynced logs and phone-only videos. A removed member lands on the welcome screen, which offers **Clear EVIE data from this phone**.
 - **Deleting a circle:** whoever started it deletes everything in batches of 400, then the circle last (the rules check membership against it). That person can therefore delete others' entries too; they're the family's data owner.
+- **Deleting an entry deletes its video and files (2026-12-30):** they used to stay on the phone, with nothing left to open them from. The phone that deletes clears its own copy at once, so it works offline. Any other phone clears its copy when the entry leaves its list, but only once the server confirms the entry is gone: Firestore also drops entries a phone has lost access to, and a phone-only video can't be brought back. A phone that isn't showing that far back keeps an old entry's video until it does, or until it's cleared.
 - **Headers:** enforced now; the CSP is report-only until it's been checked in a phone's browser console with Google sign-in, App Check and sync, then it moves to `Content-Security-Policy`. `Cross-Origin-Opener-Policy` is `same-origin-allow-popups` because `same-origin` breaks Google's sign-in pop-up.
 - **CodeQL runs through GitHub's Default setup,** not `.github/workflows/codeql.yml` (removed 2026-09-30): with Default setup on, GitHub rejects results from a workflow file, which failed every run. Default setup is maintained by GitHub and needs no pinned versions; set its query suite to Extended.
 - **Tests blank the Firebase config** (`vite.config.js` `test.env`): a test that loaded the real Firebase passed locally, using `.env.local`, and failed in CI.
@@ -80,7 +108,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Profile pictures are shared with the circle, stored in the member record as a small JPEG.** Final. 2026-09-30.
 - **Why:** Caregivers asked to see who is who. A 240px square JPEG is 10–30 KB, so it fits in the member document without Cloud Storage (which needs the Blaze plan).
-- **How it works:** You frame the photo in **Move and scale** (`src/components/PhotoCropper.jsx`, maths in `src/lib/crop.js`); the phone then crops and shrinks it (`src/lib/avatar.js`). `members/{uid}.photo` holds that JPEG as a data URL, the Google account picture's URL, or `''` once removed. The rules accept only those forms, at most 60,000 characters, and only on your own record. Everyone in the circle can read it. With Google sign-in, the Google picture is set once unless you have a photo or removed yours.
+- **How it works:** You frame the photo in **Move and scale** (`src/components/PhotoCropper.jsx`, math in `src/lib/crop.js`); the phone then crops and shrinks it (`src/lib/avatar.js`). `members/{uid}.photo` holds that JPEG as a data URL, the Google account picture's URL, or `''` once removed. The rules accept only those forms, at most 60,000 characters, and only on your own record. Everyone in the circle can read it. With Google sign-in, the Google picture is set once unless you have a photo or removed yours.
 - **Circle icon photos** (`circles/{id}.iconPhoto`) work the same way: a small JPEG made by the app, or `''`, at most 60,000 characters, set by any member. It may well be a photo of the person the circle is for, so like everything in the circle it's visible only to its members.
 - **Tradeoffs:** A photo is sent to Firestore, unlike seizure clips and entry photos, which stay on the phone (see the decision below; this only covers caregivers' own profile pictures). A Google picture loads from Google's servers. Leaving a circle deletes your member record and your photo with it.
 
@@ -144,7 +172,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Pure logic lives in `src/lib`, Firestore access in `src/data`, and UI in `screens/` and `components/`.** Final.
 
-**jsPDF for the PDF, loaded only when someone taps Download PDF. The CSV is built by hand.** Final. 2026-09-27.
+**jsPDF for the PDF, loaded only when someone taps PDF. The CSV is built by hand.** Final. 2026-09-27.
 
 **A hand-written service worker, with no PWA plugin.** Revisitable if offline caching needs to go further. 2026-09-27.
 - **Tradeoffs:** Offline works from the second launch, not the first.
@@ -152,9 +180,14 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Sliding tabs (`components/Tabs.jsx`), adapted from beui.dev's tabs in plain CSS, with no motion, lucide or Tailwind.** Final. 2026-09-29.
 - **Why:** The Care summary's date range and Support's two sections are views of one screen, so they should read as tabs rather than filters. The component follows the ARIA tabs pattern: arrow keys, Home and End, and each tab linked to its panel.
-- **Tradeoffs:** The highlight slides (now 400ms, `--dur-slide`) with an even ease-in-out (the app's shared ease made it look like a jump), with no spring and no overflow arrows, and it's off under reduce motion. The bottom nav's highlight circle uses the same slide between Home and Care summary, and fades out on other screens. Appearance mode (System / Light / Dark) uses the same control with `radio`, so screen readers hear a choice rather than tabs. Form choices and the timeline filters stay as chips, because they can pick several or filter a list.
+- **Tradeoffs:** There are no overflow arrows. The highlight slides (now 400ms, `--dur-slide`) with an even ease-in-out and no spring, because the app's shared ease made it look like a jump. It's off under reduce motion. The bottom nav's highlight circle uses the same slide between its buttons, and stays on the button a page was opened through. Appearance mode (System / Light / Dark) uses the same control with `radio`, so screen readers hear a choice rather than tabs. Form choices and the timeline filters stay as chips, because they can pick several or filter a list.
 
 ## Product and content
+
+**Titles only: no explanatory line under a title, button or menu row.** Final. 2026-12-30.
+- **Why:** Remy asked for the text below the bold titles to go, across the whole app, and for nothing to be overexplained.
+- **What stays under a title:** real information (doses, dates, "Still to add: allergies"), why something can't be used, errors, and safety or privacy wording, kept short: check the label, first aid and seizure type descriptions, "Not a timesheet", "Anyone with this code can see everything", "No ID numbers or insurance cards", and the Privacy page.
+- **Tradeoffs:** someone new gets less help on the page. The optional tour and More → Help are there for that.
 
 **EVIE is built for caregivers, not the patient.** Final. 2026-09-28.
 - **Why:** This is the difference from Epsy: shared doses, handoffs, autism behavior logs.
@@ -185,9 +218,12 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **The bottom nav is on every screen except the seizure timer. The theme can be System, Light or Dark.** Final. 2026-09-28.
 - **How it works:** the theme choice is stored per phone and applied before the first paint.
+- **Log and More light up too** (2026-12-30): the gold circle slides to + or ⋯ while its sheet is open and back to the page when it closes. The + turns into a ×, so tapping it again closes the sheet; a second tap within 0.4 seconds is ignored, so a shaky double tap still opens it. Buttons sink when pressed.
+- **It stays lit inside** (2026-12-30): every page belongs to the button it was opened through, like tabs on a phone (`lib/navTab.js`), so ⋯ stays gold in Goals, a goal, or Invite, and + stays gold on the page you're logging on. A page opened from a card on Home keeps Home lit, even one that's also in More. Before, the highlight disappeared on pages not in the bar.
+- **Why not beui.dev's Arc Dock,** which Remy suggested: its center button opens a menu, and ours has to start the seizure timer in one tap; it holds three actions without words, and Log has five with a line each; and it opens with a long sweep and a ripple of light. The × and the sinking buttons are what we took from it. The Seizure button is unchanged, and the circle passes behind it.
 
 **Soothing color palettes as a per-phone setting.** Final. 2026-09-28.
-- **Options:** Lavender (the default), Soft blue, Sage, Soft pink and Earth, each in light and dark.
+- **Options:** Lavender (the default), Cream, Soft blue, Sage and Soft pink, each in light and dark. (Cream replaced Earth on 2026-12-12.)
 - **What changes:** only neutral surfaces, links, the hero card and the nav.
 - **What never changes:** meaning colors, meaning seizure purple, emergency red, gold, and the entry types.
 - **How it's built:** the palette CSS is generated from the contrast-checked values.
@@ -196,10 +232,10 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Where it applies:** a stat tile down to the timeline, and Home back to the top. Off under reduce motion.
 - **Why not Lenis:** it takes over wheel scrolling (about 1.2s), does nothing on phones, needs two packages, and can trigger motion sickness.
 - **Tradeoffs:** the glide takes roughly 300–500ms and only follows the person's own tap.
-- **Revisited 2026-09-30:** Remy asked for beui.dev's Lenis scroll component so the timeline's "time sections" feel smooth, and for slower, more noticeable animations. The reasons above still hold (and by default it only smooths mouse wheels, not phones), so instead: timeline days glide in as they scroll into view using CSS scroll-driven animations (`animation-timeline: view()`, no script; browsers without it just show the days), each day's heading stays pinned, and animation times went from 180–200ms to 140ms press / 320ms change / 400ms slide. The 200ms cap is retired; everything stays off under reduce motion.
+- **Revisited 2026-09-30:** Remy asked for beui.dev's Lenis scroll component so the timeline's "time sections" feel smooth, and for slower, more noticeable animations. The reasons above still hold (and by default it only smooths mouse wheels, not phones), so instead: timeline days glide in as they scroll into view using CSS scroll-driven animations (`animation-timeline: view()`, no script; browsers without it just show the days), each day's heading stays pinned (both went when the timeline became a calendar), and animation times went from 180–200ms to 140ms press / 320ms change / 400ms slide. The 200ms cap is retired; everything stays off under reduce motion.
 
 **Loading animation: beui.dev's "dots", rebuilt in CSS (`components/Loader.jsx`).** 2026-09-30.
-- **Why dots:** of its 17 designs, dither, dot-matrix, scramble, the five ASCII frame sets and percent flicker (rapid brightness or glyph changes), which an epilepsy app must never show; metaballs, helix, morph, newton and comet are busy; bars reads as an audio meter; a constant spinner is what motion-sensitive people like least. Dots is calm and instantly read as "working".
+- **Why dots:** nine of its 17 designs (dither, dot-matrix, scramble, the five ASCII frame sets and percent flicker) change brightness or glyphs rapidly, which an epilepsy app must never show. Metaballs, helix, morph, newton and comet are busy, bars looks like an audio meter, and a constant spinner is what motion-sensitive people like least. Dots is calm and reads as "working" straight away.
 - **Changes from the original:** no opacity pulse (movement only), a 1.4s cycle, still dots under reduce motion (the original pulses instead; a looping animation under the global duration override would also jitter), always a visible label, and no Motion library.
 - **Where:** clearing the phone, deleting a circle, exiting, People and the care summary's history. The timeline keeps its skeleton cards, which hold the layout.
 
@@ -209,11 +245,17 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Seizure safety:** one rise and one fade; no loop, pulse or flash. Under reduce motion the symbol is simply full and still. A small script in `index.html` sets the saved colors before the first paint, because Safari showed a dark page before a light one; its hash is in `firebase.json`.
 - **Tradeoffs:** opening takes about a second longer than the app needs. A tap goes straight in, and a seizure being timed never waits for the fill.
 
+**The care summary is one card, a short list and two folded lists. The PDF keeps the full wording.** 2026-12-30.
+- **What changed:** Remy asked for the cleanest page possible, with fewer words and only what's needed. Eight boxes and seven headed sections became one seizure card (count, seizure-free days, chart, six numbers), patterns if there are any, one line for each other thing that was logged, then **Day by day** and **Seizure list**. A circle with one seizure and one goal fits a large phone without scrolling.
+- **Empty lines are left out:** the lines about no patterns, no behavior, no goals and not enough history are gone, and so are days with nothing logged. The count of every kind of log went too; the CSV has the entries themselves. With no seizures, the chart and the six numbers go.
+- **What stays for the doctor:** the PDF is unchanged, and still says what wasn't logged. Print uses the page, plus the diagnoses, when it was made, every day, and each pattern as a whole sentence ("other hard time" on the screen means a shutdown, self-injury or anxious time).
+- **Tradeoffs:** a missing row can't be told from a feature someone hasn't found. "×1" is left off, so "Focal" alone means one.
+
 **Log medication lines up in one column.** 2026-12-30.
 - **What changed:** Remy found the boxes odd: each started wherever its label ended. The labels now share one column as wide as the longest (a subgrid), so every box starts and ends in line, and Given / Missed / Rescue med split the row evenly. With large text or a very narrow phone, labels go above.
 - **Note** says "Optional" inside its box, because "Note (optional)" would have made that column, and so every box, narrower.
 - **The date box:** an iPhone gives it its own width, past the edge of the page, so its own styling is off and the row sets its size.
-- **Log behavior** uses the same column. Its two long optional lists (what happened before, what helped) are menus that drop over the page (`components/PickMenu.jsx`), so it fits a large phone and nothing moves when one opens. They're after beui.dev's Dropdown Menu, which Remy asked for, rebuilt in CSS without its sounds, submenus and Motion library. The short choices stay as buttons. Tradeoff: one more tap to reach those two lists.
+- **Log behavior** uses the same column. All five of its questions are menus that drop over the page (`components/PickMenu.jsx`; until 2026-12-30 only the two long lists were), so it fits a phone and the choices never move under a finger. Before and What helped take several, shown as chips with an × each, after beui.dev's Multi Select; its search box was left out, because it would open the keyboard over nine choices or fewer. They're after beui.dev's Dropdown Menu, which Remy asked for, rebuilt in CSS without its sounds, submenus and Motion library. Tradeoff: one more tap to answer each question.
 
 **The dose sliders move like two of beui.dev's Range Sliders, rebuilt in CSS (`components/SlideBar.jsx`).** 2026-12-30.
 - **What moves:** Remy asked for the animations on beui.dev's Range Slider page. Strengths use *Stepped*: the fill and handle glide from stop to stop, and the handle stretches while it's held. The ml of a liquid use *Fluid*: a pill that fills up and swells 3% while it's held. They look different on purpose, so a strength isn't mistaken for an amount. This replaces the thin rail, round thumb and "no spring" of the 2026-12-14 spec.

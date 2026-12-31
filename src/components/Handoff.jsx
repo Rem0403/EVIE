@@ -4,6 +4,7 @@ import { dayLabel, formatTime, startOfDay } from '../lib/format.js';
 import { addEntry } from '../data/entries.js';
 import { nextToday, onNow } from '../lib/schedule.js';
 import Icon from './Icon.jsx';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 
 // "3:00 PM" today, "Yesterday 6:00 PM" otherwise.
@@ -63,6 +64,7 @@ export default function Handoff({ circle, me, entries, now = Date.now() }) {
 
 function TakeOverSheet({ circle, me, entries, current, onClose }) {
   const sheet = useSwipeDismiss(onClose);
+  useEscape(true, sheet.dismiss);
   const [now] = useState(() => Date.now());
   const [until, setUntil] = useState('');
   const [note, setNote] = useState('');
@@ -73,11 +75,6 @@ function TakeOverSheet({ circle, me, entries, current, onClose }) {
   useEffect(() => {
     title.current?.focus();
   }, []);
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
 
   function save(e) {
     e.preventDefault();

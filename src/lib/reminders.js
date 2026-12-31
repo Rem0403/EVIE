@@ -7,7 +7,8 @@ import { toLocalInput } from './format.js';
 const BYDAY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
 const LINK = 'Opens EVIE: https://evie-1011.web.app';
 const ALWAYS = 'This reminder comes every day, even if the dose was already logged.';
-const pad = (n) => String(n).padStart(2, '0');
+export const weekly = (days) => [`RRULE:FREQ=WEEKLY;BYDAY=${days.map((d) => BYDAY[d]).join(',')}`];
+export const pad = (n) => String(n).padStart(2, '0');
 
 // Local wall-clock time with no offset: Google reads it in `timeZone`, so 8:00 AM stays 8:00 AM
 // across DST. Shared with the shift events in googleCalendar.js.
@@ -126,7 +127,7 @@ export function shiftReminderEvents(schedule, keys, person, timeZone, today) {
     return event(`${person}: shift starts at ${timeLabel(s.start)}`, today, s.start, timeZone, {
       addDays: offset,
       alertMinutes: 30,
-      recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${s.days.map((d) => BYDAY[d]).join(',')}`],
+      recurrence: weekly(s.days),
     });
   });
 }
@@ -149,7 +150,7 @@ export function reminderEvents(circle, resources, choices, timeZone, now = Date.
 // Only what the events show, so EVIE can tell when the reminders sent from this phone are out
 // of date, without flagging edits (a dose, a note) that change nothing in the calendar.
 // Follow-ups are left to followUpList: they drop out as their days pass.
-export function reminderFingerprint(circle, resources, choices, now = Date.now()) {
+export function reminderFingerprint(circle, choices) {
   return JSON.stringify({
     person: firstName(circle.personName),
     meds: choices.meds ? medTimes(circle.meds) : [],

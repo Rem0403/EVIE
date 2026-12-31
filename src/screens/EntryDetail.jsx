@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { detailRows, TYPE_META } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { deleteEntry } from '../data/entries.js';
-import { attachMedia } from '../data/clips.js';
+import { attachClip } from '../data/clips.js';
 import { saveMedPhotos, subscribeMedPhoto } from '../data/medPhotos.js';
+import { ownerOf } from '../data/circles.js';
+import { deleteQuestion, forgetMedia } from '../lib/entryMedia.js';
 import { SHARED_PHOTO } from '../lib/medPhotos.js';
 import MedPhoto from '../components/MedPhoto.jsx';
 import Media from '../components/Media.jsx';
@@ -36,7 +38,7 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
     setError('');
     setProgress(0);
     try {
-      await attachMedia(circle.id, entry.id, f, 'clip', setProgress);
+      await attachClip(circle.id, entry.id, f, setProgress);
     } catch (uploadErr) {
       console.error(uploadErr);
       setError("Couldn't save the clip on this phone. It may be out of space.");
@@ -45,10 +47,15 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
     }
   }
 
+  // Whoever logged it, or whoever started the circle: the same two the rules allow.
+  const mine = entry.createdBy === me.uid;
+  const canDelete = mine || ownerOf(circle) === me.uid;
+
   function remove() {
-    if (!window.confirm('Delete this entry for everyone?')) return;
+    if (!window.confirm(deleteQuestion(entry, mine))) return;
     if (hasMedPhoto) saveMedPhotos(circle.id, me.uid, { add: [], remove: [entry.id] });
     deleteEntry(circle.id, entry.id).catch((err) => console.error('delete failed', err));
+    forgetMedia(entry); // now, so it works offline; other phones clear theirs when the entry goes (entries.js)
     onBack();
   }
 
@@ -84,7 +91,7 @@ export default function EntryDetail({ circle, entry, me, onBack }) {
       {progress !== null && <progress value={progress} max={1} />}
       {error && <p className="error">{error}</p>}
 
-      {entry.createdBy === me.uid && <button className="btn danger" onClick={remove}>Delete entry</button>}
+      {canDelete && <button className="btn danger" onClick={remove}>Delete entry</button>}
     </section>
   );
 }

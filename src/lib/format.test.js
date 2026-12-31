@@ -42,10 +42,9 @@ describe('groupByDay', () => {
       { id: 'b', occurredAt: at(26, 8) },
       { id: 'c', occurredAt: at(26, 10) },
     ];
-    const groups = groupByDay(entries, at(26, 12));
-    expect(groups.map((g) => g.label)).toEqual(['Today', 'Yesterday']);
+    const groups = groupByDay(entries);
+    expect(groups.map((g) => g.key)).toEqual([startOfDay(at(26, 8)), startOfDay(at(25, 9))]);
     expect(groups[0].entries.map((e) => e.id)).toEqual(['c', 'b']);
-    expect(groups[0].key).toBe(startOfDay(at(26, 8)));
   });
 });
 

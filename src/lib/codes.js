@@ -1,6 +1,6 @@
 // No 0/O, 1/I/L, so codes read aloud or copied by hand don't get mixed up.
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-const LIMIT = 256 - (256 % ALPHABET.length); // bytes at or above this would favour some letters
+const LIMIT = 256 - (256 % ALPHABET.length); // bytes at or above this would favor some letters
 const MAX_NAME = 10;
 const CURRENT = /^[A-Z]{1,10}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/;
 

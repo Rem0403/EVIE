@@ -4,17 +4,17 @@ import { useId } from 'react';
 // in plain CSS and without an animation library). Native radios give keyboard support for free:
 // Tab into the group, arrow keys move the choice. Each swatch shows its name too, so the choice
 // never relies on color alone.
-export default function ColorSelector({ legend, value, options, onChange, name }) {
-  const autoName = useId();
+export default function ColorSelector({ legend, value, options, onChange }) {
+  const name = useId();
   return (
     <fieldset className="color-selector">
-      <legend>{legend}</legend>
+      <legend className="sr-only">{legend}</legend>
       <div className="swatches">
         {options.map((o) => (
           <label key={o.value} className="swatch" style={{ '--swatch': o.color }}>
             <input
               type="radio"
-              name={name || autoName}
+              name={name}
               value={o.value}
               checked={value === o.value}
               onChange={() => onChange(o.value)}

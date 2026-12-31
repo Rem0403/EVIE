@@ -29,15 +29,13 @@ export const involvementPatch = (answer) => ({ involvementNote: deleteField(), .
 export function welcomeRows(involvement, person) {
   if (involvement === 'care') {
     return [
-      { id: 'seizure', action: 'emergency', title: 'If a seizure starts', text: `${person}’s seizure plan, and how to time it.` },
-      { id: 'log', action: 'log', title: 'Log what happens', text: 'Doses, sleep, behavior or a note. Everyone sees it.' },
-      { id: 'shift', action: 'handoff', title: 'Starting a shift', text: `Tap Take over on the card about who’s with ${person}, so everyone knows.` },
+      { id: 'seizure', action: 'emergency', title: 'If a seizure starts' },
+      { id: 'log', action: 'log', title: 'Log what happens' },
+      { id: 'shift', action: 'handoff', title: 'Starting a shift' },
     ];
   }
   return [
-    { id: 'timeline', action: 'timeline', title: `See how ${person}’s doing`, text: 'Everything the circle logs shows up here.' },
-    { id: 'emergency', action: 'emergency', title: `${person}’s Emergency info`, text: `What to do if you’re with ${person} and a seizure starts.` },
+    { id: 'timeline', action: 'timeline', title: `See how ${person}’s doing` },
+    { id: 'emergency', action: 'emergency', title: `${person}’s Emergency info` },
   ];
 }
-
-export const SEIZURE_TIP = 'Tap Seizure the moment one starts. EVIE times it and walks you through what to note.';

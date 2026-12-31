@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import Icon from './Icon.jsx';
 import ImagePreview from './ImagePreview.jsx';
-import { ATTACHMENT_ACCEPT, checkFiles, formatBytes, kindOf, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from '../lib/attachments.js';
+import { ATTACHMENT_ACCEPT, checkFiles, formatBytes, kindOf, MAX_ATTACHMENTS } from '../lib/attachments.js';
 
 const ICON = { image: 'photo', pdf: 'doc', file: 'doc' };
 
@@ -47,11 +47,8 @@ export default function AttachmentUpload({ files, onChange, existingCount = 0, l
         onClick={() => input.current?.click()} {...(full ? {} : drag)}>
         <span className="dropzone-icon" aria-hidden="true"><Icon name="upload" size={20} /></span>
         <span className="dropzone-title">{full ? 'Attachment limit reached' : 'Add photos or documents'}</span>
-        <span className="dropzone-sub">
-          {full ? `${total} of ${MAX_ATTACHMENTS} files` : `Tap to choose, or drop files here. Up to ${formatBytes(MAX_ATTACHMENT_BYTES)} each.`}
-        </span>
       </button>
-      <p className="small muted">Files stay on this phone. Don’t attach insurance or Medicaid cards, or anything with ID numbers.</p>
+      <p className="small muted">Files stay on this phone. No ID numbers or insurance cards.</p>
       {errors.length > 0 && <ul className="error attach-errors" role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
 
       {files.length > 0 && (

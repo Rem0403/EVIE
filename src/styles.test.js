@@ -93,12 +93,6 @@ it('defines Cream for light, for a dark phone, and for dark chosen in EVIE, each
   expect(css).toMatch(/:root\[data-palette="cream"\]\[data-theme="dark"\] \{[^}]*--bg: #15130f;[^}]*--accent: #/);
 });
 
-it('lets the Log sheet’s cards wrap their descriptions so the sheet fits an iPhone', () => {
-  expect(rule('.sheet .log-type')).toMatch(/white-space: normal/); // buttons are nowrap; these cards hold a sentence
-  expect(rule('.sheet .log-type')).toMatch(/min-width: 0/);
-  expect(rule('.log-type-about')).toMatch(/font-size: 0\.875rem/);
-});
-
 const slider = css.slice(css.indexOf('/* Strength slider:'), css.indexOf('/* End strength slider */'));
 
 it('sizes the strength slider in rem, with a 48px hit area that still scrolls the page', () => {
@@ -149,4 +143,12 @@ it('keeps the small line under list rows at the 0.875rem label minimum', () => {
 
 it('gives skeleton tiles their height over the later .tile rule', () => {
   expect(css).toMatch(/\.skeleton\.sk-tile-card\s*\{[^}]*min-height:\s*156px/);
+});
+
+// The same dark colors are written twice: for a dark phone, and for Dark chosen in EVIE.
+it('gives Dark chosen in EVIE exactly the colors a dark phone gets', () => {
+  const tokens = (start) => [...css.split(start)[1].split('}')[0].matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => `${m[1]}: ${m[2]}`);
+  const phone = tokens('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {');
+  expect(phone).toContain('--shadow-ink: #000000');
+  expect(tokens('\n:root[data-theme="dark"] {')).toEqual(phone);
 });

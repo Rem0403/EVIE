@@ -169,7 +169,7 @@ export default function Timeline({
           <Icon name="phone" size={22} />
           <span className="emergency-text">
             <span className="feature-title">Emergency info</span>
-            <span className="card-sub">{missing.length ? `Still to add: ${missing.join(' and ')}` : 'Contacts, seizure plan, allergies'}</span>
+            {missing.length > 0 && <span className="card-sub">Still to add: {missing.join(' and ')}</span>}
           </span>
           <Icon name="chevron" size={20} />
         </button>
@@ -193,7 +193,7 @@ export default function Timeline({
               ? `Nothing ${filter ? 'of this type ' : ''}logged in the last ${historyDays} days.`
               : filter
                 ? 'No entries of this type yet.'
-                : 'Nothing logged yet. Tap Seizure or + in the bar below to add the first entry.'}
+                : 'Nothing logged yet.'}
           </div>
         )}
 
@@ -203,7 +203,6 @@ export default function Timeline({
               selected={dayOpen ? dayOpen.key : null} loading={loadingOlder} type={filter}
               canPrev={canPrev} canNext={canNext} onPrev={() => step(-1)} onNext={() => step(1)}
               onView={setView} onPickDay={openOn} onPickMonth={(month) => { setCursor({ year: cursor.year, month }); setView('month'); }} />
-            <p className="muted small heat-hint">{view === 'year' ? 'Tap a month to open it' : 'Tap a day to see its entries'}</p>
           </>
         )}
         {dayOpen && (

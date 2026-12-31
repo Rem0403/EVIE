@@ -59,7 +59,7 @@ it('invites setting up a schedule when there is none', () => {
 describe('when reminders sent from this phone are out of date', () => {
   const sent = (c) => localStorage.setItem('evie.reminders.c1', JSON.stringify({
     calendarId: 'cal1', choices: { meds: true, check: false, followUps: false, shifts: [] },
-    fingerprint: reminderFingerprint(c, [], { meds: true, check: false, followUps: false, shifts: [] }, NOW),
+    fingerprint: reminderFingerprint(c, { meds: true, check: false, followUps: false, shifts: [] }),
   }));
   beforeEach(() => localStorage.clear());
 

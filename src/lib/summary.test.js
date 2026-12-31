@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   seizureBars, chartText,
-  seizureStats, dayStrip, patterns, countByType, triggerCounts, clusterCount, previousSeizureCount, summaryReport,
+  seizureStats, dayStrip, patterns, triggerCounts, clusterCount, previousSeizureCount, summaryReport,
   historyNeeded, HISTORY_STEPS, nextHistoryStep,
 } from './summary.js';
 
@@ -57,7 +57,7 @@ describe('patterns', () => {
       sleep(at(21, 0), at(21, 5)), seizure(at(21, 15)), // 5h sleep
     ]);
     expect(result.find((p) => p.id === 'poor_sleep')).toEqual({
-      id: 'poor_sleep', matched: 2, total: 2, text: '2 of 2 seizures followed a night under 6h sleep or poor sleep.',
+      id: 'poor_sleep', matched: 2, total: 2, text: '2 of 2 seizures followed a night under 6h sleep or poor sleep.', short: 'followed a short or poor night’s sleep',
     });
   });
 
@@ -92,7 +92,7 @@ describe('patterns', () => {
       missed(at(21, 20)), seizure(at(22, 14)),
     ]);
     expect(result.find((p) => p.id === 'missed_med')).toEqual({
-      id: 'missed_med', matched: 2, total: 2, text: '2 of 2 seizures came within 24h of a missed dose.',
+      id: 'missed_med', matched: 2, total: 2, text: '2 of 2 seizures came within 24h of a missed dose.', short: 'came within 24h of a missed dose',
     });
   });
 
@@ -118,7 +118,7 @@ describe('patterns', () => {
   it('reports the dominant time of day', () => {
     const result = patterns([seizure(at(20, 7)), seizure(at(21, 8)), seizure(at(22, 19))]);
     expect(result).toEqual([
-      { id: 'time_of_day', matched: 2, total: 3, text: '2 of 3 seizures happened in the morning (6 AM–12 PM).' },
+      { id: 'time_of_day', matched: 2, total: 3, text: '2 of 3 seizures happened in the morning (6 AM–12 PM).', short: 'happened in the morning (6 AM–12 PM)' },
     ]);
   });
 
@@ -155,18 +155,6 @@ describe('history window', () => {
     expect(nextHistoryStep(100)).toBe(180);
     expect(nextHistoryStep(210)).toBe(365);
     expect(nextHistoryStep(730)).toBeNull();
-  });
-});
-
-describe('countByType', () => {
-  it('counts every log type in display order, zero included', () => {
-    expect(countByType([
-      seizure(at(20, 7)),
-      missed(at(20, 8)),
-      { type: 'med', occurredAt: at(21, 8), status: 'given' },
-      { type: 'goal', occurredAt: at(21, 12), goalId: 'g1', result: 'own' },
-      { type: 'note', occurredAt: at(21, 9) },
-    ])).toEqual([['seizure', 1], ['med', 2], ['sleep', 0], ['behavior', 0], ['goal', 1], ['note', 1]]);
   });
 });
 
@@ -220,6 +208,7 @@ describe('summaryReport', () => {
     expect(r.triggerText).toBe('Illness ×2, Poor sleep ×1');
     expect(r.compareText).toBe('vs previous 7 days: 1 → 2 seizures');
     expect(r.seizureFreeText).toBe('6 of 7 days seizure-free');
+    expect([r.prevCount, r.seizureFree]).toEqual([1, 6]);
     expect(r.strip[0].date).toBe(at(27)); // newest first
   });
 });

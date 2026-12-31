@@ -15,7 +15,7 @@ const releaseOf = (word) => (EXTENDED.has(word) ? 'extended' : DELAYED.has(word)
 const LABEL_WORDS = new Set((
   'take one two three four half tablet tablets capsule capsules mouth daily twice every hours hour days day night bedtime morning evening '
   + 'with without food water milk refill refills pharmacy pharmacist prescription generic brand substitute caution federal law prohibits '
-  + 'transfer this drug any person other than patient whom prescribed doctor date discard after before before store keep from children '
+  + 'transfer this drug any person other than patient whom prescribed doctor date discard after before store keep from children '
   + 'reach shake well needed pain fever cold cough allergy relief sleep calm focus care health plus complete advanced maximum extra strength '
   + 'original formula adult adults kids infant infants baby gentle natural pure clear fresh first aid total ultra active balance daytime nighttime '
   + 'oral solution suspension liquid syrup drops cream ointment spray injection sodium acid calcium extended delayed release name address phone '

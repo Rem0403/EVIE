@@ -24,7 +24,8 @@ export const GOAL_RESULTS = [
 ];
 const STATUS_ORDER = ['active', 'paused', 'met'];
 
-export const EMPTY_GOAL = { title: '', area: 'communication', status: 'active', details: '', workingWith: '' };
+// A goal typed on the Goals page is only a title; Edit adds the rest.
+export const EMPTY_GOAL = { title: '', area: 'other', status: 'active', details: '', workingWith: '' };
 
 // Form → stored fields, or an error to show.
 export function cleanGoal(f) {
@@ -52,10 +53,12 @@ function countTries(tries) {
   return { total: tries.length, own: count('own'), help: count('help'), notYet: count('not_yet'), last };
 }
 
-// Tries of one goal since `since`: counts by result, and the latest one.
-export function goalProgress(entries, goalId, since = 0) {
-  return countTries(entries.filter((e) => e.type === 'goal' && e.goalId === goalId && e.occurredAt >= since));
-}
+// Tries of one goal, newest first.
+export const goalTries = (entries, goalId) => entries
+  .filter((e) => e.type === 'goal' && e.goalId === goalId).sort((a, b) => b.occurredAt - a.occurredAt);
+
+// Counts by result, and the latest one, since `since`.
+export const goalProgress = (entries, goalId, since = 0) => countTries(goalTries(entries, goalId).filter((e) => e.occurredAt >= since));
 
 // "2 on their own · 1 with help · 1 not yet", leaving out results that didn't happen.
 export function progressText(p) {

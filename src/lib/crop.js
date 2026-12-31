@@ -1,4 +1,4 @@
-// Move-and-scale maths for the photo cropper. The photo is shown at `scale` screen pixels per
+// Move-and-scale math for the photo cropper. The photo is shown at `scale` screen pixels per
 // photo pixel, with its center moved (x, y) screen pixels from the center of the circle, whose
 // bounding square is `box` pixels wide. w and h are the photo's own size in pixels.
 

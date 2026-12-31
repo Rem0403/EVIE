@@ -71,12 +71,14 @@ service cloud.firestore {
         return text(d, 'name', 200) && text(d, 'personName', 60) && text(d, 'joinCode', 40)
           && list(d, 'meds', 100) && list(d, 'schedule', 300) && list(d, 'documents', 300)
           && (!('profile' in d) || d.profile is map)
-          // The circle's icon: one of the symbols and colors in src/lib/circleIcon.js.
-          && (!('icon' in d) || d.icon in ['heart', 'sun', 'moon', 'star', 'rainbow', 'cloud', 'umbrella', 'leaf', 'seedling', 'tree', 'mountain', 'wave', 'dove', 'fish', 'cat', 'dog', 'horse', 'frog', 'paw', 'music', 'art', 'ball', 'rocket', 'home'])
+          // The circle's icon: one of the symbols in src/lib/circleIcon.js, on one of its colors or any
+          // color's code, and nothing else, so it can only ever be a color.
+          && (!('icon' in d) || d.icon in ['heart', 'infinity', 'ribbon', 'star', 'smile', 'sun', 'moon', 'rainbow', 'cloud', 'snowflake', 'umbrella', 'leaf', 'seedling', 'clover', 'tree', 'feather', 'mountain', 'wave', 'dove', 'kiwi', 'fish', 'otter', 'hippo', 'frog', 'cat', 'dog', 'paw', 'horse', 'cow', 'dragon', 'apple', 'carrot', 'icecream', 'cookie', 'pizza', 'cake', 'mug', 'ball', 'basketball', 'bike', 'music', 'guitar', 'drum', 'headphones', 'art', 'book', 'game', 'robot', 'rocket', 'astronaut', 'plane', 'train', 'bus', 'car', 'sailboat', 'home'])
           // Or a photo: only a small JPEG made by the app (as for profile pictures), or '' for none.
           && (!('iconPhoto' in d) || d.iconPhoto == ''
             || (d.iconPhoto is string && d.iconPhoto.size() <= 60000 && d.iconPhoto.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*')))
-          && (!('iconColor' in d) || d.iconColor in ['lavender', 'blue', 'green', 'pink', 'earth', 'gold']);
+          && (!('iconColor' in d) || d.iconColor in ['lavender', 'blue', 'green', 'pink', 'earth', 'gold']
+            || (d.iconColor is string && d.iconColor.matches('#[0-9a-f]{6}')));
       }
       function removedIds() {
         return resource.data.memberIds.removeAll(request.resource.data.memberIds);

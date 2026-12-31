@@ -16,7 +16,7 @@ afterEach(() => {
 
 // Setup opens on the circle icon step; Next keeps the default icon.
 function toNames() {
-  if (screen.queryByRole('heading', { name: 'Choose an icon for the circle' })) fireEvent.click(screen.getByText('Next'));
+  if (screen.queryByRole('heading', { name: 'Choose a circle icon' })) fireEvent.click(screen.getByText('Next'));
 }
 
 function throughNames() {
@@ -171,6 +171,7 @@ it('starts with the circle icon, and saves the one chosen', async () => {
   render(<Setup uid="u1" onCreated={vi.fn()} onCancel={vi.fn()} />);
   expect(screen.getByText('Step 1 of 4')).toBeTruthy();
   fireEvent.click(screen.getByRole('radio', { name: 'Seedling' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Color' }));
   fireEvent.click(screen.getByRole('radio', { name: 'Sage' }));
   throughNames();
   fireEvent.click(screen.getByText('Skip for now'));

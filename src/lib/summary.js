@@ -1,5 +1,5 @@
 import {
-  BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, HARD_BEHAVIORS, labelOf, SEIZURE_TYPES, startOfDay, TRIGGERS, TYPE_META,
+  BEHAVIOR_BEFORE, BEHAVIOR_HELPED, BEHAVIOR_KINDS, HARD_BEHAVIORS, labelOf, SEIZURE_TYPES, startOfDay, TRIGGERS,
 } from './format.js';
 import { doseAdherence } from './meds.js';
 import { goalTally } from './goals.js';
@@ -14,11 +14,6 @@ const TIME_BUCKETS = [
 ];
 
 const isShown = (matched, total) => matched >= 2 && matched / total >= 0.5;
-
-// Care logs only: handoffs record who was there, which isn't clinical data for the doctor.
-export function countByType(entries) {
-  return Object.keys(TYPE_META).filter((t) => t !== 'handoff').map((t) => [t, entries.filter((e) => e.type === t).length]);
-}
 
 export function seizureStats(entries) {
   const seizures = entries.filter((e) => e.type === 'seizure');
@@ -90,6 +85,7 @@ function lastSleepBefore(sleeps, t) {
   return last;
 }
 
+// `text` is the whole sentence, for the PDF and Print; `short` follows "3 of 4" on the Care summary screen.
 export function patterns(entries, start = -Infinity, end = Infinity) {
   const seizures = entries.filter((e) => e.type === 'seizure' && e.occurredAt >= start && e.occurredAt <= end);
   const total = seizures.length;
@@ -107,6 +103,7 @@ export function patterns(entries, start = -Infinity, end = Infinity) {
     found.push({
       id: 'poor_sleep', matched: afterPoorSleep, total,
       text: `${afterPoorSleep} of ${total} seizures followed a night under 6h sleep or poor sleep.`,
+      short: 'followed a short or poor night’s sleep',
     });
   }
 
@@ -117,6 +114,7 @@ export function patterns(entries, start = -Infinity, end = Infinity) {
     found.push({
       id: 'missed_med', matched: nearMissed, total,
       text: `${nearMissed} of ${total} seizures came within 24h of a missed dose.`,
+      short: 'came within 24h of a missed dose',
     });
   }
 
@@ -129,6 +127,7 @@ export function patterns(entries, start = -Infinity, end = Infinity) {
     found.push({
       id: 'behavior_before', matched: hardBefore, total,
       text: `${hardBefore} of ${total} seizures had a meltdown, shutdown, self-injury or anxious time logged in the 24h before.`,
+      short: 'had a meltdown or other hard time in the 24h before',
     });
   }
   const hardAfter = seizures.filter((s) =>
@@ -138,6 +137,7 @@ export function patterns(entries, start = -Infinity, end = Infinity) {
     found.push({
       id: 'behavior_after', matched: hardAfter, total,
       text: `${hardAfter} of ${total} seizures were followed by a meltdown, shutdown, self-injury or anxious time within 24h.`,
+      short: 'had a meltdown or other hard time in the 24h after',
     });
   }
 
@@ -152,6 +152,7 @@ export function patterns(entries, start = -Infinity, end = Infinity) {
     found.push({
       id: 'time_of_day', matched: counts[top], total,
       text: `${counts[top]} of ${total} seizures happened ${TIME_BUCKETS[top].text}.`,
+      short: `happened ${TIME_BUCKETS[top].text}`,
     });
   }
 
@@ -205,7 +206,8 @@ export const historyNeeded = (days) => days * 2 + 30;
 export const HISTORY_STEPS = [30, 90, 180, 365, 730];
 export const nextHistoryStep = (days) => HISTORY_STEPS.find((d) => d > days) || null;
 
-// Everything the Summary screen and the PDF show for the last `days` days, so the two can't disagree.
+// Everything the Summary screen and the PDF show for the last `days` days, so the two can't disagree. The
+// screen says it in fewer words.
 export function summaryReport(entries, days, now = Date.now()) {
   const startDate = new Date(startOfDay(now));
   startDate.setDate(startDate.getDate() - (days - 1));
@@ -221,7 +223,7 @@ export function summaryReport(entries, days, now = Date.now()) {
   const behaviors = inRange.filter((e) => e.type === 'behavior');
   const hardBehaviors = behaviors.filter((b) => HARD_BEHAVIORS.includes(b.kind));
   return {
-    start, end, days, inRange, seizures, stats, strip,
+    start, end, days, inRange, seizures, stats, strip, prevCount, seizureFree,
     bars: seizureBars(strip, days),
     patterns: patterns(entries, start, end),
     longCount: seizures.filter((s) => (s.durationSec || 0) >= LONG_SEIZURE_SEC).length,

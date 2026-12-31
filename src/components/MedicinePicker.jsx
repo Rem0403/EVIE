@@ -208,9 +208,9 @@ export default function MedicinePicker({ name, dose, onChange, idBase, photo = '
           <MedPhotoField id={`${idBase}-photo`} name={typed || 'the medicine'} photo={photo} reading={reading} onFramed={read}
             onChange={(p) => { if (!p.photo) forgetLabel(); onPhoto(p); }} />
           <p className={label ? 'sr-only' : 'muted med-hint'} role="status">
-            {reading ? 'Reading the label on this phone… The first time takes longer.'
+            {reading ? 'Reading the label…'
               : label ? 'The label was read. Check it below.'
-                : said || (!photo && 'Take a photo of the label, or fill this in yourself.')}
+                : said}
           </p>
           {label && (
             <LabelCheck key={label.photo} found={label.list} unclear={label.unclear} photo={label.photo} noteFor={noteFor}

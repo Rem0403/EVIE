@@ -36,7 +36,6 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
           <Icon name="chevron" size={18} />
         </span>
         <span className="card-value sm">Add the daily medication schedule</span>
-        <span className="card-sub">Then everyone can see which doses have been given today.</span>
       </button>
       {stale && <StaleReminders onReminders={onReminders} card />}
       </>

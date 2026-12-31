@@ -156,14 +156,15 @@ export function formatTime(ms) {
   return new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-export function groupByDay(entries, now = Date.now()) {
+// Newest day first, newest entry first within it. key is the day's midnight.
+export function groupByDay(entries) {
   const sorted = [...entries].sort((a, b) => b.occurredAt - a.occurredAt);
   const groups = [];
   for (const entry of sorted) {
     const key = startOfDay(entry.occurredAt);
     let group = groups[groups.length - 1];
     if (!group || group.key !== key) {
-      group = { key, label: dayLabel(entry.occurredAt, now), entries: [] };
+      group = { key, entries: [] };
       groups.push(group);
     }
     group.entries.push(entry);

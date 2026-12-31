@@ -74,7 +74,6 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
     onDeleteCircle();
   }
 
-  const ownerName = members?.find((m) => m.uid === owner)?.name || 'whoever started the circle';
   return (
     <section className="stack">
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
@@ -82,7 +81,6 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
         <h1>People</h1>
         <button className="btn small" onClick={onInvite}>Invite</button>
       </div>
-      <p className="muted">Everyone here can see and add to everything in {circle.personName}’s circle.</p>
 
       {!members && !error && <Skeleton kind="member" count={3} label="Loading who's in the circle…" />}
       {members && (
@@ -107,11 +105,6 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
       )}
       {done && <p className="notice" role="status">{done}</p>}
       {error && <p className="error">{error}</p>}
-      <p className="muted small">
-        {isOwner
-          ? 'You started this circle, so you can remove people. If you leave, the next person on the list can.'
-          : `Only ${ownerName}, who started the circle, can remove people. You can leave from More.`}
-      </p>
       {isOwner && onDeleteCircle && (
         <button className="btn danger" onClick={confirmDelete}>Delete this circle for everyone</button>
       )}

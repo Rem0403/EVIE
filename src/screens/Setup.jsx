@@ -103,17 +103,18 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
     }
   }
 
-  const progress = (
-    <p className="muted small setup-step" aria-live="polite">Step {STEPS.indexOf(step) + 1} of {STEPS.length}</p>
+  const top = (onBack) => (
+    <div className="spread">
+      <button type="button" className="btn ghost small" disabled={busy} onClick={onBack}><Icon name="back" size={16} />Back</button>
+      <p className="muted small setup-step" aria-live="polite">Step {STEPS.indexOf(step) + 1} of {STEPS.length}</p>
+    </div>
   );
 
   if (step === 'icon') {
     return (
       <form className="stack" onSubmit={(e) => { e.preventDefault(); go('names'); }}>
-        <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={onCancel}><Icon name="back" size={16} />Back</button>
-        {progress}
-        <h1 ref={title} tabIndex={-1}>Choose an icon for the circle</h1>
-        <p className="muted">Everyone in the circle sees it on the home screen.</p>
+        {top(onCancel)}
+        <h1 ref={title} tabIndex={-1}>Choose a circle icon</h1>
         <CircleIconPicker value={icon} onChange={setIcon} />
         <button className="btn primary big">Next</button>
       </form>
@@ -128,8 +129,7 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
         if (err) setError(err);
         else go('team');
       }}>
-        <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => go('icon')}><Icon name="back" size={16} />Back</button>
-        {progress}
+        {top(() => go('icon'))}
         <h1 ref={title} tabIndex={-1}>Start a care circle</h1>
         <label>
           Your name
@@ -153,12 +153,8 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
   if (step === 'team') {
     return (
       <form className="stack" onSubmit={nextFromTeam}>
-        <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} onClick={() => go('names')}><Icon name="back" size={16} />Back</button>
-        {progress}
+        {top(() => go('names'))}
         <h1 ref={title} tabIndex={-1}>Who helps care for {person}?</h1>
-        <p className="muted">
-          Family, caregivers, their doctor. Each shows on the emergency info with a call button. This doesn’t invite them.
-        </p>
         <ContactsEditor contacts={contacts} onChange={setContacts} addLabel="+ Add someone" />
         {error && <p className="error">{error}</p>}
         <button className="btn primary big">Next</button>
@@ -169,12 +165,8 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
 
   return (
     <form className="stack" onSubmit={(e) => { e.preventDefault(); create(meds); }}>
-      <button type="button" className="btn ghost small" style={{ alignSelf: 'flex-start' }} disabled={busy} onClick={() => go('team')}><Icon name="back" size={16} />Back</button>
-      {progress}
+      {top(() => go('team'))}
       <h1 ref={title} tabIndex={-1}>{person}’s daily medications</h1>
-      <p className="muted">
-        Everyone sees which doses were given and by whom. You can change these later in the care plan.
-      </p>
       <MedsEditor meds={meds} onChange={setMeds} />
       {error && <p className="error">{error}</p>}
       <button className="btn primary big" disabled={busy}>{busy ? 'Creating…' : 'Create circle'}</button>

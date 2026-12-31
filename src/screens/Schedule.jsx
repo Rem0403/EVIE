@@ -95,7 +95,7 @@ export default function Schedule({ circle, onBack, onReminders, now = Date.now()
 
       {!editing && (
         <>
-          {schedule.length === 0 && <p className="muted">No shifts yet. Add who is with {circle.personName} and when.</p>}
+          {schedule.length === 0 && <p className="muted">No shifts yet.</p>}
           {schedule.length > 0 && (
             <>
               <section className="card on-now" aria-label="On now">
@@ -125,18 +125,10 @@ export default function Schedule({ circle, onBack, onReminders, now = Date.now()
           {!importing && (
             <div className="stack google-calendar">
               {schedule.length > 0 && (
-                <>
-                  <button className="btn" onClick={send} disabled={!!busy}><Icon name="calendar" size={18} />{busy === 'send' ? 'Sending…' : 'Send to Google Calendar'}</button>
-                  <p className="muted small">Send again after changing the schedule.</p>
-                </>
+                <button className="btn" onClick={send} disabled={!!busy}><Icon name="calendar" size={18} />{busy === 'send' ? 'Sending…' : 'Send to Google Calendar'}</button>
               )}
               <button className="btn" onClick={startImport} disabled={!!busy}>{busy === 'import' ? 'Importing…' : 'Import from Google Calendar'}</button>
-              {onReminders && (
-                <p className="small muted">
-                  Want alerts before shifts or doses?{' '}
-                  <button className="link-btn inline" onClick={onReminders}>Set up reminders</button>
-                </p>
-              )}
+              {onReminders && <button className="btn" onClick={onReminders}>Set up reminders</button>}
             </div>
           )}
 

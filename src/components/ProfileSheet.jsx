@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import PhotoPicker from './PhotoPicker.jsx';
+import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
 import InvolvementPicker from './InvolvementPicker.jsx';
 import { cleanInvolvement } from '../lib/involvement.js';
@@ -53,11 +54,7 @@ export default function ProfileSheet({
   }
 
   useEffect(() => title.current?.focus(), []); // once, when it opens, so live updates don't move focus
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && tryDismiss();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  });
+  useEscape(true, tryDismiss);
 
   return (
     <div className="sheet-backdrop" onClick={tryDismiss}>
@@ -65,7 +62,6 @@ export default function ProfileSheet({
         aria-labelledby="profile-title" onClick={(e) => e.stopPropagation()}>
         <h2 id="profile-title" ref={title} tabIndex={-1}>{me.name}</h2>
         <PhotoPicker name={me.name} photo={photo} googlePhoto={googlePhoto} onChange={onChangePhoto} />
-        <p className="muted small">Everyone in {circle.personName}’s circle sees your photo next to your name.</p>
         <InvolvementPicker legend={`How are you involved with ${circle.personName}?`} value={involved.involvement} note={involved.note}
           onChange={pick} onNoteBlur={() => save(involved)} />
         {involvedError && <p className="error" role="alert">{involvedError}</p>}
@@ -76,10 +72,7 @@ export default function ProfileSheet({
               <button className="btn" onClick={onSignOut}>Sign out of Google</button>
             </>
           ) : (
-            <>
-              <span>Not signed in<span className="list-sub">Save with Google to get back to this circle on a new phone.</span></span>
-              <button className="btn" onClick={google}>Save with Google</button>
-            </>
+            <button className="btn" onClick={google}>Save with Google</button>
           )}
           {googleError && <p className="error" role="alert">{googleError}</p>}
         </div>

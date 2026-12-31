@@ -3,7 +3,7 @@
 // medicine in the schedule holds only its id, so the circle's record stays small.
 export const MED_PHOTO_PX = 480; // big enough to read a medicine's name when opened full size
 
-export const MED_PHOTO_HINT = 'Fill the frame with the medicine’s name and strength. Everyone in the circle sees this photo, so leave out their full name, address and prescription number.';
+export const MED_PHOTO_HINT = 'Show the medicine’s name and strength. Leave out their full name, address and prescription number.';
 
 // A logged dose with a photo: the photo's record has the entry's own id, and the entry says there is one.
 export const SHARED_PHOTO = 'shared';

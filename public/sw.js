@@ -29,6 +29,16 @@ function cacheCopy(key, res, html) {
 // the saved copy opens instead (the network copy is still saved for next time).
 const SLOW_MS = 4000;
 
+// The seizure timer's notification (src/lib/timerNotice.js): a tap goes back to EVIE, which opens on
+// the running timer.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      .then((open) => (open[0] ? open[0].focus() : self.clients.openWindow('/'))),
+  );
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);

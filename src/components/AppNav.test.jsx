@@ -89,7 +89,6 @@ it('offers Google sign-in, or sign-out once signed in', () => {
   cleanup();
   render(<AppNav {...base} {...h} email="remy@example.com" active="home" />);
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  expect(screen.getByText('Signed in as remy@example.com')).toBeTruthy();
   fireEvent.click(screen.getByText('Sign out of Google'));
   expect(h.onSignOut).toHaveBeenCalled();
 });
@@ -127,4 +126,60 @@ it('closes the Log and More sheets with Escape', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   }
+});
+
+const button = (name) => screen.getByRole('button', { name });
+const lit = (container) => [...container.querySelectorAll('.nav-btn.active')].map((b) => b.getAttribute('aria-label'));
+
+it('highlights + and More while their sheet is open, then goes back to the page', () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  const { container } = render(<AppNav {...base} {...handlers()} active="home" />);
+  expect(lit(container)).toEqual(['Home']);
+  fireEvent.click(button('Log something'));
+  expect(lit(container)).toEqual(['Log something']);
+  expect(button('Log something').getAttribute('aria-expanded')).toBe('true');
+  expect(button('Home').getAttribute('aria-current')).toBe('page'); // still the page underneath
+  fireEvent.click(button('More')); // straight from one to the other
+  expect(lit(container)).toEqual(['More']);
+  expect(screen.getByRole('dialog').getAttribute('aria-label')).toBe('More');
+  clock.mockReturnValue(2000);
+  fireEvent.click(button('More'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(lit(container)).toEqual(['Home']);
+  clock.mockRestore();
+});
+
+it('keeps + or More lit on the pages opened from it', () => {
+  const { container, rerender } = render(<AppNav {...base} {...handlers()} active={null} tab="more" />);
+  expect(lit(container)).toEqual(['More']);
+  expect(button('More').getAttribute('aria-current')).toBe('true');
+  fireEvent.click(button('Log something'));
+  expect(lit(container)).toEqual(['Log something']);
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(lit(container)).toEqual(['More']); // back to the page underneath
+  rerender(<AppNav {...base} {...handlers()} active={null} tab="log" />);
+  expect(lit(container)).toEqual(['Log something']);
+  expect(button('Log something').getAttribute('aria-expanded')).toBe('false'); // lit, but still a +
+});
+
+it('closes the Log sheet from its ×, but a double tap on + only opens it', () => {
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  render(<AppNav {...base} {...handlers()} active="home" />);
+  fireEvent.click(button('Log something'));
+  clock.mockReturnValue(1200);
+  fireEvent.click(button('Log something'));
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  clock.mockReturnValue(2000);
+  fireEvent.click(button('Log something'));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  clock.mockRestore();
+});
+
+it('starts the seizure timer in one tap with a sheet open', () => {
+  const h = handlers();
+  render(<AppNav {...base} {...h} active="home" />);
+  fireEvent.click(button('More'));
+  fireEvent.click(button('Start seizure timer'));
+  expect(h.onSeizure).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

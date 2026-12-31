@@ -1,4 +1,5 @@
 import Icon from '../components/Icon.jsx';
+
 // What EVIE keeps, where, who sees it, and how to remove it. Every statement here describes the
 // code as it is (see docs/DECISIONS.md); change this page in the same change as the behavior.
 export default function Privacy({ onBack }) {
@@ -15,7 +16,7 @@ export default function Privacy({ onBack }) {
         <li>The care plan: seizure plan, allergies, diagnoses, medications and their photos, contacts, routines and documents’ names.</li>
         <li>Logs: seizures, medications, sleep, behavior, goals, notes and handoffs, with who logged them and when.</li>
         <li>The caregiver schedule and the family’s list of support programs.</li>
-        <li>If you choose Continue with Google, your Google email address, to recognise you on another phone.</li>
+        <li>If you choose Continue with Google, your Google email address, to recognize you on another phone.</li>
       </ul>
 
       <h2>Where it’s kept</h2>
@@ -28,6 +29,7 @@ export default function Privacy({ onBack }) {
         <li>Medicine labels are read on this phone too: a label’s photo isn’t sent anywhere to be read. Only the medicine and strength you say yes to are filled in, and the rest of its text isn’t kept.</li>
         <li>Only if you tap it, <strong>Send to Google Calendar</strong> copies their name, caregiver names and notes into your own Google account, where Google’s privacy policy applies. <strong>Import from Google Calendar</strong> reads event titles and times from the calendar you pick, and you choose which become shifts. EVIE doesn’t keep the Google access token.</li>
         <li>Only if you tap it, <strong>Send reminders</strong> adds medicine times, follow-up dates and shift times to a calendar in your own Google account, titled with their first name and no other details. This phone remembers which calendar it made and what it sent, so it can tell you when the reminders are out of date.</li>
+        <li>Only if you turn it on in More, this phone’s lock screen says a seizure timer is running and when it started, without anyone’s name. It comes from this phone, not a server.</li>
         <li>This phone remembers when you last opened the circle, to show what others logged since.</li>
       </ul>
 
@@ -41,9 +43,9 @@ export default function Privacy({ onBack }) {
 
       <h2>Removing information</h2>
       <ul>
-        <li>You can delete any entry you logged.</li>
+        <li>You can delete any entry you logged, and whoever started the circle can delete anyone’s. Its video and files go too: from this phone straight away, and from another phone the next time EVIE is opened there.</li>
         <li><strong>Leave this circle</strong> (in More) takes you out and clears this phone’s copy, including the videos, photos and files kept only here.</li>
-        <li>Whoever started the circle can remove people, and can <strong>delete the circle for everyone</strong> (in People). That removes all its information from EVIE’s database straight away. A copy already on someone’s phone stays there until they tap <strong>Clear EVIE data from this phone</strong> on the welcome screen.</li>
+        <li>Whoever started the circle can remove people, and can <strong>delete the circle for everyone</strong> (in People). That removes all its information from EVIE’s database straight away. A copy already on someone’s phone can stay there until they tap <strong>Clear EVIE data from this phone</strong> on the welcome screen.</li>
       </ul>
 
       <h2>Medicine list</h2>

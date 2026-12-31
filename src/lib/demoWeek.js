@@ -45,7 +45,7 @@ export function demoResources(now, me) {
     d.setDate(d.getDate() + offset);
     return toLocalInput(d.getTime()).slice(0, 10);
   };
-  const who = me.name || 'Remy';
+  const who = me.name;
   const base = {
     phone: '', url: '', email: '', nextStep: '', nextDate: '', note: '',
     createdBy: me.uid, createdByName: who, updatedAt: now, updatedByName: who,
@@ -76,7 +76,7 @@ export function buildDemoWeek(now, me) {
   };
   // Every entry is signed with the presenter's own name: the rules only accept an entry under the
   // name its author joined with, so a demo can't show other caregivers' names on entries.
-  const who = me.name || 'Remy';
+  const who = me.name;
   const entries = [];
   const add = (entry) => entries.push({ createdBy: me.uid, createdByName: who, ...entry });
 
@@ -148,7 +148,7 @@ export function demoGoalPractice(now, me, goals) {
   return tries
     .map(([goal, daysAgo, h, result]) => ({
       type: 'goal', occurredAt: at(daysAgo, h), goalId: goal.id, goalTitle: goal.title, result,
-      createdBy: me.uid, createdByName: me.name || 'Remy',
+      createdBy: me.uid, createdByName: me.name,
     }))
     .filter((e) => e.occurredAt <= now);
 }

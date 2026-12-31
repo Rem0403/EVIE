@@ -41,6 +41,5 @@ describe('Help’s rows', () => {
     }
     expect(welcomeRows('care', 'Maya').map((r) => r.action)).toEqual(['emergency', 'log', 'handoff']);
     expect(welcomeRows('family', 'Maya').map((r) => r.action)).toEqual(['timeline', 'emergency']);
-    expect(welcomeRows('care', 'Maya')[2].text).toBe('Tap Take over on the card about who’s with Maya, so everyone knows.');
   });
 });

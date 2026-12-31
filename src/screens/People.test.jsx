@@ -34,10 +34,10 @@ it('lets whoever started the circle remove someone, and shows the new code', asy
   expect(await screen.findByText('Ms. Lee was removed. The new join code is MAYA-NEWC-ODE2.')).toBeTruthy();
 });
 
-it("doesn't offer Remove to anyone else, and says who can", async () => {
+it("doesn't offer Remove to anyone else, and marks who started the circle", async () => {
   listMembers.mockResolvedValue(members);
   render(<People circle={circle} me={{ uid: 'u2', name: 'Dad' }} onBack={vi.fn()} onInvite={vi.fn()} />);
-  expect(await screen.findByText(/Only Remy, who started the circle, can remove people/)).toBeTruthy();
+  expect(await screen.findByText('Started the circle')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull();
 });
 
@@ -70,7 +70,7 @@ it('deletes the circle only for whoever started it, and only after typing the na
   expect(onDeleteCircle).toHaveBeenCalledTimes(1);
   cleanup();
   render(<People circle={circle} me={{ uid: 'u2', name: 'Dad' }} onBack={vi.fn()} onInvite={vi.fn()} onDeleteCircle={onDeleteCircle} />);
-  await screen.findByText(/Only Remy/);
+  await screen.findByText('Started the circle');
   expect(screen.queryByText('Delete this circle for everyone')).toBeNull();
 });
 

@@ -20,9 +20,10 @@ it('announces one label instead of the shapes', () => {
   expect(status.textContent).toBe("Loading who's in the circle…");
 });
 
-it('lays out stats as eight tiles and a chart block', () => {
+it('lays out the care summary as its number card, with the chart, and a short list', () => {
   const { container } = render(<Skeleton kind="stats" label="Loading" />);
-  expect(container.querySelectorAll('.sk-tile')).toHaveLength(8);
+  expect(container.querySelectorAll('.card')).toHaveLength(2);
+  expect(container.querySelectorAll('.sum-grid > .sk-line')).toHaveLength(6);
   expect(container.querySelector('.sk-chart')).toBeTruthy();
 });
 

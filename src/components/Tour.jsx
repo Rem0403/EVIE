@@ -19,7 +19,6 @@ export default function Tour({ steps, onAction }) {
     return (
       <section className="summary-card feature tour" aria-labelledby="tour-title">
         <h2 className="tour-title" id="tour-title">New to EVIE?</h2>
-        <p className="card-sub">Take a quick tour? It’s also in More → Help.</p>
         <div className="tour-actions">
           <button className="btn small ghost" onClick={() => to('done')}>No thanks</button>
           <button className="btn small primary" onClick={() => to(0)}>Start tour</button>
@@ -36,7 +35,7 @@ export default function Tour({ steps, onAction }) {
         <h2 className="tour-title" id="tour-title" ref={title} tabIndex={-1}>{step.title}</h2>
         {!last && <button className="link-btn tour-end" onClick={() => to('done')}>End tour</button>}
       </div>
-      <p className="card-sub tour-text">{step.text}</p>
+      {step.text && <p className="card-sub">{step.text}</p>}
       <div className="tour-actions">
         <span className="muted small tour-count"><span className="sr-only">Step </span>{n + 1} of {steps.length}</span>
         {n > 0 && <button className="btn small ghost" onClick={() => to(n - 1)}><Icon name="back" size={16} />Back</button>}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 vi.mock('../data/entries.js', () => ({ addEntry: vi.fn(() => 'n1') }));
 vi.mock('../data/medPhotos.js', () => ({ saveMedPhotos: vi.fn() }));
@@ -61,16 +61,18 @@ it('accepts a note that is only an attachment', async () => {
 
 it('logs a behavior with what came before, what helped, length and intensity', () => {
   render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
-  fireEvent.click(screen.getByText('Shutdown'));
-  fireEvent.click(screen.getByText('What happened before?'));
-  fireEvent.click(screen.getByText('Sensory (noise, light, crowds)'));
-  fireEvent.click(screen.getByText('Pain or unwell'));
-  expect(screen.getByText('Sensory (noise, light, crowds), Pain or unwell')).toBeTruthy(); // on the row, still readable once it's closed
-  fireEvent.click(screen.getByText('What helped?'));
-  fireEvent.click(screen.getByText('Quiet or dim space'));
-  fireEvent.click(screen.getByText('5–15 min'));
-  fireEvent.click(screen.getByText('Severe'));
-  fireEvent.click(screen.getByText('Severe')); // tapping again clears it
+  const from = (field, ...names) => {
+    fireEvent.click(screen.getByRole('button', { name: field }));
+    for (const name of names) fireEvent.click(within(screen.getByRole('menu', { name: field })).getByText(name));
+  };
+  from(/^What happened/, 'Shutdown');
+  from(/^Before/, 'Sensory (noise, light, crowds)', 'Pain or unwell');
+  expect(screen.getByRole('button', { name: 'Remove Pain or unwell' })).toBeTruthy();
+  fireEvent.pointerDown(document.body);
+  from(/^What helped/, 'Quiet or dim space');
+  from(/^How long/, '5–15 min');
+  from(/^Intensity/, 'Severe');
+  from(/^Intensity/, 'Severe'); // picking it again clears it
   fireEvent.click(screen.getByText('Save'));
   expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({
     type: 'behavior', kind: 'shutdown', before: ['sensory', 'pain'], helped: ['quiet'], length: '5to15', intensity: undefined,
@@ -79,8 +81,9 @@ it('logs a behavior with what came before, what helped, length and intensity', (
 
 it('asks nothing more for a good day', () => {
   render(<QuickLog circle={{ id: 'c1' }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
+  fireEvent.click(screen.getByRole('button', { name: /^What happened/ }));
   fireEvent.click(screen.getByText('Good day'));
-  expect(screen.queryByText('What happened before?')).toBeNull();
+  expect(screen.queryByText('Before')).toBeNull();
   fireEvent.click(screen.getByText('Save'));
   expect(addEntry.mock.lastCall[1]).not.toHaveProperty('before');
 });

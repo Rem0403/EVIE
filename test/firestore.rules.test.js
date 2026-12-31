@@ -361,7 +361,11 @@ describe('entries', () => {
     await assertFails(updateDoc(doc(as('bob'), 'circles/c1/entries/s1'), { clipStatus: '<script>' }));
     await assertFails(updateDoc(doc(as('eve'), 'circles/c1/entries/s1'), { clipStatus: 'done' }));
   });
-  it('can only be deleted by the author', async () => {
+  it('can only be deleted by the author or whoever started the circle', async () => {
+    await put('bob', 'b1', by('bob', 'Bob', { type: 'note', note: 'mine' }));
+    await put('bob', 'b2', by('bob', 'Bob', { type: 'note', note: 'mine too' }));
+    await assertSucceeds(deleteDoc(doc(as('bob'), 'circles/c1/entries/b1')));
+    await assertSucceeds(deleteDoc(doc(as('alice'), 'circles/c1/entries/b2')));
     await assertFails(deleteDoc(doc(as('bob'), 'circles/c1/entries/e1')));
     await assertSucceeds(deleteDoc(doc(as('alice'), 'circles/c1/entries/e1')));
   });
@@ -415,7 +419,10 @@ describe('circle icon', () => {
   });
   it('only takes the listed symbols and colors, and only from members', async () => {
     await assertFails(updateDoc(doc(as('bob'), 'circles/c1'), { icon: '<script>' }));
-    await assertFails(updateDoc(doc(as('bob'), 'circles/c1'), { icon: 'heart', iconColor: '#ff0000' }));
+    await assertSucceeds(updateDoc(doc(as('bob'), 'circles/c1'), { icon: 'infinity', iconColor: '#ff0000' }));
+    for (const iconColor of ['red', '#FF0000', '#f00', '#ff00000', '#ff0000;', 'url(https://x.example)', 5]) {
+      await assertFails(updateDoc(doc(as('bob'), 'circles/c1'), { icon: 'heart', iconColor }));
+    }
     await assertFails(updateDoc(doc(as('eve'), 'circles/c1'), { icon: 'heart' }));
   });
   it('can be a small JPEG photo, or none, but never another kind of image or link', async () => {

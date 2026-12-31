@@ -93,7 +93,6 @@ it('shows the activity calendar alone under the Timeline heading, on this month,
   expect(section.contains(cal)).toBe(true);
   expect(section.querySelector('.filters').compareDocumentPosition(cal) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
-  expect(screen.getByText('Tap a day to see its entries')).toBeTruthy();
   expect(screen.queryByText('Yesterday note')).toBeNull(); // cards only in the day's modal
   expect(screen.queryByRole('dialog')).toBeNull();
 });
@@ -186,7 +185,6 @@ it('switches to a year of small months and opens a month from it', () => {
   render(<Timeline {...props} circle={old} entries={entries} loading={false} historyDays={30} onShowOlder={onShowOlder} />);
   fireEvent.click(screen.getByRole('tab', { name: 'Year' }));
   expect(screen.getByRole('heading', { name: '2026' })).toBeTruthy();
-  expect(screen.getByText('Tap a month to open it')).toBeTruthy();
   expect(onShowOlder).toHaveBeenCalledWith(365); // Jan 1 is 349 days back
   fireEvent.click(screen.getByRole('button', { name: /^Open March 2026/ }));
   expect(screen.getByRole('heading', { name: 'March 2026' })).toBeTruthy();

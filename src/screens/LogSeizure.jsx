@@ -3,8 +3,9 @@ import ChipGroup from '../components/ChipGroup.jsx';
 import { elapsedSec, formatClock, formatDuration, formatTime, labelOf, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { clearSeizureDraft, loadSeizureDraft, saveSeizureDraft } from '../lib/seizureDraft.js';
+import { followTimer } from '../lib/timerNotice.js';
 import { addEntry } from '../data/entries.js';
-import { attachMedia } from '../data/clips.js';
+import { attachClip } from '../data/clips.js';
 import { LONG_SEIZURE_SEC } from '../lib/summary.js';
 import Icon from '../components/Icon.jsx';
 import SeizureInfo from '../components/SeizureInfo.jsx';
@@ -63,6 +64,9 @@ export default function LogSeizure({ circle, me, onDone }) {
   useEffect(() => {
     if (overLimit && !stopMs) navigator.vibrate?.([400, 200, 400]);
   }, [overLimit]);
+
+  // If it's turned on in More: a badge on EVIE's icon, and a notification while they're out of the app.
+  useEffect(() => (stopMs ? undefined : followTimer(startMs)), [startMs, stopMs]);
 
   // Keep the screen on while timing; the browser drops the lock when the app is hidden, so take it again on return.
   useEffect(() => {
@@ -125,7 +129,7 @@ export default function LogSeizure({ circle, me, onDone }) {
     }
     setProgress(0);
     try {
-      await attachMedia(circle.id, id, file, 'clip', setProgress);
+      await attachClip(circle.id, id, file, setProgress);
       onDone();
     } catch (err) {
       console.error(err);
@@ -203,7 +207,7 @@ export default function LogSeizure({ circle, me, onDone }) {
       <section className="stack">
         <h1>Saving clip…</h1>
         <progress value={progress} max={1} />
-        <p className="muted">The seizure is saved. The clip keeps saving while you use the app.</p>
+        <p className="muted">The seizure is saved.</p>
         <button className="btn" onClick={onDone}>Continue in background</button>
       </section>
     );
@@ -298,7 +302,6 @@ export default function LogSeizure({ circle, me, onDone }) {
         {step === 3 && (
           <>
             {heading('What might have set it off?')}
-            <p className="muted">Pick any that apply, or none.</p>
             <ChipGroup options={TRIGGERS} value={triggers} onChange={setTriggers} multi />
           </>
         )}

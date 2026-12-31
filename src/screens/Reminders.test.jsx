@@ -22,7 +22,7 @@ const me = { uid: 'u1', name: 'Sam' };
 const props = { circle, resources: [], me, onBack: vi.fn(), onOpenSchedule: vi.fn() };
 const box = (name) => screen.getByRole('checkbox', { name });
 const saveSent = (choices, c = circle) => localStorage.setItem('evie.reminders.c1',
-  JSON.stringify({ calendarId: 'cal1', fingerprint: reminderFingerprint(c, [], choices), choices }));
+  JSON.stringify({ calendarId: 'cal1', fingerprint: reminderFingerprint(c, choices), choices }));
 
 beforeEach(() => {
   vi.clearAllMocks();

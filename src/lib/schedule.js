@@ -5,10 +5,7 @@ import { findIdNumber, ID_NUMBER_MESSAGE } from './privacy.js';
 // It's a plan of who's working when, not a timesheet: paid Medicaid personal care has to be
 // recorded in the state's electronic visit verification (EVV) system (42 U.S.C. § 1396b(l)).
 
-export const EVV_NOTE =
-  'This is your family’s own schedule, not a timesheet. If a caregiver is paid through Medicaid for personal care, '
-  + 'their visits usually have to be recorded in your state’s electronic visit verification (EVV) system. '
-  + 'Don’t rely on EVIE for hours or pay.';
+export const EVV_NOTE = 'Not a timesheet. Medicaid-paid visits go in your state’s EVV system.';
 
 export const WEEKDAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
 

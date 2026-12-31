@@ -39,5 +39,5 @@ it('opens a full-size photo preview that closes with Escape', () => {
 
 it('warns not to attach ID cards', () => {
   render(<Harness />);
-  expect(screen.getByText(/Don.t attach insurance or Medicaid cards/)).toBeTruthy();
+  expect(screen.getByText(/No ID numbers or insurance cards/)).toBeTruthy();
 });

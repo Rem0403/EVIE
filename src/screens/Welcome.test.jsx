@@ -9,6 +9,7 @@ vi.mock('../data/demo.js', () => ({ seedDemo: vi.fn() }));
 import Welcome from './Welcome.jsx';
 import { createCircle, joinCircleByCode } from '../data/circles.js';
 import { seedDemo } from '../data/demo.js';
+import { DEMO_PEOPLE } from '../lib/demoPeople.js';
 
 function goOffline() {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
@@ -35,7 +36,7 @@ it('starts a circle with guided setup, and shows the invite code once it is made
   render(<Welcome uid="u1" onJoined={onJoined} />);
   fireEvent.click(screen.getByText('Start a care circle'));
   expect(screen.getByText('Step 1 of 4')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Choose an icon for the circle' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Choose a circle icon' })).toBeTruthy();
   fireEvent.click(screen.getByText('Next'));
   fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
   fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
@@ -78,15 +79,19 @@ it('opens an invite link on the join form with the code filled in', () => {
   expect(screen.getByPlaceholderText('MAYA-7KQ4-M2XP').value).toBe('MAYA-7KQ4-M2XP');
 });
 
-it('starts a demo circle with sample data in one tap', async () => {
+it('starts a demo circle for one of the made-up people in one tap', async () => {
   const circle = { id: 'c1', personName: 'Maya', joinCode: 'MAYA-7KQ4-M2XP' };
   createCircle.mockResolvedValue(circle);
   seedDemo.mockResolvedValue();
   const onJoined = vi.fn();
   render(<Welcome uid="u1" onJoined={onJoined} />);
   fireEvent.click(screen.getByText('Try a demo with sample data'));
-  await waitFor(() => expect(onJoined).toHaveBeenCalledWith(circle, 'You', true));
-  expect(seedDemo).toHaveBeenCalledWith(circle, { uid: 'u1', name: 'You' });
+  await waitFor(() => expect(onJoined).toHaveBeenCalled());
+  const { person } = seedDemo.mock.calls[0][2];
+  expect(DEMO_PEOPLE).toContain(person);
+  expect(seedDemo).toHaveBeenCalledWith(circle, { uid: 'u1', name: 'You' }, { person });
+  expect(createCircle).toHaveBeenCalledWith({ uid: 'u1', displayName: 'You', personName: person.name, icon: person.icon, iconColor: person.iconColor });
+  expect(onJoined).toHaveBeenCalledWith(circle, 'You', person.key);
 });
 
 it('shows why Google sign-in failed, and who is signed in once it worked', async () => {

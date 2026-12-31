@@ -36,3 +36,20 @@ it('removing the photo falls back to the symbol', () => {
   expect(screen.getByText('Choose photo')).toBeTruthy();
   expect(screen.queryByText(/Until you choose one/)).toBeNull(); // the symbol showing again says it
 });
+
+it('takes a soft color in one tap, or any color, and keeps the symbol', () => {
+  const onChange = vi.fn();
+  const { container } = render(<Harness initial={{ icon: 'frog', iconColor: 'lavender', iconPhoto: '' }} onChange={onChange} />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Color' }));
+  expect(screen.getByRole('radio', { name: 'Lavender' }).checked).toBe(true);
+  fireEvent.click(screen.getByRole('radio', { name: 'Gold' }));
+  expect(onChange).toHaveBeenLastCalledWith({ icon: 'frog', iconColor: 'gold', iconPhoto: '' });
+  expect(container.querySelector('.circle-icon').style.color).toBe('var(--icon-ink)');
+
+  fireEvent.change(screen.getByLabelText('Color code'), { target: { value: '#101a40' } });
+  expect(onChange).toHaveBeenLastCalledWith({ icon: 'frog', iconColor: '#101a40', iconPhoto: '' });
+  expect(screen.getAllByRole('radio').some((r) => r.checked)).toBe(false);
+  expect(container.querySelector('.circle-icon').style.color).toBe('var(--on-fill)'); // white on a dark color
+  fireEvent.change(screen.getByLabelText('Color code'), { target: { value: '#f0d58a' } });
+  expect(onChange).toHaveBeenLastCalledWith({ icon: 'frog', iconColor: 'gold', iconPhoto: '' });
+});

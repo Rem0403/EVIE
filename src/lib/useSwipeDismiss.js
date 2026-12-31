@@ -6,7 +6,8 @@ const reducedMotion = () => !window.matchMedia || window.matchMedia('(prefers-re
 
 // Bottom sheets: drag the sheet down to close it, and it slides away (instead of vanishing)
 // when closed from the backdrop. Put `ref` and `handlers` on the sheet, `dismiss` on the backdrop.
-export function useSwipeDismiss(onClose) {
+// onLeave: called as it starts to slide away; onClose, once it's gone.
+export function useSwipeDismiss(onClose, onLeave) {
   const ref = useRef(null);
   const drag = useRef(null);
 
@@ -20,6 +21,7 @@ export function useSwipeDismiss(onClose) {
   function dismiss() {
     const el = ref.current;
     if (!el || reducedMotion()) return onClose();
+    onLeave?.();
     move('100%', SLIDE_MS);
     el.parentElement.style.transition = `opacity ${SLIDE_MS}ms`;
     el.parentElement.style.opacity = '0';

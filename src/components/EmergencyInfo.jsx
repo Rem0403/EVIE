@@ -20,7 +20,7 @@ export default function EmergencyInfo({ circle, photos = {}, onEditPlan }) {
 
       {empty && (
         <div className="card">
-          <p>Nothing here yet. Add their seizure plan, allergies and emergency contacts in the care plan.</p>
+          <p>Nothing here yet. Add it in the care plan.</p>
           {onEditPlan && <button className="btn small" onClick={onEditPlan}>Open care plan</button>}
         </div>
       )}
