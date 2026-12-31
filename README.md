@@ -2,8 +2,6 @@
 
 EVIE is one shared timeline for families caring for someone with epilepsy and autism. Parents, siblings and caregivers log seizures, medications, sleep and behavior from their phones. Everyone sees the same live record, and in two taps it becomes a summary a neurologist can read.
 
-It was built for the Nexus Technology Cup and is inspired by my family's experience caring for my sister.
-
 ## The problem
 
 Care information ends up scattered across group texts, paper notes and a camera roll full of seizure videos. When the neurologist asks "how many seizures this month, and what happened before them?", nobody has the whole picture.
