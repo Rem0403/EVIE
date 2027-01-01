@@ -1,6 +1,6 @@
 import {
   faArrowLeft, faArrowUpRightFromSquare, faBullseye, faCalendarDays, faCamera, faCapsules, faChartSimple, faCheck, faChevronLeft, faChevronRight,
-  faEllipsis, faFileLines, faFlag, faFaceFrown, faHandHoldingHeart, faHandshake, faHouse, faImage, faMoon, faNoteSticky, faPhone,
+  faEllipsis, faFileLines, faFilter, faFlag, faFaceFrown, faHandHoldingHeart, faHandshake, faHouse, faImage, faMoon, faNoteSticky, faPhone,
   faPlus, faRightLeft, faTrash, faUpload, faUser, faUserPlus, faVideo, faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -24,6 +24,7 @@ const ICONS = {
   calendar: faCalendarDays,
   phone: faPhone,
   flag: faFlag,
+  filter: faFilter,
   home: faHouse,
   more: faEllipsis,
   trash: faTrash,

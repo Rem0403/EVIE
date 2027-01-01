@@ -108,7 +108,8 @@ describe('reminderEvents', () => {
 });
 
 describe('defaultChoices', () => {
-  it('starts a caregiver on medicine times and their own shifts', () => {
+  it('starts a caregiver, and someone keeping their own circle, on medicine times and their own shifts', () => {
+    expect(defaultChoices('self', [], 'Sam').meds).toBe(true);
     expect(defaultChoices('care', [sam, mom], ' sam ')).toEqual({ meds: true, check: false, followUps: false, shifts: [shiftKey(sam)] });
   });
   it('starts everyone else with everything off', () => {

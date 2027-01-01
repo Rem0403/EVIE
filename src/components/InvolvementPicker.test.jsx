@@ -9,7 +9,7 @@ it('asks for your role, with a note field only for Other', () => {
   const onChange = vi.fn();
   const { rerender } = render(<InvolvementPicker value="" note="" onChange={onChange} />);
   fireEvent.click(screen.getByRole('button', { name: 'Your role Choose' }));
-  expect(screen.getAllByRole('menuitemradio').map((c) => c.textContent)).toEqual(['I help care for them', 'Family or friend', 'Other']);
+  expect(screen.getAllByRole('menuitemradio').map((c) => c.textContent)).toEqual(['I help care for them', 'Family or friend', 'This circle is for me', 'Other']);
   expect(screen.queryByLabelText('How you know them')).toBeNull();
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'Other' }));
   expect(onChange).toHaveBeenLastCalledWith({ involvement: 'other', note: '' });

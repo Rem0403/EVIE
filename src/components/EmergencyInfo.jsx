@@ -1,5 +1,6 @@
 import { COMMUNICATION, diagnosisText, labelOf } from '../lib/format.js';
 import { contactLabel, missingEmergencyInfo } from '../lib/careplan.js';
+import { emergencyNumberOf } from '../lib/emergencyNumber.js';
 import { formatSlot } from '../lib/meds.js';
 import { telHref } from '../lib/resources.js';
 import AttachmentList from './AttachmentList.jsx';
@@ -13,10 +14,11 @@ export default function EmergencyInfo({ circle, photos = {}, onEditPlan }) {
   const contacts = p.contacts || [];
   const empty = !p.rescuePlan && !p.allergies && !contacts.length && !meds.length && !diagnosisText(p);
   const missing = missingEmergencyInfo(circle);
+  const number = emergencyNumberOf(circle);
 
   return (
     <div className="stack emergency">
-      <a className="btn danger big" href="tel:911">Call 911</a>
+      <a className="btn danger big" href={`tel:${number}`}>Call {number}</a>
 
       {empty && (
         <div className="card">
@@ -34,7 +36,7 @@ export default function EmergencyInfo({ circle, photos = {}, onEditPlan }) {
 
       {p.rescuePlan && (
         <section className="callout">
-          <h3>Their seizure plan</h3>
+          <h3>Seizure plan</h3>
           <p className="pre">{p.rescuePlan}</p>
         </section>
       )}

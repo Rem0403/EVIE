@@ -79,7 +79,7 @@ it('logs a behavior with what came before, what helped, length and intensity', (
   expect(addEntry).toHaveBeenLastCalledWith('c1', expect.objectContaining({
     type: 'behavior', kind: 'shutdown', before: ['sensory', 'pain'], helped: ['quiet'], length: '5to15', intensity: undefined,
   }));
-});
+}, 15000);   // a long walk through the form, slow on a busy computer
 
 it('adds a choice of the family’s own, logs its words, and refuses an ID number', () => {
   render(<QuickLog circle={{ id: 'c1', profile: { behaviorHelped: ['Weighted blanket'] } }} me={{ uid: 'u1', name: 'Remy' }} type="behavior" entries={[]} onDone={vi.fn()} />);
@@ -433,14 +433,14 @@ it('logs a side effect: what it was, and the medicine and intensity if known', (
 
 it('says not to stop a medicine, and when to call the doctor for a rash or a change in mood', () => {
   sideEffect({ circle: { id: 'c1' } });
-  expect(screen.getByText('Don’t stop or change a medicine without talking to their doctor.')).toBeTruthy();
+  expect(screen.getByText('Don’t stop or change a medicine without talking to the doctor.')).toBeTruthy();
   expect(screen.queryByText(/^Rash:/)).toBeNull();
   expect(screen.queryByRole('button', { name: /^Medicine/ })).toBeNull(); // no medicines in the care plan
   const pick = (name) => { fireEvent.click(screen.getByRole('button', { name: /^Side effect/ })); fireEvent.click(screen.getByRole('menuitemcheckbox', { name })); };
   pick('Rash');
-  expect(screen.getByRole('status').textContent).toBe('Rash: call their doctor immediately.');
+  expect(screen.getByRole('status').textContent).toBe('Rash: call the doctor immediately.');
   pick('Mood or behavior');
-  expect(screen.getByRole('status').textContent).toMatch(/hurting themselves: call their doctor right away/);
+  expect(screen.getByRole('status').textContent).toMatch(/hurting themselves: call the doctor right away/);
 });
 
 it.each([

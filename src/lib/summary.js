@@ -18,7 +18,7 @@ const isShown = (matched, total) => matched >= 2 && matched / total >= 0.5;
 
 export function seizureStats(entries) {
   const seizures = entries.filter((e) => e.type === 'seizure');
-  const durations = seizures.map((s) => s.durationSec || 0);
+  const durations = seizures.map((s) => s.durationSec).filter((sec) => sec != null); // one logged later may have no length
   const total = durations.reduce((a, b) => a + b, 0);
   const byType = {};
   for (const s of seizures) {
@@ -27,8 +27,8 @@ export function seizureStats(entries) {
   }
   return {
     count: seizures.length,
-    avgDurationSec: seizures.length ? Math.round(total / seizures.length) : 0,
-    maxDurationSec: seizures.length ? Math.max(...durations) : 0,
+    avgDurationSec: durations.length ? Math.round(total / durations.length) : seizures.length ? null : 0,
+    maxDurationSec: durations.length ? Math.max(...durations) : seizures.length ? null : 0,
     rescueCount: seizures.filter((s) => s.rescueMedGiven).length,
     byType,
   };

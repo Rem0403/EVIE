@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  clearLocalFirestore, connectGoogle, ensureSignedIn, flushWrites, googleEmail, googlePhoto, signOutGoogle,
+  clearLocalFirestore, clearUnopenedFirestore, connectGoogle, ensureSignedIn, flushWrites, googleEmail, googlePhoto, signOutGoogle,
 } from './firebase.js';
 import {
-  clearEvieStorage, deleteMediaDatabase, setNextNotice, takeNotice,
+  clearCopyNextOpen, clearEvieStorage, deleteMediaDatabase, setNextNotice, takeClearCopy, takeNotice,
 } from './lib/wipe.js';
 import {
-  deleteCircle, findMyCircle, getCircle, leaveCircleForGood, ownerOf, setMyInvolvement, setMyPhoto, subscribeCircle, subscribeMember, upgradeJoinCode,
+  findMyCircle, getCircle, leaveCircleForGood, ownerOf, setMyInvolvement, setMyPhoto, subscribeCircle, subscribeMember, upgradeJoinCode,
 } from './data/circles.js';
+import { addEndedDemo, deleteEndedDemos } from './lib/endedDemos.js';
 import { withTimeout } from './lib/timeout.js';
 import { HISTORY_STEPS } from './lib/summary.js';
 import { inviteCodeFrom } from './lib/share.js';
@@ -37,9 +38,11 @@ import { takeLastSeen } from './lib/sinceLastLooked.js';
 import Toast from './components/Toast.jsx';
 import UpdateBar from './components/UpdateBar.jsx';
 import { openFrom, tabOf } from './lib/navTab.js';
+import { loadOnboarding, saveOnboarding } from './lib/onboarding.js';
 import { jumpTo, scrollToTop } from './lib/scroll.js';
 import { ownsSideways, swipeDirection } from './lib/swipe.js';
 import Welcome from './screens/Welcome.jsx';
+import Onboarding from './screens/Onboarding.jsx';
 import Timeline from './screens/Timeline.jsx';
 import LogSeizure from './screens/LogSeizure.jsx';
 import QuickLog from './screens/QuickLog.jsx';
@@ -60,6 +63,7 @@ import Help from './screens/Help.jsx';
 
 const DEMO = new URLSearchParams(location.search).has('demo');
 const SYNC_TIMEOUT_MS = 8000;
+const deleteCircle = async (circle) => (await import('./data/deleteCircle.js')).deleteCircle(circle);
 const SPLASH_WAIT_MS = 1500;
 
 function googleErrorMessage(err) {
@@ -111,6 +115,8 @@ export default function App() {
   // This visit to the circle on this phone: the last one's time (for "Since you last looked"), and
   // when this one began. Cleared by Got it.
   const [visit, setVisit] = useState(null);
+  // What's left after starting or joining a circle (lib/onboarding.js), or null.
+  const [onboarding, setOnboarding] = useState(null);
   // Reopen an unsaved seizure after a reload so its timing isn't lost.
   const [screen, setScreen] = useState(() => (loadSeizureDraft() ? { name: 'seizure' } : { name: 'timeline' }));
   useEffect(() => {
@@ -130,10 +136,12 @@ export default function App() {
   async function boot() {
     setStatus('loading');
     try {
+      if (takeClearCopy()) await clearUnopenedFirestore();
       const u = await ensureSignedIn();
       setUser(u);
       setEmail(googleEmail(u));
       setGooglePic(googlePhoto(u));
+      deleteEndedDemos(deleteCircle);
       const session = loadSession();
       if (session) {
         const c = await getCircle(session.circleId);
@@ -144,6 +152,7 @@ export default function App() {
           }));
           setName(session.name);
           setDemo(session.demo || false);
+          resume(loadOnboarding(c.id));
         } else {
           clearSession();
           setNotice("You're no longer in that circle. Ask someone in it for the code to join again.");
@@ -273,9 +282,21 @@ export default function App() {
     );
   }, [circle?.id, historyDays]);
 
+  // Also the way in after starting or joining a circle. A seizure being timed always comes first.
+  function resume(next) {
+    setOnboarding(next);
+    if (next && next.step !== 'tour' && !loadSeizureDraft()) setScreen({ name: 'onboarding', instant: true });
+  }
+
+  function changeOnboarding(next) {
+    saveOnboarding(next);
+    setOnboarding(next);
+  }
+
   const needHistory = (days) => setHistoryDays((d) => Math.max(d, days));
 
-  function handleJoined(c, n, isDemo = false) {
+  // how: { created, involvement } or { joined } the first time, { demo } for a demo, nothing when Google finds it again.
+  function handleJoined(c, n, { created = false, joined = false, involvement, demo: isDemo = false } = {}) {
     saveSession({ circleId: c.id, name: n, demo: isDemo });
     clearInviteFromUrl();
     setInviteCode('');
@@ -289,10 +310,14 @@ export default function App() {
     setQuestions([]);
     setQuestionsStatus('loading');
     setScreen({ name: 'timeline' });
+    const next = created ? { circleId: c.id, step: 'invite', forSelf: involvement === 'self' } : joined ? { circleId: c.id, step: 'tour' } : null;
+    saveOnboarding(next);
+    resume(next);
   }
 
   function closeCircle() {
     clearSession();
+    changeOnboarding(null);
     setCircle(null);
     setMember(null);
     setDemo(false);
@@ -358,21 +383,22 @@ export default function App() {
     await clearPhoneAndReload(`${personName}'s circle was deleted for everyone, and this phone was cleared.`);
   }
 
-  // A demo circle is deleted when it ends, so trial data doesn't pile up. Offline, or if deleting
-  // fails, it's only closed on this phone.
+  // A demo circle is deleted when it ends, so trial data doesn't pile up. That happens in the background once EVIE
+  // is open again (boot), and so does clearing Firestore's copy, so nobody waits for either. Offline, they happen the
+  // next time EVIE is opened.
   async function endDemo() {
-    if (navigator.onLine && ownerOf(circle) === user.uid) {
-      setClearing('Ending the demo…');
-      try {
-        await withTimeout(deleteCircle(circle), 60000);
-        await clearPhoneAndReload('The demo ended and its sample data was deleted.');
-        return;
-      } catch (err) {
-        console.error('end demo', err);
-        setClearing('');
-      }
+    if (ownerOf(circle) === user.uid) addEndedDemo(circle);
+    if (!navigator.onLine) {
+      clearCopyNextOpen();
+      closeCircle();
+      return;
     }
-    closeCircle();
+    setClearing('Ending the demo…');
+    await deleteMediaDatabase();
+    clearEvieStorage();
+    clearCopyNextOpen();
+    setNextNotice('The demo ended.');
+    location.reload();
   }
 
   // From the welcome screen: clears what an earlier circle left on this phone.
@@ -503,8 +529,15 @@ export default function App() {
       );
   } else {
     switch (screen.name) {
+      case 'onboarding':
+        body = onboarding && (
+          <Onboarding circle={circle} me={me} forSelf={onboarding.forSelf} at={onboarding}
+            onChange={(patch) => changeOnboarding({ ...onboarding, ...patch })}
+            onDone={() => { changeOnboarding({ circleId: circle.id, step: 'tour' }); home(); }} />
+        );
+        break;
       case 'seizure':
-        body = <LogSeizure circle={circle} me={me} onDone={home} />;
+        body = <LogSeizure circle={circle} me={me} past={!!screen.past} forSelf={member?.involvement === 'self'} onDone={home} />;
         break;
       case 'quick':
         body = (
@@ -582,7 +615,7 @@ export default function App() {
         break;
       case 'help':
         body = (
-          <Help person={circle.personName} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home}
+          <Help person={circle.personName} forSelf={member?.involvement === 'self'} hasHandoff={entries.length > 0 || circle.schedule?.length > 0} onAction={helpAction} onBack={home}
             onReminders={() => go({ name: 'reminders', back: { name: 'help' } })} />
         );
         break;
@@ -640,6 +673,10 @@ export default function App() {
             onSchedule={() => go({ name: 'schedule' })}
             onReminders={() => go({ name: 'reminders' })}
             onSupport={() => go({ name: 'support' })}
+            onLogSleep={() => quickLog('sleep')}
+            onPastSeizure={() => go({ name: 'seizure', past: true })}
+            askTour={onboarding?.step === 'tour'}
+            onTourAsked={() => changeOnboarding(null)}
             visit={visit}
             onVisitDone={() => {
               visits.current[circle.id] = { ...visits.current[circle.id], since: null }; // stays gone if you switch circles and back
@@ -655,10 +692,10 @@ export default function App() {
     }
   }
 
-  // The nav is on every screen once in a circle, except while timing a seizure.
-  const showNav = circle && screen.name !== 'seizure';
+  // The nav is on every screen once in a circle, except while timing a seizure and while setting the circle up.
+  const showNav = circle && !['seizure', 'onboarding'].includes(screen.name);
   // Any screen name the switch above doesn't handle falls through to the timeline (home).
-  const atHome = !['seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'questions', 'people', 'privacy', 'help', 'schedule', 'reminders', 'emergency', 'careplan', 'summary'].includes(screen.name);
+  const atHome = !['onboarding', 'seizure', 'quick', 'detail', 'support', 'resource', 'goals', 'goal', 'questions', 'people', 'privacy', 'help', 'schedule', 'reminders', 'emergency', 'careplan', 'summary'].includes(screen.name);
   // Swiping sideways moves between Home and the Care summary, like the two tabs they are in the nav.
   const swipeable = circle && (atHome || screen.name === 'summary');
   function onTouchStart(e) {

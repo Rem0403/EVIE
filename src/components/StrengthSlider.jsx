@@ -5,9 +5,9 @@ import SlideBar from './SlideBar.jsx';
 export default function StrengthSlider({ strengths, index, onChange, label }) {
   if (strengths.length < 2) return <p className="strength-single">{strengths[0]}</p>;
   const last = strengths.length - 1;
-  // Sparse labels: the ends and the selected one, and an end next to the selected one steps aside.
-  // Over 4 stops always; at 4, only on a narrow phone (data-extra, hidden by a container query in CSS).
-  const sparse = (i) => i === index || ((i === 0 || i === last) && Math.abs(i - index) > 1);
+  // The strength is named above the bar, so under it more than 4 stops only label the ends. At 4 a narrow phone
+  // does the same (data-extra, hidden by a container query in CSS).
+  const end = (i) => i === 0 || i === last;
   const n = strengths.length;
   return (
     <div className="strength-slider">
@@ -18,9 +18,9 @@ export default function StrengthSlider({ strengths, index, onChange, label }) {
       </div>
       <SlideBar value={index} onChange={onChange} max={last} stops={strengths.map((_, i) => i)} label={label} valueText={strengths[index]} />
       <div className="strength-stops" aria-hidden="true">
-        {strengths.map((s, i) => (n <= 4 || sparse(i)) && (
+        {strengths.map((s, i) => (n <= 4 || end(i)) && (
           <span key={i} className="strength-stop" style={{ '--at': i / last }} aria-current={i === index ? 'true' : undefined}
-            data-extra={n === 4 && !sparse(i) ? '' : undefined} data-end={i === 0 ? 'start' : i === last ? 'end' : undefined}>
+            data-extra={n === 4 && !end(i) ? '' : undefined} data-end={i === 0 ? 'start' : i === last ? 'end' : undefined}>
             {amountOf(s)}
           </span>
         ))}

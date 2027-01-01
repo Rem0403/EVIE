@@ -102,7 +102,7 @@ export const SLEEP_QUALITY = [
   [3, 'Good'],
 ];
 // Care plan options. Most common alongside epilepsy and autism first, then syndromes linked to
-// epilepsy, then other conditions (see docs/superpowers/specs/2026-09-28-care-plan-meds-handoff-behavior-design.md).
+// epilepsy, then other conditions.
 export const DIAGNOSES = [
   ['epilepsy', 'Epilepsy'],
   ['autism', 'Autism'],
@@ -150,6 +150,7 @@ export function labelOf(pairs, key) {
 }
 
 export function formatDuration(sec) {
+  if (sec == null) return 'Length unknown'; // a past seizure nobody timed
   const s = Math.max(0, Math.round(sec || 0));
   const m = Math.floor(s / 60);
   return m ? `${m}m ${s % 60}s` : `${s}s`;

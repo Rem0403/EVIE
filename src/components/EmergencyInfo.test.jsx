@@ -15,6 +15,11 @@ const circle = {
   meds: [{ name: 'Keppra', dose: '250 mg', times: ['08:00', '20:00'], purpose: 'seizures', notes: 'with food' }],
 };
 
+it('calls the circle’s own emergency number', () => {
+  render(<EmergencyInfo circle={{ profile: { emergencyNumber: '999' } }} />);
+  expect(screen.getByRole('link', { name: 'Call 999' }).getAttribute('href')).toBe('tel:999');
+});
+
 it('shows the seizure plan, callable contacts, allergies and medications', () => {
   render(<EmergencyInfo circle={circle} />);
   expect(screen.getByText('Call 911').getAttribute('href')).toBe('tel:911');

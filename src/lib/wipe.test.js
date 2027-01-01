@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it } from 'vitest';
-import { clearEvieStorage, deleteMediaDatabase, setNextNotice, takeNotice } from './wipe.js';
+import {
+  clearCopyNextOpen, clearEvieStorage, deleteMediaDatabase, setNextNotice, takeClearCopy, takeNotice,
+} from './wipe.js';
 
 beforeEach(() => {
   localStorage.clear();
@@ -30,6 +32,13 @@ it('deletes the media database, and never hangs when it is blocked or unavailabl
   expect(await deleteMediaDatabase(fakeIdb('onblocked'))).toBe(false);
   expect(await deleteMediaDatabase(fakeIdb('onerror'))).toBe(false);
   expect(await deleteMediaDatabase(null)).toBe(false);
+});
+
+it('asks once for the offline copy to be cleared on the next open', () => {
+  expect(takeClearCopy()).toBe(false);
+  clearCopyNextOpen();
+  expect(takeClearCopy()).toBe(true);
+  expect(takeClearCopy()).toBe(false);
 });
 
 it('carries one message across the reload, then forgets it', () => {

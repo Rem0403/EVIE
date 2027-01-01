@@ -11,7 +11,7 @@ describe('formatDuration', () => {
   it('formats minutes and seconds', () => expect(formatDuration(102)).toBe('1m 42s'));
   it('formats seconds only', () => expect(formatDuration(45)).toBe('45s'));
   it('handles missing and negative values', () => {
-    expect(formatDuration(undefined)).toBe('0s');
+    expect(formatDuration(undefined)).toBe('Length unknown');
     expect(formatDuration(-5)).toBe('0s');
   });
 });
@@ -55,7 +55,7 @@ describe('entryTitle', () => {
     })).toBe('Tonic-clonic · 1m 42s · rescue med · video');
   });
   it('survives a seizure with no optional fields', () => {
-    expect(entryTitle({ type: 'seizure' })).toBe('Unknown · 0s');
+    expect(entryTitle({ type: 'seizure' })).toBe('Unknown · Length unknown');
   });
   it('summarizes meds and flags missed doses', () => {
     expect(entryTitle({ type: 'med', medName: 'Keppra', dose: '500 mg', status: 'missed' })).toBe('Keppra · 500 mg · MISSED');

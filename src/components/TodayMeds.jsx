@@ -71,7 +71,7 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
   const waiting = next && !due;
   const headline = !next
     ? <span className="with-icon"><Icon name="check" size={16} />{rows.length === 1 ? 'Today’s dose is logged' : `All ${rows.length} doses logged today`}</span>
-    : `${formatSlot(next.slot)} ${next.med.name} is due`;
+    : next.med.name;
 
   // In the medication color. Size follows what needs doing: big with a strong outline while a dose
   // is due, one calm line otherwise.
@@ -82,9 +82,7 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
         <span className="card-time">{waiting ? `${given} of ${rows.length} given` : 'Today'}</span>
       </span>
       {!waiting && <span className={due ? 'card-value' : 'card-value sm'}>{headline}</span>}
-      {due && [next.med.dose, next.med.notes].some(Boolean) && (
-        <span className="dose-detail">{[next.med.dose, next.med.notes].filter(Boolean).join(' · ')}</span>
-      )}
+      {due && <span className="dose-detail">{[`Due ${formatSlot(next.slot)}`, next.med.dose, next.med.notes].filter(Boolean).join(' · ')}</span>}
       {missed > 0 && <span className="card-sub">{missed} missed today</span>}
       {low.map(({ med, text }) => (
         <span key={`${med.name} ${med.times}`} className="card-sub refill-low">{med.name}: {[text.left, text.refill].filter(Boolean).join(' · ')}</span>
@@ -98,8 +96,8 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
             {/* When only the due dose is shown, the headline already names it. */}
             {(showAll || !due) && (
               <div className="dose-what">
-                <span className="dose-time">{showAll ? '' : 'Next: '}{formatSlot(slot)}</span>
-                <span>{[med.name, med.dose].filter(Boolean).join(' · ')}</span>
+                <strong>{med.name}</strong>
+                <span className="dose-time">{[`${state === 'due' ? 'Due ' : showAll ? '' : 'Next: '}${formatSlot(slot)}`, med.dose].filter(Boolean).join(' · ')}</span>
               </div>
             )}
             {entry ? (
@@ -110,7 +108,6 @@ export default function TodayMeds({ circle, me, entries, now = Date.now(), onSet
               </span>
             ) : (
               <div className="dose-actions">
-                {state === 'due' && <span className="due-badge">Due</span>}
                 <button className="btn small primary" onClick={() => log(row, 'given')}
                   aria-label={`${med.name} ${formatSlot(slot)} given`}>Given</button>
                 <button className="btn small" onClick={() => log(row, 'missed')}

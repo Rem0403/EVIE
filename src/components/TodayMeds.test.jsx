@@ -38,7 +38,9 @@ it('shows who gave a dose, and offers Given / Missed for the rest', () => {
 
 it('logs a due dose as given now, tied to its slot', () => {
   render(<TodayMeds circle={circle} me={me} entries={[]} onSetUp={vi.fn()} />);
-  expect(screen.getByText('Due')).toBeTruthy(); // 8 AM has passed
+  // 8 AM has passed. The medicine first, then when and how much, then the buttons.
+  const card = document.querySelector('.summary-card').textContent;
+  expect(card).toMatch(/Keppra.*Due 8:00 AM · 250 mg.*Given.*Missed/);
   fireEvent.click(screen.getByRole('button', { name: 'Keppra 8:00 AM given' }));
   expect(addEntry).toHaveBeenCalledWith('c1', {
     type: 'med', occurredAt: NOW, medName: 'Keppra', dose: '250 mg', status: 'given', slot: '08:00', createdBy: 'u2', createdByName: 'Dad',
@@ -99,7 +101,7 @@ describe('when reminders sent from this phone are out of date', () => {
 it('shows a due dose’s amount, note and photo, so the right medicine is given', () => {
   const med = { ...circle.meds[0], notes: 'Give with food', photoId: 'p1' };
   render(<TodayMeds circle={{ ...circle, meds: [med] }} me={me} entries={[]} photos={{ p1: 'data:image/jpeg;base64,AAAA' }} onSetUp={vi.fn()} />);
-  expect(screen.getByText('250 mg · Give with food')).toBeTruthy();
+  expect(screen.getByText('Due 8:00 AM · 250 mg · Give with food')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'See the photo of Keppra' }));
   expect(screen.getByRole('dialog', { name: 'Preview of Keppra' })).toBeTruthy();
   expect(addEntry).not.toHaveBeenCalled();

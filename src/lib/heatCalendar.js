@@ -5,6 +5,30 @@ import { HISTORY_STEPS } from './summary.js';
 // how many entries it has. Days use the phone's local time, like the rest of EVIE, and are built
 // with calendar arithmetic so a daylight-saving change never skips or doubles a day.
 
+// The kinds of entry the timeline tells apart, each with its own color. Meds is everything about their medicines:
+// doses, changes and side effects.
+export const ENTRY_KINDS = [
+  ['seizure', 'Seizures'],
+  ['med', 'Meds'],
+  ['sleep', 'Sleep'],
+  ['behavior', 'Behavior'],
+  ['goal', 'Goals'],
+  ['note', 'Notes'],
+  ['handoff', 'Handoffs'],
+];
+export const kindOf = (type) => (['medchange', 'sideeffect'].includes(type) ? 'med' : type);
+
+// The kinds logged each local day, in the order above: Map(midnight ms → ['seizure', 'note']).
+export function dayKinds(entries) {
+  const found = new Map();
+  for (const e of entries) {
+    const key = startOfDay(e.occurredAt);
+    if (!found.has(key)) found.set(key, new Set());
+    found.get(key).add(kindOf(e.type));
+  }
+  return new Map([...found].map(([key, kinds]) => [key, ENTRY_KINDS.map(([kind]) => kind).filter((kind) => kinds.has(kind))]));
+}
+
 const addDays = (ms, n) => {
   const d = new Date(ms);
   d.setDate(d.getDate() + n);

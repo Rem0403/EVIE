@@ -79,7 +79,7 @@ export default function People({ circle, me, onBack, onInvite, onDeleteCircle })
       <button className="btn ghost small" onClick={onBack} style={{ alignSelf: 'flex-start' }}><Icon name="back" size={16} />Back</button>
       <div className="spread">
         <h1>People</h1>
-        <button className="btn small" onClick={onInvite}>Invite</button>
+        <button className="btn small" onClick={onInvite}>Add a caregiver</button>
       </div>
 
       {!members && !error && <Skeleton kind="member" count={3} label="Loading who's in the circle…" />}

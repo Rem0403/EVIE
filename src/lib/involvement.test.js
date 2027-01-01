@@ -7,8 +7,8 @@ import {
 } from './involvement.js';
 
 describe('how you’re involved', () => {
-  it('offers three answers', () => {
-    expect(INVOLVEMENT_OPTIONS).toEqual([['care', 'I help care for them'], ['family', 'Family or friend'], ['other', 'Other']]);
+  it('offers four answers', () => {
+    expect(INVOLVEMENT_OPTIONS).toEqual([['care', 'I help care for them'], ['family', 'Family or friend'], ['self', 'This circle is for me'], ['other', 'Other']]);
   });
   it('checks an answer and its note', () => {
     expect(cleanInvolvement('', '')).toEqual([null, 'Choose how you’re involved.']);
@@ -24,6 +24,7 @@ describe('how you’re involved', () => {
     expect(involvementLabel({ involvement: 'care' })).toBe('Caregiver');
     expect(involvementLabel({ involvement: 'family' })).toBe('Family or friend');
     expect(involvementLabel({ involvement: 'other', involvementNote: 'Teacher' })).toBe('Teacher');
+    expect(involvementLabel({ involvement: 'self' })).toBe('This is their circle');
     expect(involvementLabel({})).toBe('');
   });
   it('drops the note when the answer isn’t Other', () => {
@@ -39,6 +40,7 @@ describe('Help’s rows', () => {
     for (const answer of ['family', 'other', '']) {
       expect(titles(welcomeRows(answer, 'Maya'))).toEqual(['See how Maya’s doing', 'Maya’s Emergency info']);
     }
+    expect(titles(welcomeRows('self', 'Maya'))).toEqual(['Log what happens', 'Your timeline', 'Your Emergency info']);
     expect(welcomeRows('care', 'Maya').map((r) => r.action)).toEqual(['emergency', 'log', 'handoff']);
     expect(welcomeRows('family', 'Maya').map((r) => r.action)).toEqual(['timeline', 'emergency']);
   });

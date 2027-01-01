@@ -56,7 +56,7 @@ export function planIdError(profile, meds, contacts) {
   const text = [
     profile.diagnosisOther, profile.helps, profile.avoid, profile.allergies, profile.rescuePlan, profile.routine,
     ...meds.flatMap((m) => [m.name, m.dose, m.purpose, m.notes]),
-    ...contacts.map((c) => c.name),
+    ...contacts.flatMap((c) => [c.name, c.doctorType]),
   ].join('\n');
   return findIdNumber(text) ? ID_NUMBER_MESSAGE : null;
 }

@@ -19,3 +19,10 @@ it('starts the seizure timer in one tap, with nothing floating over Home', () =>
   fireEvent.click(screen.getByRole('button', { name: 'Start seizure timer' }));
   expect(onSeizure).toHaveBeenCalledTimes(1);
 });
+
+it('draws each icon in its own parts, and keeps + and ⋯ as they are while their sheet is open', () => {
+  const { container } = render(<BottomBar active="home" open="more" onHome={vi.fn()} onSummary={vi.fn()} onSeizure={vi.fn()} onLog={vi.fn()} onMore={vi.fn()} />);
+  const count = (part) => container.querySelectorAll(part).length;
+  expect(['.nav-home .nav-door', '.nav-summary .nav-bar', '.nav-log .nav-plus', '.nav-more .nav-dot'].map(count)).toEqual([1, 3, 1, 3]);
+  expect(container.querySelector('.nav-btn.active').className).toContain('nav-more');
+});

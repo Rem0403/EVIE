@@ -6,7 +6,9 @@ function doPost(e) {
     var data = JSON.parse(e.postData.contents);
     var message = String(data.message || '').trim().slice(0, 2000);
     if (message) {
-      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'EVIE feedback', message + '\n\n' + String(data.version || '').slice(0, 100));
+      var replyTo = String(data.replyTo || '').trim().slice(0, 200);
+      var options = /^[^\s@,;<>]+@[^\s@,;<>]+$/.test(replyTo) ? { replyTo: replyTo } : {};
+      MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'EVIE feedback', message + '\n\n' + String(data.version || '').slice(0, 100), options);
       ok = true;
     }
   } catch (err) {

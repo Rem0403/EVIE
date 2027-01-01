@@ -19,7 +19,7 @@ export default function MedChangeCheck({ changes, answers, onAnswers, when, onWh
   }, []);
   return (
     <form className="stack" onSubmit={onSave}>
-      <h1 ref={heading} tabIndex={-1} className="med-check-title">Did their medication change?</h1>
+      <h1 ref={heading} tabIndex={-1} className="med-check-title">Did the medication change?</h1>
       {changes.map((c, i) => (
         <div key={`${c.medName} ${c.change}`} className="card med-check" role="group" aria-label={medChangeText(c)}>
           <strong>{medChangeText(c)}</strong>

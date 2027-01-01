@@ -81,7 +81,8 @@ it('opens the invite and exits from More', () => {
   const h = handlers();
   render(<AppNav {...base} {...h} active="home" />);
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByText('Invite family'));
+  expect(screen.getByRole('link', { name: 'PP-OCRv6 tiny, our label scanner' }).getAttribute('href')).toMatch(/^https:\/\/huggingface\.co\/PaddlePaddle\//);
+  fireEvent.click(screen.getByText('Add a caregiver'));
   expect(h.onInvite).toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
   fireEvent.click(screen.getByText('Exit EVIE'));
@@ -92,7 +93,7 @@ it('offers Google sign-in, or sign-out once signed in', () => {
   const h = handlers();
   render(<AppNav {...base} {...h} active="home" />);
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  fireEvent.click(screen.getByText('Save with Google'));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
   expect(h.onGoogle).toHaveBeenCalled();
   cleanup();
   render(<AppNav {...base} {...h} email="remy@example.com" active="home" />);

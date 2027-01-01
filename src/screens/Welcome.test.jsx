@@ -26,33 +26,37 @@ it('opens on the EVIE name, what it stands for, and the two ways in', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'EVIE' })).toBeTruthy();
   expect(document.querySelector('.welcome-sub').textContent).toBe('Event Video & Information Exchange');
   expect(screen.getByRole('button', { name: 'Start a care circle' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Join with a code' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Join a circle with a code' })).toBeTruthy();
 });
 
-it('starts a circle with guided setup, and shows the invite code once it is made', async () => {
+it('says it’s an early test before starting, and on the join form an invite link opens', () => {
+  const notice = 'Early test, for ages 18 and up. Not medical advice or an emergency service.';
+  render(<Welcome uid="u1" onJoined={vi.fn()} />);
+  expect(screen.getByText(notice)).toBeTruthy();
+  cleanup();
+  render(<Welcome uid="u1" onJoined={vi.fn()} inviteCode="MAYA-7KQ4-M2XP" />);
+  expect(screen.getByText(notice)).toBeTruthy();
+});
+
+it('starts a circle in two steps, then hands it over for the rest', async () => {
   const circle = { id: 'c1', personName: 'Maya', joinCode: 'MAYA-7KQ4-M2XP' };
   createCircle.mockResolvedValue(circle);
   const onJoined = vi.fn();
   render(<Welcome uid="u1" onJoined={onJoined} />);
   fireEvent.click(screen.getByText('Start a care circle'));
-  expect(screen.getByText('Step 1 of 4')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: 'Choose a circle icon' })).toBeTruthy();
+  expect(screen.getByText('Step 1 of 2')).toBeTruthy();
   fireEvent.click(screen.getByText('Next'));
-  fireEvent.change(screen.getByPlaceholderText('e.g. Remy'), { target: { value: 'Remy' } });
-  fireEvent.change(screen.getByPlaceholderText('Their first name'), { target: { value: 'Maya' } });
-  fireEvent.click(screen.getByText('Next'));
-  fireEvent.click(screen.getByText('Skip for now'));
-  fireEvent.click(screen.getByText('Skip and create circle'));
-  expect(await screen.findByText('Circle created')).toBeTruthy();
-  expect(screen.getByLabelText('Join code').textContent).toBe('MAYA-7KQ4-M2XP');
-  fireEvent.click(screen.getByText('Go to timeline'));
-  expect(onJoined).toHaveBeenCalledWith(circle, 'Remy');
+  fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Remy' } });
+  fireEvent.change(screen.getByLabelText('Their name'), { target: { value: 'Maya' } });
+  fireEvent.change(screen.getByLabelText('Emergency number'), { target: { value: '999' } });
+  fireEvent.click(screen.getByText('Create circle'));
+  await waitFor(() => expect(onJoined).toHaveBeenCalledWith(circle, 'Remy', { created: true, involvement: 'care' }));
 });
 
 it('says offline rather than "No circle found" when joining without a connection', () => {
   goOffline();
   render(<Welcome uid="u1" onJoined={vi.fn()} />);
-  fireEvent.click(screen.getByText('Join with a code'));
+  fireEvent.click(screen.getByText('Join a circle with a code'));
   fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
   fireEvent.change(screen.getByPlaceholderText('e.g. Mom'), { target: { value: 'Mom' } });
   choose('Your role', 'I help care for them');
@@ -91,19 +95,19 @@ it('starts a demo circle for one of the made-up people in one tap', async () => 
   expect(DEMO_PEOPLE).toContain(person);
   expect(seedDemo).toHaveBeenCalledWith(circle, { uid: 'u1', name: 'You' }, { person });
   expect(createCircle).toHaveBeenCalledWith({ uid: 'u1', displayName: 'You', personName: person.name, icon: person.icon, iconColor: person.iconColor });
-  expect(onJoined).toHaveBeenCalledWith(circle, 'You', person.key);
+  expect(onJoined).toHaveBeenCalledWith(circle, 'You', { demo: person.key });
 });
 
 it('shows why Google sign-in failed, and who is signed in once it worked', async () => {
   const onGoogle = vi.fn().mockResolvedValue('Allow pop-ups for EVIE, then try again.');
   render(<Welcome uid="u1" onJoined={vi.fn()} onGoogle={onGoogle} />);
-  fireEvent.click(screen.getByText('Continue with Google'));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
   expect(await screen.findByText('Allow pop-ups for EVIE, then try again.')).toBeTruthy();
   cleanup();
   const onSignOut = vi.fn();
   render(<Welcome uid="u1" onJoined={vi.fn()} email="remy@example.com" onSignOut={onSignOut} />);
   expect(screen.getByText(/Signed in with Google as remy@example.com/)).toBeTruthy();
-  expect(screen.queryByText('Continue with Google')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Sign in with Google' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   expect(onSignOut).toHaveBeenCalled();
 });
@@ -115,7 +119,7 @@ const choose = (title, name) => {
 };
 
 function fillJoin() {
-  fireEvent.click(screen.getByText('Join with a code'));
+  fireEvent.click(screen.getByText('Join a circle with a code'));
   fireEvent.change(screen.getByPlaceholderText('MAYA-7KQ4-M2XP'), { target: { value: 'MAYA-7KQ4-M2XP' } });
   fireEvent.change(screen.getByPlaceholderText('e.g. Mom'), { target: { value: 'Ms. Ruiz' } });
 }
@@ -139,7 +143,7 @@ it('joins with your answer, and your own words for Other', async () => {
   choose('Your role', 'Other');
   fireEvent.change(screen.getByLabelText('How you know them'), { target: { value: 'Teacher' } });
   fireEvent.click(screen.getByText('Join circle'));
-  await waitFor(() => expect(onJoined).toHaveBeenCalled());
+  await waitFor(() => expect(onJoined).toHaveBeenCalledWith({ id: 'c1', personName: 'Maya' }, 'Ms. Ruiz', { joined: true }));
   expect(joinCircleByCode).toHaveBeenCalledWith(expect.objectContaining({
     displayName: 'Ms. Ruiz', involvement: { involvement: 'other', involvementNote: 'Teacher' },
   }));

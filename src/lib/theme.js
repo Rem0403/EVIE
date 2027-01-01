@@ -1,7 +1,7 @@
 // Appearance, chosen per phone (so it lives in localStorage):
 // - mode: follow the phone (system), or always light / always dark; CSS reads <html data-theme>.
 // - palette: soothing color schemes for the page, cards and nav; CSS reads <html data-palette>.
-//   Seizure purple, emergency red, gold follow-ups and entry-type colors are the same in every palette.
+//   The Seizure button matches it. Seizure entries, emergency red, gold follow-ups and entry-type colors don't change.
 export const THEMES = [
   ['system', 'System'],
   ['light', 'Light'],

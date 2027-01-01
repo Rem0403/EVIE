@@ -13,14 +13,14 @@ Care information ends up scattered across group texts, paper notes and a camera 
 - **The timer on the lock screen.** Turn on **More → Seizure timer on lock screen**, and while a timer is running EVIE's icon has a badge and, if you leave the app, a notification says when it started and when 5 minutes is. It doesn't tick or alert: web apps can't.
 - **Guided seizure details.** After the timer stops, four short steps ask what it looked like, whether rescue medication was given, possible triggers, and how they are now. Every step can be skipped and Save is always on screen. Each seizure type has a one-line description. An **i** button opens a fuller guide to seizure types, recovery and first aid, adapted from Wikipedia. Each type folds open on tap; first aid and when to call 911 always show.
 - **Quick logs.** Medication (given, missed or rescue), side effects, sleep, behavior, goal practice and notes each take a few taps, with big buttons designed for stressful moments.
-- **Care plan.** An "About" page for the person: their seizure plan, allergies, emergency contacts, diagnoses (the conditions most often seen alongside epilepsy and autism are listed first), how they communicate, what helps them, what to avoid, their daily routine, and the daily medications with what each is for. Everyone in the circle sees it, and the diagnoses print on the doctor summary.
+- **Care plan.** An "About" page for the person: the local emergency number, their seizure plan, allergies, emergency contacts, diagnoses (the conditions most often seen alongside epilepsy and autism are listed first), how they communicate, what helps them, what to avoid, their daily routine, and the daily medications with what each is for. Everyone in the circle sees it, and the diagnoses print on the doctor summary.
 - **Medicine list.** **+ → Medication** lists the daily medicines. Tap one to see its amount, times, what it's for, notes and who gave it last, then log it. **+ New medication** adds one to the care plan from the same page.
 - **Refills.** Enter how many are left and a refill date, and each dose logged lowers the count. Home says when it's running low.
 - **Medicine photos.** Take a photo of a bottle or pill in the care plan, and everyone in the circle sees it beside the dose on Home and on the emergency info. The app reminds you to keep names and prescription numbers out of the frame.
-- **Reads the label for you.** Tap **Scan label** when you add or log a medicine and hold the bottle up to the camera. A light sweeps the label while the phone looks, until it has read the same name and strength twice, and once you've checked them, fills them in. Then slide, tap − and +, or type how much was given. Nothing the camera sees is saved or sent anywhere, and it works offline after the first time. A photo of the label works too.
+- **Reads the label for you.** Tap **Scan label** when you add or log a medicine and hold the bottle up to the camera. An outline in your palette's color follows the bottle, and a light sweeps it, while the phone looks, until it has read the same name and strength twice, and once you've checked them, fills them in. Then slide, tap − and +, or type how much was given. Nothing the camera sees is saved or sent anywhere, and it works offline after the first time. A photo of the label works too.
 - **Medication changes and side effects.** When you save the care plan with a new dose, time or medicine, EVIE asks whether it's a real change or just a correction. A real change goes on the timeline with its date and who recorded it, like *Keppra: 500 mg → 750 mg*. **+ → Side effect** logs what you noticed, such as sleepiness, mood or a rash. The care summary puts both together, marks the change on the seizure chart, and **Ask the doctor about this** adds a question to your list. EVIE never says what caused a side effect.
 - **Attachments and documents.** Notes can hold several photos, PDFs or documents (drag and drop, or tap to choose; up to 10 files, 25 MB each). The care plan has a **Documents** section for the doctor's seizure plan, letters, the IEP and test results, which also appears in Emergency info. Files stay on the phone that added it; others see the list and whose phone has each file, and can ask for it to be shared.
-- **Emergency info.** One tap from the timeline, and from the seizure timer without stopping it: Call 911, their seizure plan, contacts with tap-to-call, allergies, diagnoses, how to communicate with them, and their medications. It works offline and can be printed for the fridge.
+- **Emergency info.** One tap from the timeline, and from the seizure timer without stopping it: a button for the local emergency number (911, 112, 999…), their seizure plan, contacts with tap-to-call, allergies, diagnoses, how to communicate with them, and their medications. It works offline and can be printed for the fridge.
 - **Caregiver schedule.** A weekly schedule of who is with them when (paid caregivers, family, respite), including overnight shifts. It opens on **On now** (who is with them and until when, then who's next today), then a month with a dot in each person's color on the days they come. Tap a day for its shifts, a shift to edit it, or **+ Add shift**. Shifts repeat every week. The handoff banner shows who is scheduled now.
   - **Send to Google Calendar** copies the shifts into a separate "EVIE – <name> care shifts" calendar in your own Google account, as weekly repeating private events with no reminders, then offers **Open Google Calendar**. Send again after changing the schedule.
   - **Import from Google Calendar** shows a calendar's next 7 days so you can tick the care shifts, then opens them in the editor to check before saving. Event descriptions aren't imported.
@@ -37,13 +37,13 @@ Care information ends up scattered across group texts, paper notes and a camera 
 - **Behavior logs built for autism.** Log a meltdown, shutdown, self-injury, anxious time or good day, and optionally what happened before (sensory, change of routine, hunger, tiredness, pain…), what helped, how long it lasted and how intense it was.
 - **Goals.** **More → Goals** keeps what they're working on, like new words, asking for help or getting dressed, apart from general notes. Type a goal and tap **Add**. After each try, one tap logs it as *on their own*, *with help* or *not yet* (with Undo), and the last two weeks show as a row of dots. Tapping a goal's name opens its latest tries, its status (working on it, paused, met), a form for another day or a note, and **Edit goal** for its area (speech and communication, social, daily living, coping and calming, movement, school), who it's worked on with and details. The care summary and PDF list practice per goal.
 - **Questions for the doctor.** Anyone in the circle adds a question when they think of it, from the care summary or **More → Questions for the doctor**. The ones still to ask print at the top of the care summary PDF, numbered, with lines to write on. At the visit, tap a question, type what the doctor said if you like, and tap **Asked**: it moves to a folded list with its answer (with Undo).
-- **Guided start.** Starting a circle takes four short steps: the circle's icon, names, who helps care for them (with phone numbers, so they show on the emergency info), and daily medications. Everything after the names can be skipped. The **i** at the top right of Home offers a short tour.
+- **Guided start.** Starting a circle takes two steps: its icon, then names. Once it exists, EVIE shows the invite code and asks who else helps care for them (with phone numbers, so they show on the emergency info) and about daily medications. Each can be skipped, and closing EVIE halfway keeps what was typed. Then it offers a short tour that lights up each part of Home; the **i** at the top right opens it again.
 - **Support.** A shared list of the family's programs, services and groups: where things stand with each one, contact details, and a dated next step ("Call to check our place on the waiting list"). Follow-ups that are due show on the timeline. A **Start here** guide explains what to ask about at each stage (just diagnosed, school years, turning 18, friends and support), with links to official sources.
-- **A shared, live timeline.** Everyone in the family "care circle" sees new entries as they're logged, grouped by day and showing who logged what. The timeline is an **Activity** calendar with **Month** and **Year** views.
-  - A month page shades each day by how much was logged, in the palette's own color (darker means busier; on dark themes, brighter means busier). A year shows twelve small months on one scale; tap one to open it.
+- **A shared, live timeline.** Everyone in the family "care circle" sees new entries as they're logged, grouped by day and showing who logged what. The **+** on Home's Seizures and Sleep cards logs a past seizure or last night's sleep. The timeline is an **Activity** calendar with **Month** and **Year** views.
+  - A day on a month page has a dot in the color of each kind of entry logged. Pick one kind in **Filter** and days are shaded in its color instead, stronger for busier. A year shows twelve small months on one scale; tap one to open it.
   - Swipe sideways or use ‹ › to move between months or years. These swipes don't switch screens.
   - Tapping a day opens its entries in a card. Swipe or use ‹ › there to step to the previous or next day with entries, and close it with ×, Escape or a tap outside.
-  - The calendar follows the type filter and never shades days that haven't fully loaded.
+  - The calendar follows the filter, which takes several kinds at once, and never shades days that haven't fully loaded.
   - It opens on the last 30 days. **Show older entries** goes further back, up to two years, and so does paging back through the calendar. The care summary loads the history it needs.
 - **A doctor summary.** Choose the last 7, 30 or 90 days to see:
   - seizure count, average length, longest seizure and rescue medication uses
@@ -62,7 +62,7 @@ Care information ends up scattered across group texts, paper notes and a camera 
   The screen keeps it short and leaves out what wasn't logged; the PDF spells everything out, starting with the questions still to ask the doctor. It can be downloaded as a PDF or a CSV file, or printed. The patterns describe what was logged; they aren't medical advice.
 - **Works offline.** Entries save on the phone and sync when the connection returns.
 - **No accounts needed.** Anonymous sign-in plus a shared join code that starts with the person's name (for example `MAYA-7KQ4-M2XP`). Nobody has to create a login or remember a password. **Continue with Google** (or **More → Save with Google**) is optional: it keeps the same identity, so a new phone gets back to the circle. Once signed in, **Sign out** is on the welcome screen, in your profile (tap your picture) and in More.
-- **Easy invites.** The **Invite** button on the home screen (also in More) shows the code with **Copy code** and **Share invite link**. The link opens EVIE with the code already filled in.
+- **Easy invites.** The **Add a caregiver** button on the home screen (also in More) shows the code with **Copy code** and **Share invite link**. The link opens EVIE with the code already filled in.
 - **Try it without setting anything up.** **Try a demo with sample data** on the welcome screen makes a practice circle for one of ten made-up people, someone different each time, with ten days of entries, a care plan, a schedule, goals, questions for the doctor and resources. They range from a 6-year-old with autism to a 72-year-old with epilepsy after a stroke. **End demo** on the home screen leaves it.
 - **A circle icon.** The first step in starting a circle is choosing its icon: one of 56 Font Awesome symbols on a soft color or any color at all, or a photo framed with **Move and scale**. It shows at the top left of the home screen for everyone in the circle; anyone in it can tap it to change it. Circles made before icons show the EVIE mark until one is chosen.
 - **Profile pictures.** Everyone in the circle sees each person's photo next to their name (on the home screen, in More and in People). Add one while starting or joining a circle, or later by tapping your picture on the home screen or the top row of More. With Google sign-in, your Google picture is used until you choose another; **Remove photo** shows your initials instead. After choosing a photo, **Move and scale** frames it in the circle: drag to move and pinch to zoom (or use the slider, or the arrow and +/- keys). Photos are shrunk to a small 240px square on the phone before saving.
@@ -80,10 +80,10 @@ Care information ends up scattered across group texts, paper notes and a camera 
 | Backend | Firebase (anonymous Authentication with optional Google sign-in, and Cloud Firestore with an offline cache), on the free Spark plan |
 | Media | IndexedDB, so clips and photos stay on the device |
 | PDF | jsPDF, loaded only when a PDF is downloaded |
-| Label reading | [Tesseract](https://github.com/naptha/tesseract.js) (Apache 2.0), a small neural network that runs in the browser, loaded only when a label is scanned or photographed |
+| Label reading | [PP-OCRv6 tiny](https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx) by PaddlePaddle (Apache 2.0), two small neural networks run in the browser by ONNX Runtime Web (MIT), loaded only when a label is scanned or photographed. Thank you, PaddlePaddle |
 | Font | Lexend, bundled with the app (SIL Open Font License, see `src/assets/fonts/Lexend-OFL.txt`) |
 | Icons | Font Awesome Free Solid icons from the `@fortawesome/free-solid-svg-icons` package (icons CC BY 4.0, code MIT, https://fontawesome.com/license/free), drawn as inline SVG by `src/components/Icon.jsx`, plus EVIE's own seizure mark. Only the icons used are bundled; no icon font is loaded |
-| Tests | Vitest and Testing Library (1,008 tests), plus 71 security-rules tests on the Firestore emulator |
+| Tests | Vitest and Testing Library (1,090 tests), plus 73 security-rules tests on the Firestore emulator |
 | Deployment | Docker (nginx) or Firebase Hosting |
 
 ## Getting started
@@ -124,8 +124,18 @@ Open http://localhost:5173. The terminal also prints a **Network** address you c
 
 To try it with sample data, tap **Try a demo with sample data** on the welcome screen. To add the sample week to a circle you made yourself (as in the stage demo), open `http://localhost:5173/?demo=1` and tap **More → Load demo week**.
 
+### Feedback form
+**Contact** (on the welcome and Privacy pages, and in More) links to a Google Form once this is set up.
+1. Open [script.google.com](https://script.google.com) in the Google account that should own the form, and choose **New project**. Use a personal account: a school or work one can show its name on the form, or only let its own people answer.
+2. Replace what's there with [docs/feedback-form.gs](docs/feedback-form.gs), save, tap **Run** and allow it.
+3. Copy the `VITE_FEEDBACK_FORM_URL=` line it prints into `.env`, then build and deploy.
+4. Open the edit link it prints, then **Published → Manage** and set **Responders** to **Anyone with the link**. Check it by opening the form in a private window: it shouldn't ask you to sign in.
+5. To get an email for each answer, open the form's edit link, then **Responses → ⋮ → Get email notifications for new responses**.
+
 ### Feedback by email
-**More → Send feedback** appears once this is set up. Messages go to the Google account that owns the script, and your address is never in the app.
+This is the other way: a message box inside EVIE. The form is used if both are set up.
+
+**More → Send feedback**, and a message form in **Contact** (on the welcome and Privacy pages), appear once this is set up. Until then, Contact only says to send a DM on Reddit. Messages go to the Google account that owns the script, and your address is never in the app.
 1. Signed in to the Google account that should get the emails, open [script.google.com](https://script.google.com) and choose **New project**.
 2. Replace what's there with [docs/feedback-email.gs](docs/feedback-email.gs) and save.
 3. **Deploy → New deployment → Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**, then **Deploy** and allow it to send email as you.
@@ -170,7 +180,7 @@ This gives an HTTPS link that works on any phone and network.
 ```
 src/
   App.jsx          screen routing and the sign-in and circle session
-  screens/         Welcome, Setup, Timeline (home), LogSeizure, QuickLog, EntryDetail, Summary, CarePlan, Emergency, Schedule, Reminders, Goals, GoalForm, Questions, Support, ResourceForm, People, Help, Privacy
+  screens/         Welcome, Setup, Onboarding, Timeline (home), LogSeizure, QuickLog, EntryDetail, Summary, CarePlan, Emergency, Schedule, Reminders, Goals, GoalForm, Questions, Support, ResourceForm, People, Help, Privacy
   components/      shared pieces: the bottom bar and its menus, home cards, medicine and dose fields, photos, skeletons, icons
   data/            Firestore access (circles, entries, goals, questions, resources, medicine photos), on-device clips, demo circles and the medicine list
   lib/             logic, mostly pure: formatting, summary and patterns, medication schedule and changes, medicine search, label reading, care plan, caregiver schedule, handoff, reminders and Google Calendar, goals, questions for the doctor, ID-number guard, resources and support guide, exports (CSV and PDF), seizure guide, demo data; plus small React hooks
@@ -181,7 +191,6 @@ test/              security-rules tests (run with npm run test:rules)
 firestore.rules    security rules: only circle members can read a circle or its entries
 DEMO.md            5-minute demo script, pre-stage checklist and smoke test
 docs/DECISIONS.md  settled technical and product decisions, and why
-docs/EVIE-brief.md background on the project, for an AI assistant
 docs/brand-guidelines.md  voice, messaging and visual identity
 .github/workflows/ unit tests, build and rules tests on every push (GitHub Actions)
 ```
@@ -189,14 +198,14 @@ docs/brand-guidelines.md  voice, messaging and visual identity
 ## Privacy and security
 
 - Only members of a circle can read the circle or its entries. Circles can't be listed or searched (see `firestore.rules`).
-- Join codes are the person's first name plus 8 random characters (`MAYA-7KQ4-M2XP`). The name is only a label; the 8 random characters (about 850 billion possibilities) are what make a code impossible to guess. Codes aren't case-sensitive, and spaces or dashes are optional. Older `EVIE-` codes keep working. A code can only be looked up by its exact value, and joining is refused unless it matches the circle's current code.
+- Join codes are the person's first name plus 8 random characters (`MAYA-7KQ4-M2XP`). The name is only a label; the 8 random characters (about 850 billion possibilities) are what make a code impossible to guess. Codes aren't case-sensitive, and spaces or dashes are optional. Older `EVIE-` codes keep working. A code can only be looked up by its exact value, and joining is refused unless it matches the circle's current code. Joining puts you last in the list: only the first person, who started the circle, can remove people or delete it.
 - Saved resources are private to the circle. The security rules only accept ordinary `http(s)` web addresses as links, and the app rebuilds every link before showing it, so a saved link can never run code.
 - EVIE refuses to save text that looks like a Social Security, Medicaid, Medicare or insurance number, because everyone in the circle can read it. Names and phone numbers of case workers are fine.
 - Members can edit the care plan, medication schedule, goals, questions for the doctor and resources. A logged entry is a record: it carries the author's account and the name they joined with, the rules refuse anything else, and nobody can rewrite it afterwards (only note that a clip or photo was attached). Only its author, or whoever started the circle, can delete it; its video and files are then deleted from the phone that has them.
-- The rules also check every write's fields, types and sizes, so a member writing straight to the database can't store anything the app wouldn't.
+- The rules also check every write's fields, types and sizes, so a member writing straight to the database can't store fields the app doesn't use. Whatever is inside the care plan is checked again as it's read (`src/lib/safeData.js`), so junk from one member can't crash the others' phones.
 - **People** (in More) lists who's in the circle. Whoever started it can remove someone, which changes the join code in the same step; anyone can **Get a new code** from the invite sheet. **Leave this circle** takes you out for real and clears this phone's copy. Whoever started the circle can **delete it for everyone**; demo circles are deleted when the demo ends.
 - Replaced join codes are deleted, since they include the person's first name. Invite links put the code after `#`, which browsers never send to the server.
-- The site sends security headers (no framing by other sites, `nosniff`, a strict referrer policy, a permissions policy) and a Content-Security-Policy in report-only mode; see `firebase.json`.
+- The site sends security headers (no framing by other sites, `nosniff`, a strict referrer policy, a permissions policy) and a Content-Security-Policy that stops scripts and connections EVIE doesn't use; see `firebase.json`.
 - App Check (reCAPTCHA Enterprise) starts when `VITE_APPCHECK_SITE_KEY` is set, so only the real app can use the database.
 - CI fails on known vulnerabilities in shipped dependencies and pins every GitHub Action to an exact commit; Dependabot proposes updates. CodeQL static analysis runs through GitHub's Default setup (repo Settings → Code security), not a workflow file: GitHub refuses to run both.
 - Unit tests run with the Firebase config blanked (`vite.config.js`), so a test that forgets to mock the data layer fails locally just as it would in CI.

@@ -12,8 +12,17 @@ const base = {
   canPrev: true, canNext: false, onPrev: vi.fn(), onNext: vi.fn(), onView: vi.fn(), onPickDay: vi.fn(), onPickMonth: vi.fn(),
 };
 
-it('shows a month page with weekday headings, dates and shaded days', () => {
+it('gives each day a dot for every kind logged when nothing is filtered, with a key', () => {
   const { container } = render(<ActivityCalendar {...base} />);
+  const busy = screen.getByRole('button', { name: 'Thursday, Dec 3: 2 entries (Meds, Notes)' });
+  expect([...busy.querySelectorAll('[data-kind]')].map((d) => d.dataset.kind)).toEqual(['med', 'note']);
+  expect(screen.getByRole('button', { name: 'Wednesday, Dec 9: 1 entry (Notes)' }).querySelectorAll('[data-kind]')).toHaveLength(1);
+  expect(container.querySelector('.cal-month [class*="heat-4"]')).toBeNull();
+  expect([...container.querySelectorAll('.kind-legend > span')].map((s) => s.textContent)).toEqual(['Meds', 'Notes']);
+});
+
+it('shows a month page with weekday headings, dates and shaded days', () => {
+  const { container } = render(<ActivityCalendar {...base} type="note" />);
   expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
   expect([...container.querySelectorAll('.cal-weekday')].map((w) => w.textContent)).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
   const busy = screen.getByRole('button', { name: 'Thursday, Dec 3: 2 entries' });
@@ -102,8 +111,8 @@ it('says when older days are still loading', () => {
   expect(screen.getByRole('status').textContent).toBe('Loading…');
 });
 
-it('keeps the less-to-more legend', () => {
-  render(<ActivityCalendar {...base} />);
+it('keeps the less-to-more legend for one kind, and for a year', () => {
+  render(<ActivityCalendar {...base} type="note" />);
   expect(screen.getByText('Less')).toBeTruthy();
   expect(screen.getByText('More')).toBeTruthy();
 });

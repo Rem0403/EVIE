@@ -1,70 +1,72 @@
-import { OCR_PATH } from './ocrPath.js';
 import { withTimeout } from './timeout.js';
 
-// Reads the text in a picture, on this phone. Nothing is sent anywhere: the engine's files come from
+// Reads the text in a picture, on this phone. Nothing is sent anywhere: the reader's files come from
 // EVIE's own site (scripts/ocr-assets.mjs) and the service worker keeps them for offline use.
-const START_MS = 60000; // the first time includes the download (7 MB, about 4.4 compressed)
-const READ_MS = 25000; // a label takes a few seconds; foil or wood grain filling the frame can take minutes
-const SURE = 60; // out of 100; a number read with less confidence is left out, so it's asked for instead
-
-const onceLine = (line) => line.words
-  .map((w) => (/\d/.test(w.text) && w.confidence < SURE ? '?' : w.text)).join(' ');
-const linesOf = (data) => (data.blocks || []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines));
-
-async function startWorker() {
-  const { createWorker } = await import('tesseract.js');
-  const base = new URL(OCR_PATH, window.location.origin).href;
-  return createWorker('eng', 1, {
-    workerPath: `${base}worker.min.js`, corePath: base, langPath: base,
-    workerBlobURL: false, cacheMethod: 'none', errorHandler: (err) => console.error('label reader', err),
-  });
-}
-
-// One look at a picture, as scattered words. lightAndDark: '0' judges the whole picture at once, '2' place by place.
-async function lookOnce(worker, canvas, lightAndDark) {
-  await worker.setParameters({ tessedit_pageseg_mode: '11', thresholding_method: lightAndDark, debug_file: '/dev/null' });
-  const { data } = await worker.recognize(canvas, {}, { text: true, blocks: true });
-  return `${linesOf(data).map(onceLine).join('\n')}\n`;
-}
+const START_MS = 90000; // the first time includes the download (about 9.5 MB)
+const READ_MS = 25000; // a label takes a few seconds; an old phone and a busy background can take far longer
+export const QUICK = 640; // how big the picture is when it looks for lines of text,
+export const CLOSER = 960; // or bigger: twice as slow, for smaller print
 
 // A reader that stays open, for one look after another from the camera (components/LabelScanner.jsx).
 // Rejects if it can't start. Close it when done: it holds a lot of memory.
 export async function openReader() {
-  const start = startWorker();
-  const free = () => start.then((w) => w.terminate()).catch(() => {});
+  const worker = new Worker(new URL('./ocrWorker.js', import.meta.url), { type: 'module' });
+  const waiting = new Map();
+  let fail;
+  const ready = new Promise((resolve, reject) => {
+    fail = (err) => {
+      reject(err);
+      for (const w of waiting.values()) w.reject(err);
+      waiting.clear();
+    };
+    worker.onmessage = ({ data }) => {
+      if (data.ready) { resolve(); return; }
+      if (data.id === undefined) { fail(new Error(data.failed)); return; }
+      const w = waiting.get(data.id);
+      waiting.delete(data.id);
+      if (data.failed) w?.reject(new Error(data.failed));
+      else w?.resolve(data.text);
+    };
+    worker.onerror = (e) => fail(new Error(e.message || 'The label reader couldn’t start'));
+  });
+  let looks = 0;
+  const look = (canvas, size = QUICK) => new Promise((resolve, reject) => {
+    const { width: side } = canvas; // always a square
+    const pixels = canvas.getContext('2d').getImageData(0, 0, side, side).data.buffer;
+    looks += 1;
+    waiting.set(looks, { resolve, reject });
+    worker.postMessage({ id: looks, pixels, side, size }, [pixels]);
+  });
+  const close = () => worker.terminate(); // frees its memory, which matters on a phone
   try {
-    const worker = await withTimeout(start, START_MS);
-    return { look: (canvas, lightAndDark) => lookOnce(worker, canvas, lightAndDark), close: free };
+    await withTimeout(ready, START_MS);
+    return { look, close };
   } catch (err) {
-    free();
+    close();
     throw err;
   }
 }
 
-// found(text) says whether the text so far is enough. A label is looked at once as scattered words, which
-// suits a curved bottle, then again judging light and dark place by place, which suits glare and shadow.
+// found(text) says whether the text so far is enough. A photo is looked at once, then again closer up if that wasn't.
 // Resolves when it's enough or time is up; rejects if the reader can't start, or breaks.
 export async function readText(canvas, found) {
-  let worker = null;
-  const start = startWorker();
-  const done = async () => { (worker || await start).terminate(); };
+  const reader = await openReader();
   let over = false;
   let timer;
   const look = async () => {
     let text = '';
-    for (const lightAndDark of ['0', '2']) { // over the whole picture, then place by place
-      const seen = await lookOnce(worker, canvas, lightAndDark);
+    for (const size of [QUICK, CLOSER]) {
+      const seen = await reader.look(canvas, size);
       if (over) return;
       text += seen;
       if (found(text)) return;
     }
   };
   try {
-    worker = await withTimeout(start, START_MS);
     await Promise.race([look(), new Promise((r) => { timer = setTimeout(r, READ_MS); })]);
   } finally {
     over = true;
     clearTimeout(timer);
-    done().catch(() => {}); // frees its memory, which matters on a phone
+    reader.close();
   }
 }

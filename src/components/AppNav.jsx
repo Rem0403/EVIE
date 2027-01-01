@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { versionText } from '../lib/version.js';
+import GoogleButton from './GoogleButton.jsx';
 import BottomBar from './BottomBar.jsx';
 import ColorSelector from './ColorSelector.jsx';
 import Feedback from './Feedback.jsx';
@@ -7,7 +8,7 @@ import Icon from './Icon.jsx';
 import Avatar from './Avatar.jsx';
 import Tabs from './Tabs.jsx';
 import TimerNotice from './TimerNotice.jsx';
-import { feedbackOn } from '../lib/feedback.js';
+import { feedbackForm, feedbackOn } from '../lib/feedback.js';
 import { showToast } from '../lib/toast.js';
 import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
@@ -16,6 +17,9 @@ import { seedDemo } from '../data/demo.js';
 
 // Swatch shown for each palette: a mid tone of its page color, so the circles are easy to tell apart.
 const SWATCH = { lavender: '#c9b8ea', cream: '#eadfc4', blue: '#a9cbea', green: '#b3cfb8', pink: '#e9bcd6' };
+
+// The label scanner's model (models/pp-ocrv6-tiny), for the thank-you at the end of More.
+const LABEL_MODEL_URL = 'https://huggingface.co/PaddlePaddle/PP-OCRv6_tiny_rec_onnx';
 
 const DOUBLE_TAP_MS = 400;
 
@@ -41,6 +45,7 @@ export default function AppNav({
   const [sheet, setSheet] = useState(null); // 'log' | 'more' | null
   const [leaving, setLeaving] = useState(false); // it's sliding away: the bar's highlight goes back at once
   const [feedback, setFeedback] = useState(false);
+  const contactTitle = feedbackOn() && !feedbackForm() ? 'Send feedback' : 'Contact';
   const endFeedback = useCallback(() => setFeedback(false), []);
   const openedAt = useRef(0);
   function open(name) {
@@ -115,7 +120,7 @@ export default function AppNav({
         onMore={toggle('more', moreSheet)}
       />
 
-      {feedback && <Feedback onClose={endFeedback} />}
+      {feedback && <Feedback title={contactTitle} onClose={endFeedback} />}
 
       {sheet === 'log' && (
         <div className="sheet-backdrop" onClick={logSheet.dismiss}>
@@ -167,12 +172,12 @@ export default function AppNav({
             </div>
             <div className="group"><TimerNotice /></div>
             <div className="group">
-              <button className="list-row" onClick={andClose(onInvite)}>Invite family<Icon name="chevron" size={18} /></button>
+              <button className="list-row" onClick={andClose(onInvite)}>Add a caregiver<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onPeople)}>People in this circle<Icon name="chevron" size={18} /></button>
               {email ? (
                 <button className="list-row" onClick={andClose(onSignOut)}>Sign out of Google</button>
               ) : (
-                <button className="list-row" onClick={andClose(google)}>Save with Google<Icon name="chevron" size={18} /></button>
+                <div className="list-row google-row"><GoogleButton onClick={andClose(google)} /></div>
               )}
               {demo && (
                 <button className="list-row" onClick={andClose(loadDemo)} disabled={seeding}>
@@ -182,10 +187,14 @@ export default function AppNav({
             </div>
             <div className="group">
               {onHelp && <button className="list-row" onClick={andClose(onHelp)}>Help<Icon name="chevron" size={18} /></button>}
-              {feedbackOn() && <button className="list-row" onClick={andClose(() => setFeedback(true))}>Send feedback<Icon name="chevron" size={18} /></button>}
+              <button className="list-row" onClick={andClose(() => setFeedback(true))}>{contactTitle}<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onPrivacy)}>Privacy<Icon name="chevron" size={18} /></button>
               <button className="list-row" onClick={andClose(onExit)}>Exit EVIE</button>
               <button className="list-row danger" onClick={andClose(onLeave)}>Leave this circle</button>
+            </div>
+            <div className="group credits">
+              <span className="field-label">Thank you, PaddlePaddle</span>
+              <a className="list-row" href={LABEL_MODEL_URL} target="_blank" rel="noopener noreferrer">PP-OCRv6 tiny, our label scanner<Icon name="external" size={16} /></a>
             </div>
             <p className="muted small version-line">{versionText()}</p>
             <button className="btn" onClick={moreSheet.dismiss}>Close</button>

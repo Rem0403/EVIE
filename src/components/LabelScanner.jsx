@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import BottleOutline from './BottleOutline.jsx';
 import Icon from './Icon.jsx';
 import { sharpestLook, squareForReading, squareToDataUrl } from '../lib/avatar.js';
 import { framedPart, PATIENCE_MS, settled } from '../lib/labelScan.js';
@@ -7,11 +8,14 @@ import { capitalName, loadMedicines } from '../lib/medicines.js';
 import { MED_PHOTO_PX } from '../lib/medPhotos.js';
 
 const LOOK_MS = 12000; // a busy background can keep the reader going for minutes: start it again instead
-const FOUND_MS = 450; // the frame turns green for a moment, so it's clear why the camera closed
+const FOUND_MS = 450; // the bottle lights up for a moment, so it's clear why the camera closed
 const TIP_MS = 10000; // nothing read by then: say what usually helps
 const ZOOM = 2; // phones can't focus up close, so the label is held further away and brought nearer here
 
 export const canScan = () => !!navigator.mediaDevices?.getUserMedia;
+
+const MARGIN = 32;
+const acrossOf = (width, height) => Math.max(120 + MARGIN, Math.floor(Math.min(width, height, 400 + MARGIN)));
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -24,7 +28,8 @@ export default function LabelScanner({ onFound, onCancel, onPhoto }) {
   const cancel = useRef(null);
   const latest = useRef(onFound);
   latest.current = onFound;
-  const [frame, setFrame] = useState(0);
+  const [size, setSize] = useState(null); // of the camera's picture on the screen
+  const bottle = useRef(null); // where the bottle is in it (BottleOutline), or null
   const [state, setState] = useState('starting'); // starting | looking | tip (nothing yet) | close (a name was read) | found | error
   const [seen, setSeen] = useState(''); // the name it's reading
   const [light, setLight] = useState(null); // the phone's light: on or off, or null if it can't be used
@@ -33,8 +38,8 @@ export default function LabelScanner({ onFound, onCancel, onPhoto }) {
 
   useEffect(() => {
     const measure = () => {
-      const r = stage.current.getBoundingClientRect();
-      setFrame(Math.max(120, Math.floor(Math.min(r.width - 32, r.height - 32, 400))));
+      const { width, height } = stage.current.getBoundingClientRect();
+      setSize({ width, height, across: acrossOf(width, height) });
     };
     measure();
     cancel.current.focus();
@@ -87,13 +92,16 @@ export default function LabelScanner({ onFound, onCancel, onPhoto }) {
         const v = video.current;
         if (document.hidden || !v.videoWidth) { await wait(250); continue; }
         const box = stage.current.getBoundingClientRect();
-        const part = framedPart({ width: v.videoWidth, height: v.videoHeight }, box, stage.current.querySelector('.cropper-hole').offsetWidth);
+        const across = acrossOf(box.width, box.height);
+        // Every other look follows the bottle, in case it's held high or low; the rest don't rely on it being found.
+        const at = n % 2 && bottle.current ? (bottle.current.y + bottle.current.neck / 2) * across - box.height / 2 : 0;
+        const part = framedPart({ width: v.videoWidth, height: v.videoHeight }, box, across - MARGIN, at);
         const { canvas, square } = await sharpestLook(v, part);
         if (over) return;
         const picture = squareForReading(canvas, square);
         let photo = '';
         try { photo = squareToDataUrl(canvas, square, MED_PHOTO_PX); } catch { /* only for show */ }
-        const text = await Promise.race([reader.look(picture, n % 2 ? '2' : '0'), wait(LOOK_MS).then(() => null)]);
+        const text = await Promise.race([reader.look(picture, n % 3 === 2 ? ocr.CLOSER : ocr.QUICK), wait(LOOK_MS).then(() => null)]);
         if (over) return;
         if (text === null) {
           reader.close();
@@ -153,9 +161,10 @@ export default function LabelScanner({ onFound, onCancel, onPhoto }) {
       <h2 id="scanner-title" className="cropper-title">Scan the label</h2>
       <div ref={stage} className="cropper-stage">
         <video ref={video} className="scanner-video" playsInline muted aria-hidden="true" />
-        {frame > 0 && state !== 'error' && <div className="cropper-hole square" style={{ width: frame, height: frame, '--scan-size': `${frame}px` }} aria-hidden="true"><span className="scan-light" /><i /><i /><i /><i /></div>}
+        {size?.width > 0 && state !== 'error' && <BottleOutline video={video} found={bottle} {...size} />}
       </div>
       {state === 'error' ? <p className="error" role="alert">{error}</p> : <p className="cropper-hint" role="status">{state === 'found' && <Icon name="check" size={18} />}{says}</p>}
+      {state !== 'error' && <p className="scanner-private">We never save or send what the camera sees</p>}
       <div className="cropper-actions">
         <button ref={cancel} type="button" className="btn" onClick={onCancel}>Cancel</button>
         {light !== null && state !== 'error' && <button type="button" className="btn" aria-pressed={light} onClick={switchLight}>Light</button>}

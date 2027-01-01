@@ -13,13 +13,11 @@
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
-    "@tesseract.js-data/eng": "1.0.0",
     "firebase": "^12.19.0",
     "jspdf": "^4.2.1",
+    "onnxruntime-web": "1.31.1",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tesseract.js": "7.0.0",
-    "tesseract.js-core": "7.0.0"
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

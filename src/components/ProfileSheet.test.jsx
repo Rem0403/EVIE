@@ -23,11 +23,11 @@ it('shows the Google account and signs out from it', () => {
   expect(onSignOut).toHaveBeenCalled();
 });
 
-it('offers Save with Google when not signed in, and shows why it failed', async () => {
+it('offers Google’s own button when not signed in, and shows why it failed', async () => {
   const onGoogle = vi.fn().mockResolvedValue('Allow pop-ups for EVIE, then try again.');
   render(<ProfileSheet {...props} onGoogle={onGoogle} onSignOut={vi.fn()} />);
   expect(screen.queryByRole('button', { name: 'Sign out of Google' })).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Save with Google' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in with Google' }));
   expect((await screen.findByRole('alert')).textContent).toBe('Allow pop-ups for EVIE, then try again.');
 });
 

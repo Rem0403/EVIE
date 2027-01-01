@@ -26,6 +26,14 @@ it('can switch to the Google picture, and remove a photo', () => {
   expect(onChange).toHaveBeenLastCalledWith('');
 });
 
+it('stays on one line in a form: two buttons at most, with a photo or without', () => {
+  const buttons = () => screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+  const { rerender } = render(<PhotoPicker compact name="Remy" photo="" googlePhoto={GOOGLE} onChange={vi.fn()} />);
+  expect(buttons()).toEqual(['Choose photo', 'Use Google photo']);
+  rerender(<PhotoPicker compact name="Remy" photo="data:image/jpeg;base64,x" googlePhoto={GOOGLE} onChange={vi.fn()} />);
+  expect(buttons()).toEqual(['Change photo', 'Remove photo']);
+});
+
 it('explains when the chosen file is not a photo', async () => {
   const onChange = vi.fn();
   const { container } = render(<PhotoPicker name="Remy" photo="" onChange={onChange} />);

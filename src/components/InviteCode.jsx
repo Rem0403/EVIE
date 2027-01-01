@@ -62,8 +62,8 @@ export default function InviteSheet({ circle, onClose }) {
 
   return (
     <div className="sheet-backdrop" onClick={sheet.dismiss}>
-      <div ref={sheet.ref} {...sheet.handlers} className="sheet panel" role="dialog" aria-modal="true" aria-label="Invite family" onClick={(e) => e.stopPropagation()}>
-        <h2>Invite family</h2>
+      <div ref={sheet.ref} {...sheet.handlers} className="sheet panel" role="dialog" aria-modal="true" aria-label="Add a caregiver" onClick={(e) => e.stopPropagation()}>
+        <h2>Add a caregiver</h2>
         <p className="muted">Anyone with this code can see everything.</p>
         <InviteCode circle={circle} />
         {error && <p className="error">{error}</p>}

@@ -1,5 +1,6 @@
 import { buildDemoWeek, DEMO_CARE_PLAN, DEMO_GOALS, DEMO_QUESTIONS, demoGoalPractice, demoResources } from './demoWeek.js';
 import { demoEntries, demoPersonResources, demoPractice } from './demoBuild.js';
+import { DEFAULT_EMERGENCY_NUMBER, guessEmergencyNumber } from './emergencyNumber.js';
 
 // The made-up people "Try a demo" chooses from. Names, contacts and 555 numbers are invented; the
 // conditions, medicines and goals are ones families really live with. Doses are meant to be ordinary ones
@@ -535,6 +536,14 @@ export const DEMO_PEOPLE = [MAYA, ...[laurie, nathan, trent, carleigh, noelle, c
 // Someone at random, and nobody twice until everyone has been shown. Kept for this visit only, in
 // sessionStorage, which ending a demo doesn't clear.
 const SEEN = 'evie.demosSeen';
+// A made-up person's care plan, with the emergency number where the phone is, so no one trying the demo sees one that
+// doesn't work there.
+export function demoPlan(person, number = guessEmergencyNumber() || DEFAULT_EMERGENCY_NUMBER) {
+  const local = (v) => (typeof v === 'string' ? v.replaceAll(DEFAULT_EMERGENCY_NUMBER, number) : v);
+  const profile = Object.fromEntries(Object.entries(person.carePlan.profile).map(([k, v]) => [k, local(v)]));
+  return { ...person.carePlan, profile: { ...profile, emergencyNumber: number } };
+}
+
 export function pickDemoPerson(rand = Math.random) {
   let seen = [];
   try {

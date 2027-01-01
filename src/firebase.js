@@ -101,6 +101,16 @@ export async function clearLocalFirestore() {
   }
 }
 
+// The same, for when EVIE has just opened and hasn't used Firestore yet: nothing to shut down first, which can take
+// many seconds in Safari's engine. Later reads and writes wait for it.
+export async function clearUnopenedFirestore() {
+  try {
+    await clearIndexedDbPersistence(db);
+  } catch (err) {
+    console.warn('clear offline copy', err); // another EVIE tab has it open
+  }
+}
+
 // True once every queued write has reached the server. Offline, or past `ms`, they stay
 // saved on the phone and sync the next time EVIE is open and online.
 export async function flushWrites(ms) {

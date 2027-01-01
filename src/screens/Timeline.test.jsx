@@ -16,6 +16,13 @@ afterEach(() => {
 
 const props = { circle: { id: 'c1', personName: 'Evie', joinCode: 'ABC123' }, me: { uid: 'u1', name: 'Remy' }, entries: [] };
 
+// Ticks a kind in the timeline's filter menu (or unticks it).
+const pick = (kind) => {
+  fireEvent.click(screen.getByRole('button', { name: /^Filter/ }));
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: kind }));
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+};
+
 it('shows placeholder cards, not "Nothing logged yet", while entries are still loading', () => {
   const { container } = render(<Timeline {...props} loading />);
   expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(0);
@@ -39,18 +46,31 @@ it('shows the empty message once loaded with no entries', () => {
   expect(screen.getByText(/Nothing logged yet/)).toBeTruthy();
 });
 
-it('shows everything until a type chip is chosen, and clears it on a second tap', () => {
+it('shows everything until a kind is ticked in the filter, several at once, and clears with a second tap', () => {
   const entries = [
     { id: 'a', type: 'seizure', occurredAt: Date.now() - 1000, durationSec: 30, createdByName: 'Mom' },
     { id: 'b', type: 'note', occurredAt: Date.now() - 2000, note: 'Calm afternoon', createdByName: 'Dad' },
   ];
   render(<Timeline {...props} entries={entries} loading={false} />);
   expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
-  expect(screen.getByRole('button', { name: /: 2 entries$/ })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
+  expect(screen.getByRole('button', { name: /: 2 entries \(Seizures, Notes\)$/ })).toBeTruthy();
+  pick('Seizures');
   expect(screen.getByRole('button', { name: /: 1 entry$/ })).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
-  expect(screen.getByRole('button', { name: /: 2 entries$/ })).toBeTruthy();
+  pick('Notes');
+  expect(screen.getByRole('button', { name: /: 2 entries \(Seizures, Notes\)$/ })).toBeTruthy();
+  pick('Seizures');
+  pick('Notes');
+  expect(screen.getByRole('button', { name: 'Filter All entries' })).toBeTruthy();
+});
+
+it('logs sleep or a past seizure from the + on its tile', () => {
+  const onLogSleep = vi.fn();
+  const onPastSeizure = vi.fn();
+  render(<Timeline {...props} loading={false} onLogSleep={onLogSleep} onPastSeizure={onPastSeizure} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Log sleep' }));
+  expect(onLogSleep).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Log a past seizure' }));
+  expect(onPastSeizure).toHaveBeenCalled();
 });
 
 it('keeps Emergency info on home', () => {
@@ -108,7 +128,7 @@ it('opens a tapped day’s cards in a modal, and closes it again', () => {
   ];
   const onOpen = vi.fn();
   render(<Timeline {...props} entries={entries} loading={false} historyDays={30} onOpen={onOpen} />);
-  const older = screen.getByRole('button', { name: 'Monday, Dec 14: 1 entry' });
+  const older = screen.getByRole('button', { name: 'Monday, Dec 14: 1 entry (Notes)' });
   fireEvent.click(older);
   const dialog = screen.getByRole('dialog');
   expect(dialog.textContent).toMatch(/Two days ago/);
@@ -145,7 +165,7 @@ it('shows only the chosen type in the modal when a type chip is on', () => {
   render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
   const { container } = { container: document.body };
   expect(container.querySelector('.cal').className).toMatch(/heat-all/);
-  fireEvent.click(screen.getByRole('button', { name: 'Seizures' }));
+  pick('Seizures');
   expect(container.querySelector('.cal').className).toMatch(/heat-seizure/);
   fireEvent.click(screen.getByRole('button', { name: /: 1 entry$/ }));
   expect(screen.getByRole('dialog').querySelectorAll('.day-modal-cards > *')).toHaveLength(1);
@@ -166,7 +186,7 @@ it('goes back a month, loading older history when it has to, and stops at this m
   const older = [...entries, { id: 'b', type: 'note', occurredAt: new Date(2026, 10, 5, 12).getTime(), note: 'In November', createdByName: 'Dad' }];
   rerender(<Timeline {...props} circle={old} entries={older} loading={false} historyDays={90} onShowOlder={onShowOlder} />);
   expect(screen.queryByText('Loading…')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Thursday, Nov 5: 1 entry' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Thursday, Nov 5: 1 entry (Notes)' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
   expect(screen.getByRole('heading', { name: 'December 2026' })).toBeTruthy();
 });
@@ -206,7 +226,17 @@ it('hides the calendar while loading and when nothing is logged', () => {
   expect(screen.queryByRole('group', { name: 'Activity calendar' })).toBeNull();
 });
 
-it('has the tour only behind the i button', () => {
+it('offers the tour by itself right after starting or joining a circle, once', () => {
+  vi.useFakeTimers();
+  const onTourAsked = vi.fn();
+  render(<Timeline {...props} loading={false} askTour onTourAsked={onTourAsked} />);
+  fireEvent.click(screen.getByRole('button', { name: 'No thanks' }));
+  act(() => { vi.runOnlyPendingTimers(); });
+  expect(onTourAsked).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('otherwise has the tour only behind the i button', () => {
   render(<Timeline {...props} loading={false} />);
   expect(screen.queryByText(/tour/i)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'About EVIE' }));
@@ -235,7 +265,7 @@ describe('Since you last looked', () => {
     const onVisitDone = vi.fn();
     render(<Timeline {...props} entries={[seizure]} loading={false} visit={visit} onVisitDone={onVisitDone} />);
     fireEvent.click(screen.getByRole('button', { name: /1 seizure/ }));
-    expect(screen.getByRole('button', { name: 'Seizures' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Filter Seizures' })).toBeTruthy();
     fireEvent.click(within(document.querySelector('.since-card')).getByRole('button', { name: 'Got it' }));
     expect(onVisitDone).toHaveBeenCalled();
   });
@@ -261,7 +291,7 @@ it('shows doses, medication changes and side effects under Meds', () => {
     { id: 'd', type: 'note', occurredAt: noon(1), note: 'Yesterday note', createdByName: 'Dad' },
   ];
   render(<Timeline {...props} entries={entries} loading={false} historyDays={30} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Meds' }));
+  pick('Meds');
   fireEvent.click(screen.getByRole('button', { name: 'Tuesday, Dec 15: 3 entries' }));
   const dialog = screen.getByRole('dialog');
   expect(dialog.textContent).toMatch(/Keppra: 500 mg → 750 mg/);

@@ -29,33 +29,34 @@
   --due-bg: #fbf0cf;
   --due-text: #6b4e00;
   --heading-accent: var(--text);   /* gold section headings in dark mode */
-  /* One color per entry type: icon, label and filter chip only. */
+  /* One color per entry type. They share a calendar day as small dots, so none of them may look like seizure purple. */
   --seizure: #6b35c9;
   --seizure-tint: #efe8fb;
   --seizure-line: #d6c6f2;
   --med: #2f6b4f;
-  --sleep: #4b4fc2;
+  --sleep: #1f5fb8;
   --behavior: #665800;    /* 5.3:1 or better on the lavender page and fills */
   --goal: #0b6470;       /* 5:1 or better on every light palette */
   --note: #5f5a68;
-  --handoff: #8a3f9e;
+  --handoff: #a3316a;
   /* Blocks (text on them is always full white or near-black, never dimmed). */
   --hero: #3b2a6b;        --on-hero: #ffffff;        /* deep purple, 12.1:1 */
   --hero-edge: transparent;
   --gold: #e8c15a;        --on-block: #15121c;  --block-muted: #4d465c;
-  /* Start seizure: epilepsy purple, the most visible control on screen. */
+  /* Start seizure, the most visible control on screen: epilepsy purple here, its own shade in each palette below.
+     Its text is 4.5:1 or better. It's 3:1 or better against the page, or Stop's outline is (styles.test.js). */
   --cta: #7a3fc0;         --on-cta: #ffffff;         /* 6.4:1; 5.8:1 against the page */
-  --seizure-fill: #7a3fc0;
+  --seizure-fill: var(--cta);   /* Stop and the opening screen match the button */
   --on-fill: #ffffff;           /* text and icons on filled purple, red and ink */
   --gold-given: #1f5a3f;  --gold-missed: #8e1d16;   /* dose status on the gold block */
   --icon-ink: #2b2340;          /* circle icons: dark ink on pastels, same in both themes */
   --media-bg: #000000;          /* behind video and the photo cropper */
-  --scan-light: #4cc9ff;         /* the light that sweeps the label */
-  --scan-found: #7ee0a1;         /* a label was read, on the always-dark scanner */
+  --scan-light: #b794ff;        /* the line round the bottle, on the always-dark scanner: each palette has its own, below */
   --danger-on-dark: #ff8a80;    /* errors on the always-dark cropper */
   --shadow-ink: var(--text);    /* shadows take the palette's own ink, never pure black */
   --nav-bg: #1f1733;  --on-nav: #f4f2f8;  --nav-active: #e8c15a;   /* icons 15:1 on the bar */
   /* Card tints matching each entry type (seizures, sleep, medications). */
+  --google-btn: url(./assets/google-light.png);
   --seizure-card: #e3d7f7;  --sleep-card: #e0e2f8;  --med-card: #dcede4;
   --backdrop: color-mix(in srgb, var(--shadow-ink) 35%, transparent);
   --shadow-card: none;
@@ -114,13 +115,14 @@
     --seizure-tint: #2a2140;
     --seizure-line: #4a3a66;
     --med: #8fd1b0;
-    --sleep: #a9abf2;
+    --sleep: #86b8ff;
     --behavior: #e8c15a;
     --goal: #7fd0d9;
     --note: #b2adbc;
-    --handoff: #e2b6ef;
+    --handoff: #ffa3cc;
     --hero: #4b3890;        --hero-edge: rgb(255 255 255 / 0.14);   /* white text 9.3:1 */
     --nav-bg: #2a2340;                                               /* icons 13.4:1 */
+    --google-btn: url(./assets/google-dark.png);
     --seizure-card: #2a2140;  --sleep-card: #22254a;  --med-card: #15332a;
     --accent-soft: #2a2140;
     --accent-line: #6a52a8;
@@ -149,13 +151,14 @@
   --seizure-tint: #2a2140;
   --seizure-line: #4a3a66;
   --med: #8fd1b0;
-  --sleep: #a9abf2;
+  --sleep: #86b8ff;
   --behavior: #e8c15a;
   --goal: #7fd0d9;
   --note: #b2adbc;
-  --handoff: #e2b6ef;
+  --handoff: #ffa3cc;
   --hero: #4b3890;        --hero-edge: rgb(255 255 255 / 0.14);   /* white text 9.3:1 */
   --nav-bg: #2a2340;                                               /* icons 13.4:1 */
+  --google-btn: url(./assets/google-dark.png);
   --seizure-card: #2a2140;  --sleep-card: #22254a;  --med-card: #15332a;
   --accent-soft: #2a2140;
   --accent-line: #6a52a8;
@@ -220,7 +223,7 @@ input[type="datetime-local"] { -webkit-appearance: none; appearance: none; }
 .when-box { display: flex; min-width: 0; }
 .when-box input { flex: 1 1 0; width: 0; min-width: 0; }   /* sized by the row, whatever width the browser asks for */
 input[type="datetime-local"]::-webkit-date-and-time-value { margin-block: 0; margin-left: 0; text-align: inherit; }
-textarea { min-height: 96px; resize: vertical; }
+textarea { min-height: 96px; resize: none; field-sizing: content; }   /* grows with what's typed */
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
 
 /* Chips */
@@ -235,12 +238,15 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
 .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 
 /* Welcome: the name in seizure purple, what it stands for, one sentence, then the two choices. */
+.app:has(.welcome) { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }   /* no nav to leave room for */
 .welcome { width: 100%; max-width: 440px; margin: 0 auto; padding-top: 8svh; }
 .welcome-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.welcome-title { font-size: 48px; font-weight: 800; line-height: 1.1; color: var(--seizure); }
-.welcome-sub { font-size: 16px; font-weight: 500; color: var(--muted); }
+.welcome-title { font-size: 3.5rem; font-weight: 800; line-height: 1.1; letter-spacing: 0.12em; margin-right: -0.12em; color: var(--seizure); }   /* the margin keeps it centered: the last letter has space after it too */
+.welcome-sub { font-size: 0.875rem; font-weight: 500; color: var(--muted); }
 .lead { font-size: 1.125rem; color: var(--muted); margin-bottom: 12px; }
-.welcome .lead { text-align: center; margin: 12px 0 20px; text-wrap: balance; }
+.welcome .lead { text-align: center; margin: 12px 0 0; text-wrap: balance; }
+.test-notice { margin: 0; text-align: center; font-size: 0.875rem; color: var(--muted); text-wrap: balance; }
+.welcome .test-notice { margin-bottom: 12px; }
 .join-code {
   font-family: var(--font); font-size: clamp(1.5rem, 7.5vw, 2.6rem); letter-spacing: 0.06em; text-align: center;
   padding: 24px 12px; background: var(--surface); border: 2px dashed var(--lavender-line); border-radius: var(--radius);
@@ -260,8 +266,16 @@ progress { width: 100%; height: 8px; accent-color: var(--accent); }
   transition: background-color var(--dur);
 }
 .tile:active { background: var(--fill); }
+.tile-box { position: relative; display: grid; min-width: 0; }
+.tile-add {   /* a 48px target around a small + */
+  position: absolute; right: 4px; top: 38px; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;   /* level with the number */
+  border: 0; background: none; color: var(--kind); cursor: pointer;
+}
+.tile-add .icon { box-sizing: content-box; padding: 8px; border-radius: 50%; background: color-mix(in srgb, var(--kind) 18%, transparent); transition: transform var(--dur-press) var(--ease); }
+.tile-add:active .icon { transform: scale(0.9); }
+.tile-add:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 50%; }
 .tile-label { font-weight: 700; }
-.tile-sub { font-size: 13px; color: var(--muted); }
+.tile-sub { text-wrap: balance; font-size: 13px; color: var(--muted); }
 .tile-value { font-weight: 700; line-height: 1; letter-spacing: 0; }
 .feature { border-radius: 24px; padding: 16px; }
 .feature-title { font-size: 18px; font-weight: 700; }
@@ -351,6 +365,8 @@ button.summary-card:active { background: var(--fill); }
   font: inherit; font-size: 17px; color: var(--text); text-align: left; cursor: pointer;
 }
 .list-row:last-child { border-bottom: none; }
+a.list-row { text-decoration: none; }
+.credits .field-label { display: block; padding: 12px var(--pad) 0; }
 .list-row:active { background: var(--fill); }
 .list-row .icon { color: var(--muted); }
 .list-row.danger { color: var(--danger); }
@@ -382,8 +398,25 @@ button.summary-card:active { background: var(--fill); }
   transform: scale(0.9); transition-duration: calc(var(--dur-press) / 2);
   background: color-mix(in srgb, var(--on-nav) 12%, transparent); box-shadow: inset 0 3px 8px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
 }
-.nav-btn .icon { transition: transform var(--dur-slide) var(--ease-slide), translate var(--dur-slide) var(--ease-slide); }
-.nav-log[aria-expanded="true"] .icon { transform: rotate(45deg); }   /* + becomes × */
+.nav-btn .icon { overflow: visible; transition: translate var(--dur-slide) var(--ease-slide); }
+/* The bar's icons (components/NavIcon.jsx): each moves once, in its own way, as its button lights up. The bars are after
+   beui.dev's Loader, the plus and dots after its Arc Dock (MIT, © 2026 Saurabh Chauhan); the house is EVIE's own. */
+.nav-icon * { transform-box: fill-box; transform-origin: 50% 100%; }
+.nav-icon .nav-door { transform-origin: 0 50%; transform: scaleX(0); stroke: currentColor; stroke-width: 14; }   /* open, which is how the icon is drawn */
+.nav-icon .nav-plus { transform-origin: 50% 50%; }
+.nav-btn.active :is(.nav-house, .nav-door, .nav-bar, .nav-plus, .nav-dot) { animation: 600ms var(--ease-slide) 160ms backwards; }   /* by then the highlight is nearly there */
+.nav-btn.active .nav-house { animation-name: nav-hop; }
+.nav-btn.active .nav-door { animation-name: nav-door; animation-duration: 950ms; }
+.nav-btn.active .nav-bar { animation-name: nav-grow; animation-duration: 700ms; }
+.nav-btn.active .nav-plus { animation-name: nav-spin; animation-duration: 700ms; }
+.nav-btn.active .nav-dot { animation-name: nav-dot; animation-duration: 460ms; }
+.nav-btn.active .nav-bar:nth-child(1), .nav-btn.active .nav-dot:nth-child(2) { animation-delay: 260ms; }   /* the graph's middle bar is drawn first */
+.nav-btn.active .nav-bar:nth-child(3), .nav-btn.active .nav-dot:nth-child(3) { animation-delay: 360ms; }
+@keyframes nav-hop { 20% { transform: scale(1.1, 0.84); } 50% { transform: translateY(-16%) scale(0.96, 1.06); } 78% { transform: scale(1.06, 0.93); } }
+@keyframes nav-door { 15%, 50% { transform: scaleX(1); } }
+@keyframes nav-grow { 28% { transform: scaleY(0.2); } 70% { transform: scaleY(1.12); } 87% { transform: scaleY(0.96); } }
+@keyframes nav-spin { 0% { transform: rotate(0); } 55% { transform: rotate(205deg); } 78% { transform: rotate(173deg); } 100% { transform: rotate(180deg); } }
+@keyframes nav-dot { 45% { transform: translateY(-110%); } 78% { transform: translateY(14%) scale(1.08, 0.9); } }
 .nav-btn.active { color: var(--on-block); }
 .nav-btn.active .icon { translate: 0 -0.5625rem; }
 .nav-name {   /* comes in under the icon, in the middle */
@@ -434,6 +467,11 @@ body:has(.bottom-nav) .nav-sheet {
 @keyframes nav-open { from { clip-path: inset(calc(100% - 88px) 0 0 round 44px); } to { clip-path: inset(-40px round 84px); } }
 .bottom-nav:has(.nav-log[aria-expanded="true"]) .nav-seizure { border-color: var(--surface); }
 
+/* A past seizure: how long it lasted. */
+.lasted { display: flex; align-items: center; gap: 8px; }
+.lasted input { flex: 1 1 0; width: 0; min-width: 0; appearance: textfield; -moz-appearance: textfield; }
+.lasted input::-webkit-inner-spin-button { display: none; }
+
 /* Seizure timer */
 .timer {
   /* Lexend's digits vary in width (1111 is 144px, 0000 is 173px), so the ticking clock would jiggle.
@@ -441,7 +479,7 @@ body:has(.bottom-nav) .nav-sheet {
   font-family: Verdana, Arial, sans-serif; font-size: min(5rem, 22vw); font-weight: 400; text-align: center; font-variant-numeric: tabular-nums;
   color: var(--seizure); padding: 24px 0 8px; line-height: 1;
 }
-.stop-btn { min-height: 120px; font-size: 1.6rem; background: var(--seizure-fill); border-color: var(--seizure-fill); color: var(--on-fill); border-radius: 32px; }
+.stop-btn { min-height: 120px; font-size: 1.6rem; background: var(--seizure-fill); border-width: 2px; border-color: var(--cta-line, var(--seizure-fill)); color: var(--on-cta); border-radius: 32px; }
 .hint { text-align: center; color: var(--muted); }
 /* The running timer fills the screen (there's no nav on it): Cancel top left, the time in the
    middle, Stop and Emergency info at the bottom. */
@@ -704,10 +742,10 @@ button.med-photo { cursor: pointer; }
 .dose-what { flex: 1 1 7rem; display: flex; flex-direction: column; min-width: 0; }
 .dose-time { font-weight: 500; font-variant-numeric: tabular-nums; }
 .dose-status { font-size: 0.9rem; color: var(--muted); }
+.dose-status .icon { margin-right: 4px; vertical-align: -0.125em; }
 .dose-given .dose-status { color: var(--ok); font-weight: 500; }
 .dose-missed .dose-status { color: var(--danger); font-weight: 500; }
 .dose-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.due-badge { font-size: 0.85rem; font-weight: 500; color: var(--banner-text); background: var(--banner-bg); border-radius: var(--pill); padding: 2px 10px; }
 
 /* Support */
 .resource { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
@@ -811,10 +849,8 @@ button.med-photo { cursor: pointer; }
    ever means seizures). Darker on light themes, brighter on dark ones. Pages swap with a
    short fade; nothing slides or pulses. Sideways swipes are ours, up-and-down still scrolls. */
 .cal-views { display: flex; justify-content: center; margin: 4px 0 8px; }
-/* Unfiltered, the calendar takes the palette's own accent: purple on Lavender, charcoal on Cream,
-   blue on Soft blue, green on Sage, pink on Soft pink. */
-:root { --palette-heat: var(--accent); }
-.heat-all { --heat: var(--palette-heat); }
+/* Unfiltered, a year is shaded in neutral ink in every palette, since purple only ever means seizures. */
+.heat-all { --heat: var(--muted); }
 .heat-seizure { --heat: var(--seizure); }
 .heat-med { --heat: var(--med); }
 .heat-sleep { --heat: var(--sleep); }
@@ -832,13 +868,30 @@ button.med-photo { cursor: pointer; }
 .cal-day { display: grid; place-items: center; aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px;
   font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--text); }
 button.cal-day { cursor: pointer; }
+/* Unfiltered, a month's days have a dot for each kind logged. */
+.cal-day.has-dots { grid-template-rows: auto auto; align-content: center; gap: 3px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); }
+.has-dots .cal-num { min-width: 0; height: auto; padding: 0; line-height: 1.2; }
+.cal-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; max-width: 2rem; min-height: 0.875rem; align-content: flex-start; }
+[data-kind="seizure"] { --kind: var(--seizure); }
+[data-kind="med"] { --kind: var(--med); }
+[data-kind="sleep"] { --kind: var(--sleep); }
+[data-kind="behavior"] { --kind: var(--behavior); }
+[data-kind="goal"] { --kind: var(--goal); }
+[data-kind="note"] { --kind: var(--note); }
+[data-kind="handoff"] { --kind: var(--handoff); }
+.cal-dots > span, .kind-legend > span::before, .filters :is(.pick-list button, .pick-chip)::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--kind); }
+.cal-dots > [data-kind="seizure"], .kind-legend > [data-kind="seizure"]::before { width: 14px; height: 6px; border-radius: 3px; }   /* wider, so it stands out without its color */
+.filters .pick-chip::before { margin-right: 0.375rem; }
+.kind-legend > span::before, .filters :is(.pick-list button, .pick-chip)::before { width: 8px; height: 8px; }
+.kind-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 0.875rem; color: var(--muted); }
+.kind-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .cal-day.heat-out { color: var(--muted); font-weight: 400; }
 /* A shaded day's number sits on a card-colored badge: the same text-on-card pairing as everywhere
    else, so it reads at 4.5:1 on every shade, type color, palette and theme. */
 .cal-num { display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 4px; border-radius: 999px;
   background: var(--surface); color: var(--text); }
-.cal-day.today { box-shadow: inset 0 0 0 2px var(--text); }
-.cal-day.selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.cal-day.today, .cal-day.has-dots.today { box-shadow: inset 0 0 0 2px var(--text); }
+.cal-day.selected, .cal-day.has-dots.selected { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
 .cal-year { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
 .cal-mini { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 12px;
   background: var(--surface); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
@@ -911,7 +964,7 @@ button.cal-day { cursor: pointer; }
 .app-home .brand-row { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 8px 0; margin-top: -4px; }
 .logo-mark {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
-  background: var(--seizure-fill); color: var(--on-fill);
+  background: var(--seizure-fill); color: var(--on-cta);
 }
 .schedule-btn { margin-left: auto; }
 
@@ -1021,35 +1074,23 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 /* Scanning a label (components/LabelScanner.jsx): the camera fills the same black screen, behind the same cut-out */
 .scanner .cropper-stage, .scanner .cropper-stage:active { cursor: default; }
 .scanner-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.scanner .cropper-hole {
-  --scan: var(--on-fill); border-radius: 20px; overflow: hidden;
-  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--media-bg) 60%, transparent);
-}
-.scanner[data-state="found"] .cropper-hole { --scan: var(--scan-found); }
-/* The frame's four corners. */
-.cropper-hole i { position: absolute; width: 36px; height: 36px; border: 4px solid var(--scan); transition: border-color var(--dur); }
-.cropper-hole i:nth-of-type(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 20px; }
-.cropper-hole i:nth-of-type(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 20px; }
-.cropper-hole i:nth-of-type(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 20px; }
-.cropper-hole i:nth-of-type(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 20px; }
-/* A line of light going slowly down and up while it looks. Slow and steady on purpose: it never blinks (seizure safety). */
-.scan-light {
-  position: absolute; inset: 0 0 auto; height: 72px; margin-top: -36px;
-  background:
-    linear-gradient(var(--scan-light), var(--scan-light)) center / 100% 3px no-repeat,
-    radial-gradient(closest-side, color-mix(in srgb, var(--scan-light) 60%, transparent), transparent) center / 100% 100% no-repeat;
-  animation: scan-light 2.6s ease-in-out infinite alternate; transition: opacity var(--dur);
-}
-.scanner:is([data-state="starting"], [data-state="found"]) .scan-light { opacity: 0; }
-@keyframes scan-light {
-  from { transform: translateY(12px); }
-  to { transform: translateY(calc(var(--scan-size) - 12px)); }
-}
-@media (prefers-reduced-motion: reduce) { .scan-light { display: none; } }
+.bottle { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bottle-dim { fill: color-mix(in srgb, var(--media-bg) 50%, transparent); }
+.bottle-line, .bottle-edge { fill: transparent; stroke-linejoin: round; transition: stroke-opacity var(--dur), stroke-width var(--dur), fill var(--dur); }
+.bottle-line { stroke: var(--scan-light); stroke-width: 4; stroke-opacity: 0.55; }
+.bottle-edge { stroke: var(--media-bg); stroke-width: 8; stroke-opacity: 0.25; }   /* so the line shows on a white label */
+.bottle[data-on] .bottle-line { stroke-opacity: 1; }
+.bottle-light { fill: var(--scan-light); transition: opacity var(--dur); }
+#bottle-glow stop { stop-color: var(--scan-light); }
+.scanner:is([data-state="starting"], [data-state="found"]) .bottle-light { opacity: 0; }
+.scanner[data-state="found"] .bottle-line { stroke-width: 6; stroke-opacity: 1; fill: color-mix(in srgb, var(--scan-light) 22%, transparent); }
 .scanner .cropper-hint { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 1.5rem; font-weight: 600; }
+.scanner-private { margin: -4px auto 0; text-align: center; font-size: 0.875rem; color: color-mix(in srgb, var(--on-fill) 78%, transparent); }
 .scanner .cropper-actions .btn { padding-inline: 8px; }
 .scanner .cropper-actions .btn[aria-pressed="true"] { background: var(--on-fill); color: var(--media-bg); }
 .page-title { margin-bottom: 16px; overflow-wrap: anywhere; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+.title-row .page-title { margin-bottom: 0; }
 
 .tile { gap: 4px; min-height: 0; }
 .tile-label { font-size: 16px; }
@@ -1082,10 +1123,12 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 /* Home on phones: compact cards, so everything that matters now fits on about one screen. A due dose
    keeps its big headline. Buttons stay 48px. */
 @media (max-width: 759px) {
-  .app-home .page-title { font-size: 28px; margin-bottom: 10px; }
+  .app-home .page-title { font-size: 28px; }
+  .title-row { margin-bottom: 8px; }
   .app-home .bento { gap: 8px; }
   .app-home .tile { padding: 10px 14px; gap: 2px; border-radius: 18px; }
   .app-home .tile-label { font-size: 15px; }
+  .app-home .tile-add { top: 23px; }
   .app-home .tile-value { margin: 0; font-size: 24px; line-height: 1.2; }
   .app-home .bento .feature, .app-home .bento .feature.compact { padding: 10px 14px; border-radius: 18px; }
   .app-home .bento .card-head { margin-bottom: 2px; }
@@ -1107,6 +1150,8 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 @media (max-width: 380px) {
   .app-home .tile { padding-inline: 12px; }
   .app-home .tile-label { font-size: 14px; }
+  .app-home .tile-value { font-size: 22px; }
+  .app-home .tile-add { right: -2px; }
 }
 
 /* Every other page on phones: the same compact cards as Home. Buttons and fields keep their full size;
@@ -1162,19 +1207,20 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .block-danger .card-sub, .block-danger .icon { color: var(--on-fill); }
 .emergency-text { display: flex; flex-direction: column; gap: 2px; margin-right: auto; }
 
-/* Timeline: centered heading and chips; chips are neutral with a small type-colored dot. */
-.timeline-section .section-title { text-align: center; }
+/* Timeline: the heading with its filter beside it. */
 .section-title { font-family: var(--font); font-size: 20px; font-weight: 700; }
-.timeline-section .filters .chips { justify-content: center; }
-.filters .chip { display: inline-flex; align-items: center; gap: 8px; }
-.filters .chip::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--muted)); }
-.filters .chip.on::before { background: currentColor; }
-.filters .chip[data-key="seizure"] { --dot: var(--seizure); }
-.filters .chip[data-key="med"] { --dot: var(--med); }
-.filters .chip[data-key="sleep"] { --dot: var(--sleep); }
-.filters .chip[data-key="behavior"] { --dot: var(--behavior); }
-.filters .chip[data-key="goal"] { --dot: var(--goal); }
-.filters .chip[data-key="note"] { --dot: var(--note); }
+.timeline-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 420px; margin: 20px auto 8px; }   /* as wide as the calendar */
+.timeline-head .section-title { margin: 0; }
+/* The timeline's filter: PickMenu with a dot in each kind's color. */
+.filters { flex: 0 1 17rem; min-width: 0; }
+.filters .pick-row { justify-content: flex-start; }
+.filters .pick-row > .icon { flex: none; color: var(--muted); }
+.filters .pick-chips {   /* after the icon, so it fades at both ends */
+  left: 2.25rem; padding-left: 0.5rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 0.5rem calc(100% - 1rem), transparent); mask-image: linear-gradient(to right, transparent, black 0.5rem calc(100% - 1rem), transparent);
+}
+.filters .pick-list button { justify-content: flex-start; }
+.filters .pick-list .icon { margin-left: auto; }
 @media (min-width: 760px) {
   .timeline-section { max-width: 760px; margin: 0 auto; }
 }
@@ -1209,21 +1255,34 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 .tint-med .card-label .icon { color: var(--med); }
 .tint-med .dose { border-top-color: color-mix(in srgb, var(--med) 25%, transparent); }
 
-/* Color palettes (More > Appearance). Lavender is the default above. Seizure purple, the emergency red,
-   gold follow-ups and the entry-type colors stay the same in every palette. Every text color was checked
+/* Color palettes (More > Appearance). Lavender is the default above. The Seizure button (--cta) takes the palette's
+   color, and so do the timer and the questions after it (below); saved seizure entries, the emergency red, gold follow-ups and the entry-type colors stay the same in every palette. Every text color was checked
    at 4.5:1 or better on the page, cards and fills, in light and dark (generated from the checked values). */
-:root[data-palette="cream"] { --bg: #f7f1e3; --surface: #fffcf4; --fill: #efe7d5; --separator: #e2d8c3; --muted: #5b5345; --accent: #3d382e; --accent-fill: #3d382e; --hero: #3a342a; --nav-bg: #1f1b14; }   /* cream page, warm charcoal accent */
+:root[data-palette="cream"] { --cta: #bf9b6b; --on-cta: #15121c; --cta-line: #8f6b36; --bg: #f7f1e3; --surface: #fffcf4; --fill: #efe7d5; --separator: #e2d8c3; --muted: #5b5345; --accent: #3d382e; --accent-fill: #3d382e; --hero: #3a342a; --nav-bg: #1f1b14; }   /* cream page, warm charcoal accent */
 @media (prefers-color-scheme: dark) { :root[data-palette="cream"]:not([data-theme="light"]) { --bg: #15130f; --surface: #211e18; --fill: #2b2720; --separator: #3a352c; --muted: #b7ae9d; --accent: #eadfc4; --accent-fill: #75684f; --hero: #4a4336; --nav-bg: #2b261e; } }   /* warm near-black, cream accent */
 :root[data-palette="cream"][data-theme="dark"] { --bg: #15130f; --surface: #211e18; --fill: #2b2720; --separator: #3a352c; --muted: #b7ae9d; --accent: #eadfc4; --accent-fill: #75684f; --hero: #4a4336; --nav-bg: #2b261e; }
-:root[data-palette="blue"] { --bg: #e2ecf6; --surface: #f5f9fd; --fill: #d7e3ef; --separator: #c9d8e8; --muted: #4c5968; --accent: #23569a; --accent-fill: #23569a; --hero: #27466b; --nav-bg: #15243a; }
+:root[data-palette="blue"] { --cta: #2b6fb8; --bg: #e2ecf6; --surface: #f5f9fd; --fill: #d7e3ef; --separator: #c9d8e8; --muted: #4c5968; --accent: #23569a; --accent-fill: #23569a; --hero: #27466b; --nav-bg: #15243a; }
 @media (prefers-color-scheme: dark) { :root[data-palette="blue"]:not([data-theme="light"]) { --bg: #0b1118; --surface: #16202c; --fill: #1f2b39; --separator: #2a3848; --muted: #a3b0bf; --accent: #8cc0f5; --accent-fill: #23569a; --hero: #2f5680; --nav-bg: #213247; } }
 :root[data-palette="blue"][data-theme="dark"] { --bg: #0b1118; --surface: #16202c; --fill: #1f2b39; --separator: #2a3848; --muted: #a3b0bf; --accent: #8cc0f5; --accent-fill: #23569a; --hero: #2f5680; --nav-bg: #213247; }
-:root[data-palette="green"] { --bg: #e4ede5; --surface: #f6faf6; --fill: #d8e5da; --separator: #c9dacc; --muted: #4c5c50; --accent: #276645; --accent-fill: #276645; --hero: #2c5641; --nav-bg: #16281e; }
+:root[data-palette="green"] { --cta: #35805a; --bg: #e4ede5; --surface: #f6faf6; --fill: #d8e5da; --separator: #c9dacc; --muted: #4c5c50; --accent: #276645; --accent-fill: #276645; --hero: #2c5641; --nav-bg: #16281e; }
 @media (prefers-color-scheme: dark) { :root[data-palette="green"]:not([data-theme="light"]) { --bg: #0c130f; --surface: #16211a; --fill: #1f2d24; --separator: #2a3a2f; --muted: #a5b8aa; --accent: #8fd1b0; --accent-fill: #276645; --hero: #2e5c46; --nav-bg: #20342a; } }
 :root[data-palette="green"][data-theme="dark"] { --bg: #0c130f; --surface: #16211a; --fill: #1f2d24; --separator: #2a3a2f; --muted: #a5b8aa; --accent: #8fd1b0; --accent-fill: #276645; --hero: #2e5c46; --nav-bg: #20342a; }
-:root[data-palette="pink"] { --bg: #f3e5ee; --surface: #fcf6fa; --fill: #eadae4; --separator: #dfcad7; --muted: #62505c; --accent: #8f2c6c; --accent-fill: #8f2c6c; --hero: #65305a; --nav-bg: #2a1523; }
+:root[data-palette="pink"] { --cta: #b8478c; --bg: #f3e5ee; --surface: #fcf6fa; --fill: #eadae4; --separator: #dfcad7; --muted: #62505c; --accent: #8f2c6c; --accent-fill: #8f2c6c; --hero: #65305a; --nav-bg: #2a1523; }
 @media (prefers-color-scheme: dark) { :root[data-palette="pink"]:not([data-theme="light"]) { --bg: #150c12; --surface: #22161e; --fill: #2e1f29; --separator: #3b2a35; --muted: #bca7b4; --accent: #e8a6d0; --accent-fill: #8f2c6c; --hero: #7a3a66; --nav-bg: #33202d; } }
 :root[data-palette="pink"][data-theme="dark"] { --bg: #150c12; --surface: #22161e; --fill: #2e1f29; --separator: #3b2a35; --muted: #bca7b4; --accent: #e8a6d0; --accent-fill: #8f2c6c; --hero: #7a3a66; --nav-bg: #33202d; }
+
+/* The scanner is dark in both themes, so its line is one bright shade per palette. */
+:root[data-palette="cream"] { --scan-light: #ffdf9e; }
+:root[data-palette="blue"] { --scan-light: #5ab2ff; }
+:root[data-palette="green"] { --scan-light: #6fe0a4; }
+:root[data-palette="pink"] { --scan-light: #ff9ad2; }
+/* While a seizure is logged, the timer, its bar, the steps, the answers and the i button match the Seizure button.
+   Once it's saved, its entry, card, chart and calendar mark are purple in every palette. */
+:root[data-palette] :is(.seizure-run, .seizure-form, .info-btn) {
+  --seizure: var(--accent); --brand: var(--accent);
+  --seizure-card: color-mix(in srgb, var(--cta) 18%, var(--surface)); --lavender: var(--seizure-card);
+  --lavender-line: color-mix(in srgb, var(--accent) 35%, transparent);
+}
 
 /* Color selector: round swatches that are radio buttons, each with its name underneath. */
 .color-selector { border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -1319,6 +1378,17 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 /* Welcome: Google sign-in and the demo, below the two main ways in. */
 .welcome-more { display: flex; flex-direction: column; gap: 8px; align-items: stretch; text-align: center; }
 
+/* Google's own button, as it comes: 180 by 40, a fifth bigger. */
+.google-btn { flex: none; align-self: center; width: 13.5rem; height: 3rem; padding: 0; border: 0; border-radius: 5px; background: var(--google-btn) center / contain no-repeat; cursor: pointer; transition: transform var(--dur-press) var(--ease), opacity var(--dur); }
+.google-btn:active { transform: scale(0.98); }
+.google-btn:disabled { opacity: 0.5; cursor: default; }
+.google-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.google-row { justify-content: center; cursor: default; }
+.google-row:active { background: none; }
+
+/* A field that has to be filled in. The label says so to screen readers through the field itself. */
+.req::after { content: " *"; content: " *" / ""; color: var(--danger); font-weight: 700; }
+
 /* Shown on home in a "Try a demo" circle. */
 .demo-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -1328,6 +1398,7 @@ img.circle-icon { object-fit: cover; background: var(--fill); }
 
 /* Setup: which step you're on. */
 .setup-step { margin: 0; }
+.onboard-top { min-height: var(--tap); }
 
 /* Rows in Help and Since you last looked. */
 .setup-list { list-style: none; margin: 4px 0 0; padding: 0; }
@@ -1392,8 +1463,8 @@ button.setup-row { cursor: pointer; }
 .older { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; text-align: center; }
 
 /* Welcome: small links at the very bottom. */
-.welcome-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 8px; }
-.welcome-footer .link-btn { color: var(--muted); font-weight: 500; }
+.welcome-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.welcome-footer .link-btn { padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; color: var(--muted); font-weight: 500; }   /* boxed, so one isn't tapped for the other */
 
 /* Privacy notice */
 .privacy ul { margin: 0; padding-left: 20px; }
@@ -1418,7 +1489,7 @@ button.setup-row { cursor: pointer; }
 }
 .loader-row { display: flex; justify-content: center; padding: 24px 0; }
 
-/* The opening screen (index.html, lib/splash.js): the brain and bolt fills with the Seizure button's purple.
+/* The opening screen (index.html, lib/splash.js): the brain and bolt fills with the Seizure button's color.
    It rises once and slows down, never loops, and stops short of full until the app is ready. Only
    transforms, which stay smooth while the app is starting. */
 .splash { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 1rem; background: var(--bg); }
@@ -1550,9 +1621,13 @@ button.setup-row { cursor: pointer; }
 .log-lined .med-photo-actions .btn { flex: 1 1 0; padding-inline: 0.375rem; }
 .log-lined > .use-slider { align-self: stretch; }
 .med-edit > .log-lined { row-gap: 0.625rem; }
+.who-row { display: grid; gap: 6px; }   /* its label above, so both answers fit at any text size */
+.who-row .tablist { display: flex; }
+.who-row .tab { flex: 1; }
 .lined-row { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.lined-row .photo-picker { flex-direction: row; flex-wrap: wrap; text-align: left; }
-.lined-row .photo-actions { justify-content: flex-start; }
+.photo-picker.compact { container: photo / inline-size; flex-flow: row wrap; gap: 8px 12px; text-align: left; }
+.compact .photo-actions { flex: 1 1 0; flex-wrap: nowrap; justify-content: flex-start; }
+@container photo (max-width: 13.5rem) { .compact .photo-actions { flex-basis: 100%; } }   /* too narrow for two buttons beside it: always under it, so nothing moves */
 .log-lined .btn.big { min-height: 3.5rem; }
 [role="status"]:empty { position: absolute; }   /* nothing to say, so no gap; still there for screen readers */
 @supports (grid-template-columns: subgrid) {
@@ -1561,14 +1636,14 @@ button.setup-row { cursor: pointer; }
     .log-lined > *, .log-lined > .med-photo-field > * { grid-column: 1 / -1; }
     .log-lined > :is(label, .med-photo-field, .lined-row) { display: grid; grid-template-columns: subgrid; gap: normal; align-items: center; }
     /* A set label width here, not subgrid: an iPhone lost the shared column once chips were added. */
-    .log-lined:has(> .pick), .log-lined > .pick { grid-template-columns: 7.625rem minmax(0, 1fr); }
+    .setup-names, .log-lined:has(> .pick), .log-lined > .pick { grid-template-columns: 7.625rem minmax(0, 1fr); }
     .log-lined > .pick { display: grid; gap: 0 0.75rem; align-items: center; }
     .log-lined > .med-photo-field > .med-photo { grid-column: 1; }
     .log-lined > .use-slider, .log-lined > .med-photo-field > .med-photo ~ .med-photo-actions { grid-column: 2; }
   }
 }
 
-/* Did their medication change? (components/MedChangeCheck.jsx), and what to do about a serious side effect */
+/* Did the medication change? (components/MedChangeCheck.jsx), and what to do about a serious side effect */
 .med-check { display: grid; gap: 10px; }
 .med-check strong { overflow-wrap: anywhere; }
 .med-check-title:focus, .page-title:focus { outline: none; }
@@ -1620,6 +1695,7 @@ button.setup-row { cursor: pointer; }
 .drawn-check svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .drawn-check path { stroke-dasharray: 1; animation: draw-check 0.4s 0.1s var(--ease-slide) both; }
 .feedback { display: grid; gap: 14px; }
+.feedback a.btn { text-decoration: none; }
 
 /* My availability: a week of switches, one day open at a time (Availability.jsx). */
 .avail { margin: 0; padding: 4px 14px; list-style: none; }
@@ -1719,10 +1795,28 @@ button.setup-row { cursor: pointer; }
 .label-check-actions .btn { flex: 1; }
 /* End medicine picker */
 
-/* The tour's cards (Tour.jsx). */
-.tour-card { display: grid; justify-items: center; align-content: start; gap: 10px; min-height: 172px; text-align: center; animation: fade var(--dur) var(--ease-slide) both; }
-.tour-icon { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--fill); }
-.tour-dots { display: flex; justify-content: center; gap: 8px; }
+/* The tour (Tour.jsx): the page dims around the part it's talking about, and a card sits beside it. */
+.tour { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--text); animation: fade var(--dur) var(--ease-slide) both; }
+.tour::backdrop { background: none; }
+.tour-light {
+  position: absolute; border-radius: 20px; outline: 3px solid var(--nav-active); box-shadow: 0 0 0 200vmax color-mix(in srgb, var(--media-bg) 68%, transparent);
+  transition: left var(--dur-slide) var(--ease-slide), top var(--dur-slide) var(--ease-slide), width var(--dur-slide) var(--ease-slide), height var(--dur-slide) var(--ease-slide);
+}
+.tour-dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--media-bg) 68%, transparent); }
+.tour-card {
+  position: absolute; left: 16px; right: 16px; display: grid; gap: 8px; max-width: 360px; margin-inline: auto; padding: 8px 8px 12px 18px;
+  border: 1px solid var(--separator); border-radius: 24px; background: var(--surface); touch-action: pan-y;
+}
+.tour-card.middle { top: 50%; transform: translateY(-50%); }
+.tour-card h2 { font-size: 1.25rem; }
+.tour-card h2:focus { outline: none; }
+.tour-card p { margin: 0; }
+.tour-card > p { padding-right: 10px; }
+.tour-card > :last-child { padding-right: 4px; }
+.tour-end { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.tour-end:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.tour-steps { display: flex; gap: 8px; }
+.tour-dots { display: flex; justify-content: center; gap: 6px; }
 .tour-dots > [aria-hidden] { width: 8px; height: 8px; border-radius: 50%; background: var(--separator); transition: background-color var(--dur); }
 .tour-dots > .on { background: var(--accent); }
 

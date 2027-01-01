@@ -41,11 +41,13 @@ service cloud.firestore {
           && validCircle(request.resource.data)
         )
         || (
-          // Joining: add only yourself, proving you know the current code through the
-          // member doc written in the same batch.
+          // Joining: add only yourself, and only at the end, since the first person can remove people and
+          // delete the circle. You prove you know the current code through the member doc written in the
+          // same batch. The first, 4-digit codes could be guessed, so they no longer let anyone in.
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
-          && request.resource.data.memberIds.removeAll(resource.data.memberIds) == [request.auth.uid]
-          && resource.data.memberIds.removeAll(request.resource.data.memberIds).size() == 0
+          && !(request.auth.uid in resource.data.memberIds)
+          && request.resource.data.memberIds == resource.data.memberIds.concat([request.auth.uid])
+          && resource.data.joinCode.matches('[A-Z]{1,10}-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}')
           && getAfter(/databases/$(database)/documents/circles/$(circleId)/members/$(request.auth.uid)).data.joinCode
             == resource.data.joinCode
         )
@@ -97,9 +99,9 @@ service cloud.firestore {
             && (d.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+=*')
               || d.photo.matches('https://lh[0-9]+[.]googleusercontent[.]com/[^\\s"<>]+')));
       }
-      // How someone is involved (lib/involvement.js): one of three answers, and a short note only with Other.
+      // How someone is involved (lib/involvement.js): one of four answers, and a short note only with Other.
       function validInvolvement(d) {
-        return (!('involvement' in d) || d.involvement in ['care', 'family', 'other'])
+        return (!('involvement' in d) || d.involvement in ['care', 'family', 'self', 'other'])
           && (!('involvementNote' in d) || (d.get('involvement', '') == 'other'
             && d.involvementNote is string && d.involvementNote.size() > 0 && d.involvementNote.size() <= 40));
       }

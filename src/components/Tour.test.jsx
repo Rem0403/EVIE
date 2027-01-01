@@ -20,8 +20,19 @@ it('asks, then goes through every feature and back', () => {
   tap('Back');
   for (let i = 1; i < TOUR.length; i += 1) tap('Next');
   expect(screen.getByText(`${TOUR.length} of ${TOUR.length}`)).toBeTruthy();
+  expect(document.querySelector('.tour-dim')).toBeTruthy(); // nothing to light up here, so it only dims
   tap('Done');
   act(() => { vi.runAllTimers(); });
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('lights up the part it talks about, and ends from the ×', () => {
+  const { container } = render(<><div className="nav-seizure" /><Tour /></>);
+  container.querySelector('.nav-seizure').getBoundingClientRect = () => ({ left: 100, right: 180, top: 600, bottom: 680, width: 80, height: 80 });
+  tap('About EVIE');
+  tap('Start tour');
+  expect(document.querySelector('.tour-light').style.left).toBe('94px');
+  tap('End tour');
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 

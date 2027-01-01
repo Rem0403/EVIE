@@ -1,0 +1,2 @@
+# The label reading models and their character list must arrive byte for byte.
+models/** -text

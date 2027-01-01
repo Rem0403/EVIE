@@ -33,6 +33,7 @@ describe('planIdError', () => {
   it('refuses an ID number anywhere in the plan', () => {
     expect(planIdError({ ...profile, routine: 'Medicaid ID 12345678901' }, [], [])).toMatch(/Social Security or Medicaid/);
     expect(planIdError(profile, [{ name: 'Keppra', notes: 'SSN 123-45-6789' }], [])).toMatch(/ID numbers/);
+    expect(planIdError(profile, [], [{ name: 'Dr. Lee', doctorType: 'Medicaid 12345678901' }])).toMatch(/ID numbers/);
   });
 });
 

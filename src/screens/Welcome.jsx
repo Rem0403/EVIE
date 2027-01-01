@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { createCircle, joinCircleByCode } from '../data/circles.js';
 import Setup, { photoToSave } from './Setup.jsx';
+import GoogleButton from '../components/GoogleButton.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
-import { CircleIcon } from '../components/CircleIconPicker.jsx';
-import { circleIconOf } from '../lib/circleIcon.js';
 import { normalizeJoinCode } from '../lib/codes.js';
 import { seedDemo } from '../data/demo.js';
 import { pickDemoPerson } from '../lib/demoPeople.js';
 import { withTimeout } from '../lib/timeout.js';
-import { InviteCode } from '../components/InviteCode.jsx';
 import InvolvementPicker from '../components/InvolvementPicker.jsx';
+import TestNotice from '../components/TestNotice.jsx';
+import Feedback from '../components/Feedback.jsx';
 import { cleanInvolvement } from '../lib/involvement.js';
 
 const NETWORK_TIMEOUT_MS = 15000;
 const OFFLINE = "You're offline. Connect to the internet and try again.";
 
+// onJoined(circle, name, how): how is { created, involvement }, { joined } or { demo: which person }.
 // inviteCode: from an invite link, opens the join form with it filled in.
 // onGoogle: signs in with Google and resolves to an error message, or '' when done.
 // notice: a message from before, like having been removed from a circle.
@@ -23,13 +24,13 @@ const OFFLINE = "You're offline. Connect to the internet and try again.";
 export default function Welcome({
   uid, onJoined, inviteCode = '', email = '', googlePhoto = '', onGoogle, onSignOut, notice = '', onPrivacy, onClearPhone,
 }) {
-  const [mode, setMode] = useState(inviteCode ? 'join' : null); // null | 'create' | 'join' | 'created'
+  const [mode, setMode] = useState(inviteCode ? 'join' : null); // null | 'create' | 'join'
   const [name, setName] = useState('');
   const [code, setCode] = useState(inviteCode);
   const [photo, setPhoto] = useState(googlePhoto);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [created, setCreated] = useState(null);
+  const [contact, setContact] = useState(false);
   const [involved, setInvolved] = useState({ involvement: '', note: '' });
 
   async function handleJoin(e) {
@@ -51,7 +52,7 @@ export default function Welcome({
     setError('');
     try {
       const circle = await withTimeout(joinCircleByCode({ uid, displayName: name.trim(), code, photo: photoToSave(photo, googlePhoto), involvement }), NETWORK_TIMEOUT_MS);
-      if (circle) onJoined(circle, name.trim());
+      if (circle) onJoined(circle, name.trim(), { joined: true });
       else setError('No circle found with that code.');
     } catch (err) {
       console.error(err);
@@ -77,7 +78,7 @@ export default function Welcome({
       const circle = await withTimeout(createCircle({ uid, displayName: me.name, personName, icon, iconColor }), NETWORK_TIMEOUT_MS);
       // Opens without waiting for the sample data to reach the server, which can take 15 seconds in Safari.
       seedDemo(circle, me, { person }).catch((err) => console.error('demo data', err));
-      onJoined(circle, me.name, person.key);
+      onJoined(circle, me.name, { demo: person.key });
     } catch (err) {
       console.error(err);
       setError("Couldn't start the demo. Check your connection and try again.");
@@ -99,19 +100,8 @@ export default function Welcome({
         uid={uid}
         googlePhoto={googlePhoto}
         onCancel={() => { setMode(null); setError(''); }}
-        onCreated={(circle, yourName) => { setCreated(circle); setName(yourName); setMode('created'); }}
+        onCreated={(circle, yourName, involvement) => onJoined(circle, yourName, { created: true, involvement })}
       />
-    );
-  }
-
-  if (mode === 'created') {
-    return (
-      <section className="stack">
-        <CircleIcon icon={circleIconOf(created)} size={72} />
-        <h1>Circle created</h1>
-        <InviteCode circle={created} />
-        <button className="btn" onClick={() => onJoined(created, name.trim())}>Go to timeline</button>
-      </section>
     );
   }
 
@@ -120,18 +110,19 @@ export default function Welcome({
       <form className="stack log-lined" onSubmit={handleJoin}>
         <h1>Join a care circle</h1>
         <label>
-          Join code
+          <span className="req">Join code</span>
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="MAYA-7KQ4-M2XP" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} required />
         </label>
         <label>
-          Your name
+          <span className="req">Your name</span>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Mom" required maxLength={30} />
         </label>
         <div className="lined-row" role="group" aria-label="Your photo">
           <span className="field-label">Your photo</span>
-          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={48} />
+          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} compact />
         </div>
-        <InvolvementPicker value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
+        <InvolvementPicker value={involved.involvement} note={involved.note} mark onChange={(next) => { setInvolved(next); setError(''); }} />
+        <TestNotice />
         {error && <p className="error">{error}</p>}
         <button className="btn primary" disabled={busy}>{busy ? 'Joining…' : 'Join circle'}</button>
         <button type="button" className="btn ghost" onClick={() => { setMode(null); setError(''); }}>Back</button>
@@ -145,10 +136,11 @@ export default function Welcome({
         <h1 className="welcome-title">EVIE</h1>
         <p className="welcome-sub">Event Video & Information Exchange</p>
       </header>
-      <p className="lead">Seizures, medications and daily care, in one record for everyone who looks after them.</p>
+      <p className="lead">One place to track seizures, medications and daily care, shared with everyone who helps.</p>
+      <TestNotice />
       {notice && <p className="notice" role="status">{notice}</p>}
       <button className="btn primary big" onClick={() => setMode('create')}>Start a care circle</button>
-      <button className="btn big" onClick={() => setMode('join')}>Join with a code</button>
+      <button className="btn big" onClick={() => setMode('join')}>Join a circle with a code</button>
       {error && <p className="error">{error}</p>}
       <div className="welcome-more">
         {email
@@ -158,13 +150,15 @@ export default function Welcome({
               {onSignOut && <button className="link-btn" onClick={onSignOut}>Sign out</button>}
             </div>
           )
-          : <button className="btn" onClick={handleGoogle} disabled={busy}>Continue with Google</button>}
+          : <GoogleButton onClick={handleGoogle} disabled={busy} />}
         <button className="btn ghost" onClick={handleDemo} disabled={busy}>{busy ? 'Please wait…' : 'Try a demo with sample data'}</button>
       </div>
       <div className="welcome-footer">
         {onPrivacy && <button className="link-btn" onClick={onPrivacy}>Privacy</button>}
+        <button className="link-btn" onClick={() => setContact(true)}>Contact</button>
         {onClearPhone && <button className="link-btn" onClick={onClearPhone}>Clear EVIE data from this phone</button>}
       </div>
+      {contact && <Feedback title="Contact" onClose={() => setContact(false)} />}
     </section>
   );
 }

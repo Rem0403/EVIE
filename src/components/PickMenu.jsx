@@ -6,8 +6,8 @@ import Icon from './Icon.jsx';
 // After beui.dev's Dropdown Menu and Multi Select (MIT License, © 2026 Saurabh Chauhan), redrawn in CSS under
 // "Pick menu" in styles.css. No search box: it would open the phone's keyboard over a short list.
 // The family can add choices of their own after "Other:". own lists them, onAdd(text) and onForget(text) change them. titleHidden: the title is only for screen readers, when a heading above asks already. closeOn: choices that
-// close the menu, because what the page then says can't wait.
-export default function PickMenu({ title, options, value, onChange, required = false, placeholder = 'Optional', own = [], onAdd, onForget, titleHidden = false, closeOn = [] }) {
+// close the menu, because what the page then says can't wait. mark: a red * after the title. icon: one at the start of the field.
+export default function PickMenu({ title, options, value, onChange, required = false, placeholder = 'Optional', own = [], onAdd, onForget, titleHidden = false, mark = false, icon, closeOn = [] }) {
   const [text, setText] = useState('');
   const [state, setState] = useState('closed'); // closed | open | closing (still folding away)
   const [place, setPlace] = useState(null); // where the menu goes, in the box
@@ -101,7 +101,7 @@ export default function PickMenu({ title, options, value, onChange, required = f
   finish.current = add;
   const choice = (key, label) => (
     <button key={key} type="button" role={multi ? 'menuitemcheckbox' : 'menuitemradio'} aria-checked={isOn(key)} tabIndex={-1}
-      onClick={() => choose(key)}>
+      data-kind={key} onClick={() => choose(key)}>
       {label}<Icon name="check" size={16} />
     </button>
   );
@@ -135,17 +135,18 @@ export default function PickMenu({ title, options, value, onChange, required = f
 
   return (
     <div ref={box} className="pick" data-state={state} onKeyDown={onKeyDown}>
-      <span id={`${id}-title`} className={titleHidden ? 'sr-only' : 'pick-title'}>{title}</span>
+      <span id={`${id}-title`} className={titleHidden ? 'sr-only' : `pick-title${mark ? ' req' : ''}`}>{title}</span>
       <div className="pick-field">
         {/* The button lies under the chips and fills the field; a tap on the chips, but not an ×, opens the menu too. */}
         <button ref={row} type="button" id={`${id}-row`} className="pick-row" aria-haspopup="menu" aria-expanded={open}
           aria-labelledby={`${id}-title ${id}-value`} aria-controls={open ? `${id}-menu` : undefined} onClick={toggle}>
+          {icon && <Icon name={icon} size={16} />}
           <span id={`${id}-value`} className={multi && picked ? 'sr-only' : picked ? 'pick-value' : 'pick-value muted'}>{picked || placeholder}</span>
         </button>
         {multi && (
           <div ref={chips} className="pick-chips" hidden={!value.length} onClick={(e) => { if (!e.target.closest('button')) toggle(e); }}>
             {value.map((key) => (
-              <span key={key} className="pick-chip">
+              <span key={key} className="pick-chip" data-kind={key}>
                 <span aria-hidden="true">{labelFor(key).replace(/ \(.*\)$/, '')}</span>
                 <button type="button" aria-label={`Remove ${labelFor(key)}`} onClick={() => { flip(key); focusRow(); }}><Icon name="x" size={14} /></button>
               </span>

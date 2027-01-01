@@ -4,6 +4,7 @@ import {
 import { db } from '../firebase.js';
 import { forgetMedia, hasPhoneMedia } from '../lib/entryMedia.js';
 import { capitalName } from '../lib/medicines.js';
+import { safeEntry } from '../lib/safeData.js';
 
 // createdAt: when it was logged (this phone's clock), apart from occurredAt, when it happened.
 // A dose marked missed at noon happened at 8 AM; "Since you last looked" goes by createdAt.
@@ -24,9 +25,9 @@ function toFirestore(entry) {
 
 function fromFirestore(snap) {
   const data = snap.data();
-  const out = { id: snap.id, ...data };
+  const times = Object.fromEntries(TIME_FIELDS.filter((key) => data[key]?.toMillis).map((key) => [key, data[key].toMillis()]));
+  const out = { ...safeEntry({ ...data, ...times }), id: snap.id };
   if (out.medName) out.medName = capitalName(out.medName); // as in circles.js
-  for (const key of TIME_FIELDS) if (data[key]?.toMillis) out[key] = data[key].toMillis();
   return out;
 }
 

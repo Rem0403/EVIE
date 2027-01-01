@@ -128,6 +128,59 @@ const fill = (text, meds) => {
 };
 const plan = (name, dose) => ({ name, dose, from: 'plan' });
 
+// Through the camera, a wide label's first letters fall outside the frame.
+it('knows the tablet when its first letter is cut off, and doesn’t offer the liquid instead', () => {
+  expect(read('LOBAZAM 10 MG TABLET\nNERIC FOR ONFI\nKE 1 TABLET BY MOUTH TWICE DAILY')).toBe('clobazam 10 mg Tab');
+  expect(read('EVETIRACETAM 500 MG TABLET\nNERIC FOR KEPPRA\nAKE 1 TABLET BY MOUTH TWICE DAILY')).toBe('levetiracetam 500 mg Tab');
+});
+
+// Seen on a real box, 2027-01-01: the l of ml was read as a capital I, and the liquid came out as a 1 mg tablet.
+it('never takes a liquid for a tablet, however the ml was read', () => {
+  for (const ml of ['ml', 'mL', 'mI', 'm1', 'm|']) {
+    expect(read(`60 ml\nRISPERIDONE\n1 mg/${ml}`)).toBe('risperidone 1 mg/ml Sol');
+    expect(read(`OXCARBAZEPINE 300 MG/5 ${ml}`)).toBe('oxcarbazepine 300 mg/5ml Susp');
+  }
+  for (const lost of ['/', '/?', '/ m', '/m?', '/mt', '/5', '/5 m?']) {
+    expect(read(`RISPERIDONE\n1 mg${lost}\nORION`)).toBe('risperidone ?');
+  }
+  expect(strengthsIn('200 mg/300 mg').map((p) => p.amount)).toEqual([200]); // two medicines in one tablet
+  expect(strengthsIn('500 mg/tablet').map((p) => p.amount)).toEqual([500]);
+});
+
+// Real manufacturer labels, 2027-01-01: the strength is written out, and was taken for a tablet's.
+it('reads "each mL contains" as a liquid', () => {
+  expect(read('Brivaracetam\nOral Solution\nEach mL contains 10 mg')).toBe('brivaracetam 10 mg/ml Sol');
+  expect(read('Oxcarbazepine\nOral Suspension, USP\n? mg/5 mL\nEach 5 mL contains\n300 mg oxcarbazepine, USP')).toBe('oxcarbazepine 300 mg/5ml Susp');
+  expect(read('Each mL contains: 5 mg lamotrigine\nLamlique\n(lamotrigine)\nOral Suspension\n5 mg/mL')).toBe('lamotrigine ?'); // not in the list
+  expect(read('Oxcarbazepine\nEach ? mL contains 300 mg')).toBe('oxcarbazepine ?');
+  expect(strengthsIn('Each tablet contains 10 mg')).toMatchObject([{ amount: 10, per: null }]);
+});
+
+it('always offers a brand that was read, not just its ingredients', () => {
+  for (const [brand, label] of [['Donnatal', 'Donnatal®\nHyoscyamine Sulfate, USP'], ['Donnatal', 'Donnatal\nPhenobarbital\nHyoscyamine\nElixir'],
+    ['Fioricet', 'Fioricet\nButalbital 50 mg\nAcetaminophen 300 mg\nCaffeine 40 mg\nCapsules']])
+    expect(readLabel(LIST, label).map((f) => f.entry.name)).toContain(brand);
+});
+
+it('takes a plain tablet over one for suspension when the label doesn’t say', () => {
+  expect(readLabel(LIST, 'LEVETIRACETAM.\nUSP 250 MG\n120TALETS')[0].entry.form).toBe('Oral Pill');
+});
+
+it('only distrusts a loose digit on the same line', () => {
+  expect(strengthsIn('M010060-00\n10 mg/mL')).toMatchObject([{ amount: 10, per: 1 }]);
+  expect(strengthsIn('2 5 mg')).toEqual([]);
+});
+
+it('takes a packet of powder for a powder, never a tablet', () => {
+  const [first] = readLabel(LIST, 'Vigabatrin\nfor Oral Solution\n500 mg\n1 Packet');
+  expect([first.entry.form, first.entry.strengths[first.strength]]).toEqual(['Oral Solution Powder', '500 mg Pwdr']);
+  expect(read('VIGABATRIN 500 MG TABLET')).toBe('vigabatrin 500 mg Tab');
+});
+
+it('knows a long-acting label with a letter misread', () => {
+  expect(read('Carbamazepine\nexiended-reléase tablets\n200 mg')).toMatch(/^carbamazepine XR /);
+});
+
 it('keeps the care plan’s name and dose for the same medicine, so the dose counts for the schedule', () => {
   expect(fill('LEVETIRACETAM 500 MG TABLET', [plan('Keppra', '1000 mg (2 × 500 mg tablets)')]))
     .toEqual({ name: 'Keppra', dose: '1000 mg (2 × 500 mg tablets)', count: 2, ml: '5' });

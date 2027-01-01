@@ -32,8 +32,8 @@ const LINED = ['med', 'sideeffect', 'behavior']; // labels beside their fields, 
 // What to do about the serious ones, from MedlinePlus's pages on levetiracetam, lamotrigine and phenytoin, which
 // all say the same (docs/DECISIONS.md). Change the words only with a source. The pattern finds the same thing typed after "Other:".
 const CALL_THE_DOCTOR = [
-  ['rash', /\b(rash|hives)/i, 'Rash: call their doctor immediately.'],
-  ['mood', /aggress|suicid|self.?harm|\b(hurt|harm|kill)(ing)? (him|her|them|my)sel/i, 'Aggression, or talk of hurting themselves: call their doctor right away.'],
+  ['rash', /\b(rash|hives)/i, 'Rash: call the doctor immediately.'],
+  ['mood', /aggress|suicid|self.?harm|\b(hurt|harm|kill)(ing)? (him|her|them|my)sel/i, 'Aggression, or talk of hurting themselves: call the doctor right away.'],
 ];
 
 // goals and goalId are for type 'goal': the goals to choose from, and the one to start on.
@@ -274,7 +274,7 @@ export default function QuickLog({ circle, me, type, entries, goals = [], goalId
           <div role="status" className="effect-calls">
             {CALL_THE_DOCTOR.filter(([key, typed]) => effects.some((e) => e === key || typed.test(e))).map(([key, , text]) => <p key={key} className="effect-call">{text}</p>)}
           </div>
-          <p className="muted small">Don’t stop or change a medicine without talking to their doctor.</p>
+          <p className="muted small">Don’t stop or change a medicine without talking to the doctor.</p>
           {planMeds.length > 0 && <PickMenu title="Medicine" options={planMeds.map((m) => [m, m])} value={effectMed} onChange={setEffectMed} />}
           <PickMenu title="Intensity" options={INTENSITY} value={intensity} onChange={setIntensity} />
         </>

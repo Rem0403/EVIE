@@ -163,7 +163,7 @@ export function reminderFingerprint(circle, choices) {
 // What's switched on to begin with. Caregivers: medicine times and their own shifts (a shift
 // whose name is theirs). Everyone else starts with nothing, as they may not give doses at all.
 export function defaultChoices(involvement, schedule = [], myName = '') {
-  if (involvement !== 'care') return { meds: false, check: false, followUps: false, shifts: [] };
+  if (!['care', 'self'].includes(involvement)) return { meds: false, check: false, followUps: false, shifts: [] };
   const me = myName.trim().toLowerCase();
   return {
     meds: true,

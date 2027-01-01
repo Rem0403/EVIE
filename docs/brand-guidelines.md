@@ -45,7 +45,7 @@ EVIE sounds like a calm, experienced friend who has done this before.
 
 | Moment | Tone | Example |
 |---|---|---|
-| During a seizure | Few words, direct, steady | "5 minutes. Follow their seizure plan. If you don't have one, call emergency services now." |
+| During a seizure | Few words, direct, steady | "5 minutes. Follow the seizure plan. If there isn't one, call emergency services now." |
 | Logging | Friendly, quick, everything optional | "Anything that might have set it off?" |
 | Errors | What happened, then what to do; never blame | "Couldn't save the photo on this phone. The note is saved without it." |
 | Medical or program facts | Factual, sourced, with a disclaimer | "US programs. Rules vary by state…" |
@@ -84,7 +84,7 @@ EVIE sounds like a calm, experienced friend who has done this before.
 
 Avoid the template look: no gradients, no glass or blur effects, no bento grids, no pastel icon circles, no big soft shadows, no stock illustrations or mascots.
 
-**Color: a neutral app with one purple signal.** Purple is the epilepsy awareness color (Purple Day, March 26), so purple means seizure and only seizure: the Start seizure button, seizure entries and the seizure card. The rest of the app is a warm neutral, so the purple stands out. Gold ("Au") is the autism color that many autistic advocates prefer; EVIE uses it for follow-ups and for things due. We deliberately avoid the red/yellow/blue/green puzzle-ribbon colors and any puzzle-piece imagery, which many autistic people reject.
+**Color: a neutral app with one purple signal.** Purple is the epilepsy awareness color (Purple Day, March 26), so purple means seizure and only seizure: seizure entries, the seizure card and, on Lavender, the Start seizure button and its timer (the other palettes give those their own color). The rest of the app is a warm neutral, so the purple stands out. Gold ("Au") is the autism color that many autistic advocates prefer; EVIE uses it for follow-ups and for things due. We deliberately avoid the red/yellow/blue/green puzzle-ribbon colors and any puzzle-piece imagery, which many autistic people reject.
 
 All values are tokens in `src/styles.css`. Contrast rules, in both themes:
 - Text is at least 4.5:1 on what it sits on (WCAG 1.4.3). Text on a color block is always full white or near-black.
@@ -95,7 +95,7 @@ All values are tokens in `src/styles.css`. Contrast rules, in both themes:
 |---|---|---|---|
 | Page, card | `--bg`, `--surface` | warm off-white / near-black (set per palette) | Layout |
 | Text, secondary | `--text`, `--muted` | #15121c, #5a5468 / #f4f2f8, #aaa3bb | All copy |
-| Start seizure | `--cta` / `--on-cta` | #7a3fc0 with white | The Start seizure button only |
+| Start seizure | `--cta` / `--on-cta` | White on #7a3fc0 (Lavender), #2b6fb8 (Soft blue), #35805a (Sage), #b8478c (Soft pink); near-black on tan #bf9b6b (Cream), with Stop outlined in `--cta-line`; the same in light and dark | The Start seizure button; Stop and the opening screen match it. The timer and the questions after it use a tint of it, with `--accent` for the time, bar and steps |
 | Hero block | `--hero` / `--on-hero` | deep neutral ink / white text (set per palette) | Who's with them, only while someone is |
 | Type tints | `--seizure-card`, `--sleep-card`, `--med-card` | light tints / deep tints, outline at 3:1 | Seizures, Sleep and Medications cards |
 | Gold | `--gold` | #e8c15a, dark text | Follow-ups; a dose that's due; active nav item (with a shape marker, not color alone) |
@@ -104,9 +104,9 @@ All values are tokens in `src/styles.css`. Contrast rules, in both themes:
 
 Note: the hero block is no longer purple, so purple is never used for anything that isn't a seizure. Tokens marked "set per palette" need new values in `styles.css`; check each one for 4.5:1 text and 3:1 outlines before shipping.
 
-**Palettes.** More → Appearance offers Warm neutral (default), Lavender, Soft blue, Sage and Soft pink, each in light and dark. (In the app today: Lavender is still the default, plus Cream, a cream page with a warm charcoal accent that turns cream in dark mode. Earth was removed on 2026-12-12.) They are a matter of taste: we don't claim any color lowers stress. A palette changes the page, cards, secondary text, links, the hero card and the nav bar only. Seizure purple, the emergency red, gold and the entry-type colors never change, so their meaning is the same for everyone in the circle. Every combination must pass the contrast rules above; re-check all 10 when any token changes.
+**Palettes.** More → Appearance offers Warm neutral (default), Lavender, Soft blue, Sage and Soft pink, each in light and dark. (In the app today: Lavender is still the default, plus Cream, a cream page with a warm charcoal accent that turns cream in dark mode. Earth was removed on 2026-12-12.) They are a matter of taste: we don't claim any color lowers stress. A palette changes the page, cards, secondary text, links, the hero card, the nav bar, the Start seizure button, and the timer and questions it opens. The purple of saved seizure entries, the emergency red, gold and the entry-type colors never change, so their meaning is the same for everyone in the circle. Every combination must pass the contrast rules above; re-check all 10 when any token changes.
 
-Rules: at most one hero block per screen. The Seizures, Sleep and Medications cards take a light tint of their entry type's color with an outline in that color, so each card matches its timeline entries; other cards stay neutral. Color is always paired with an icon or words. Purple is only ever the seizure color. The timeline's activity calendar shades days in the palette's own accent (purple on Lavender, warm charcoal on Cream, blue, green or pink on the others), or in the filtered type's own color when a filter is on. Lavender's purple calendar is a deliberate exception to "purple means seizure", chosen on 2026-12-12. Each shaded day's number sits on a small card-colored badge, so it reads at 4.5:1 on every shade, color and theme.
+Rules: at most one hero block per screen. The Seizures, Sleep and Medications cards take a light tint of their entry type's color with an outline in that color, so each card matches its timeline entries; other cards stay neutral. Color is always paired with an icon or words. Purple is only ever the seizure color. The timeline's activity calendar gives each day a dot for every kind of entry (seizures get a short bar, so they show without their color), or shades days in the color of the one kind filtered. Unfiltered years are shaded in neutral ink. Each shaded day's number sits on a small card-colored badge, so it reads at 4.5:1 on every shade, color and theme.
 
 **Type.** **Lexend** everywhere, with no serif fonts anywhere in the app. We chose it because its letters are clear and widely spaced, and it reads well at small sizes. We don't claim it is proven to help any group read better; the research on "accessible fonts" is mixed. It's bundled with the app (about 40 KB, no Google request, cached for offline use) and falls back to Verdana, then Arial.
 - **No serifs, italics, thin weights or decorative fonts.** Weights stay between 400 and 700.
@@ -114,7 +114,7 @@ Rules: at most one hero block per screen. The Seizures, Sleep and Medications ca
 - **No small all-caps.** Labels are in sentence case, at 14px (0.875rem) or larger.
 - **Sizes are in rem**, so they follow the phone's text size setting. Screen titles 2.125rem (34px) bold, section titles 1.25rem (20px) bold, card values 1.75rem (28px) bold, card labels 0.9375rem (15px) semibold.
 - **Text must scale.** Every screen still works with text at 200%: nothing is cut off or overlaps, and content scrolls instead of shrinking (WCAG 1.4.4 and 1.4.10).
-- **The running seizure timer fills one screen.** Cancel top left, away from Stop; the time in a purple-tinted card with a bar that fills toward 5 minutes, one line of guidance and the "Started earlier?" adjustments in the middle; Stop and Emergency info at the bottom, under the thumb. At default text size it fits without scrolling on the smallest supported iPhone, alert included. At larger text sizes it may scroll, but Stop and Emergency info stay pinned at the bottom.
+- **The running seizure timer fills one screen.** Cancel top left, away from Stop; the time in a card tinted with the palette's color (purple on Lavender) with a bar that fills toward 5 minutes, one line of guidance and the "Started earlier?" adjustments in the middle; Stop and Emergency info at the bottom, under the thumb. At default text size it fits without scrolling on the smallest supported iPhone, alert included. At larger text sizes it may scroll, but Stop and Emergency info stay pinned at the bottom.
 - **Each question after Stop fits one screen too,** with small cards on every phone: names only, 48px tall, seizure types two across (the i guide describes them). On tiny screens or with larger text or zoom, the screen measures itself and tightens until it fits (`lib/useFitScreen.js`). At very large text it scrolls instead of hiding answers. One question per step, never all four on one page: together they're over two screens tall. Save keeps its own corner, away from Skip and Next, and tap targets stay at least 44px.
 - **The seizure timer uses Verdana/Arial.** Lexend's digits vary in width, so a ticking clock in Lexend jiggles; Verdana's and Arial's are fixed-width.
 - **The PDF uses Helvetica.**
@@ -159,7 +159,7 @@ A card's size follows its state: a dose that's due is big; everything already lo
 - Support's Start here sections open one at a time with a plain height ease (320ms) and the chevron turns with it. The tapped header stays put while a section above it closes.
 - Loading shows three dots rising and falling in turn (1.4s cycle, movement only, never a brightness change), with a text label; they hold still under reduced motion.
 
-**Logo.** The welcome screen shows "EVIE" as a flat title in the seizure purple, with what it stands for underneath in plain gray (Event Video & Information Exchange), then one sentence and the two choices. No per-letter colors, icon bullets or logo tile. Inside the app the name isn't repeated; the home header starts with the circle's icon. The app icon is a placeholder (white "E" on purple, `public/icon.svg`); a final mark and PNG icons are still to be made.
+**Logo.** The welcome screen shows "EVIE" as a flat title in the seizure purple, with what it stands for underneath in plain gray (Event Video & Information Exchange), then one sentence and the two choices. No per-letter colors, icon bullets or logo tile. Inside the app the name isn't repeated; the home header starts with the circle's icon. The app icon is the brain and bolt in white on the seizure purple (`public/icon.svg`, with PNGs for phones and a simpler `favicon.svg` for browser tabs). The link preview (`og.png`) uses it too.
 
 **Mockups and screenshots.** Show real-looking content: a realistic day of logs, a dose that's due, a handoff. Never lorem ipsum, never perfect round numbers, never stock photos of smiling families.
 

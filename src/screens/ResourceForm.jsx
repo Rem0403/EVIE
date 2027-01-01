@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PhoneInput from '../components/PhoneInput.jsx';
 import ChipGroup from '../components/ChipGroup.jsx';
 import { cleanResource, EMPTY_RESOURCE, RESOURCE_CATEGORIES, RESOURCE_STATUS } from '../lib/resources.js';
 import { formatTime, dayLabel } from '../lib/format.js';
@@ -36,8 +37,8 @@ export default function ResourceForm({ circle, me, resource, prefill, onDone }) 
         <p className="muted small">Last updated by {resource.updatedByName || 'someone'}, {dayLabel(resource.updatedAt)} {formatTime(resource.updatedAt)}</p>
       )}
       <label>
-        Name
-        <input value={f.name} onChange={set('name')} maxLength={100} placeholder="e.g. Friday social club" />
+        <span className="req">Name</span>
+        <input aria-required="true" value={f.name} onChange={set('name')} maxLength={100} placeholder="e.g. Friday social club" />
       </label>
       <span className="field-label">Type</span>
       <ChipGroup options={RESOURCE_CATEGORIES} value={f.category} onChange={(category) => setF({ ...f, category })} />
@@ -53,7 +54,7 @@ export default function ResourceForm({ circle, me, resource, prefill, onDone }) 
       </label>
       <label>
         Phone (optional)
-        <input type="tel" value={f.phone} onChange={set('phone')} maxLength={40} />
+        <PhoneInput value={f.phone} onChange={(phone) => setF((all) => ({ ...all, phone }))} />
       </label>
       <label>
         Website (optional)

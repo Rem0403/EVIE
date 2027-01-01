@@ -70,6 +70,26 @@ describe('joining', () => {
   it('fails without proving the code', async () => {
     await assertFails(updateDoc(doc(as('eve'), 'circles/c1'), { memberIds: arrayUnion('eve') }));
   });
+  // Whoever is first in memberIds can remove people and delete the circle.
+  it('only ever adds you last, so a code can’t make you the one who started the circle', async () => {
+    const joinAs = (memberIds) => {
+      const db = as('eve');
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'circles/c1'), { memberIds });
+      batch.set(doc(db, 'circles/c1/members/eve'), { displayName: 'Eve', joinCode: CODE });
+      return batch.commit();
+    };
+    await assertFails(joinAs(['eve', 'alice', 'bob']));
+    await assertFails(joinAs(['alice', 'eve', 'bob']));
+    await assertFails(joinAs(['bob', 'alice', 'eve'])); // or hand it to someone else
+    await assertFails(joinAs(['alice', 'bob', 'bob', 'eve']));
+    await assertSucceeds(joinAs(['alice', 'bob', 'eve']));
+  });
+  // The first codes had 4 digits, few enough to try them all. The app stopped taking them; the rules must too.
+  it('refuses an old 4-digit code, even the right one', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), 'circles/c1'), { joinCode: 'EVIE-1234' }));
+    await assertFails(join(as('eve'), 'eve', 'EVIE-1234'));
+  });
   it('lets a member rejoin (same batch as a new join)', async () => {
     await assertSucceeds(join(as('bob'), 'bob', CODE));
   });
@@ -86,6 +106,7 @@ describe('how you’re involved', () => {
   it('saves each answer when joining', async () => {
     await assertSucceeds(joinWith('eve', { involvement: 'care' }));
     await assertSucceeds(joinWith('fay', { involvement: 'family' }));
+    await assertSucceeds(joinWith('hal', { involvement: 'self' }));
     await assertSucceeds(joinWith('gus', { involvement: 'other', involvementNote: 'Teacher' }));
   });
   it('keeps records without an answer valid', async () => {

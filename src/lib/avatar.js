@@ -15,7 +15,7 @@ export function isAllowedPhoto(photo) {
     && (JPEG_DATA_URL.test(photo) || GOOGLE_PHOTO_URL.test(photo)));
 }
 
-// Up to two letters for the circle shown when there's no photo, like Contacts: "Remy Jacob" -> "RJ".
+// Up to two letters for the circle shown when there's no photo, like Contacts: "Sam Lee" -> "SL".
 export function initials(name = '') {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;

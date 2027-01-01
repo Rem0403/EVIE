@@ -1,48 +1,42 @@
 import { useEffect, useRef, useState } from 'react';
 import { createCircle } from '../data/circles.js';
-import { cleanContacts, planIdError } from '../lib/careplan.js';
-import { cleanMeds } from '../lib/meds.js';
-import { photoChanges } from '../lib/medPhotos.js';
-import { saveMedPhotos } from '../data/medPhotos.js';
 import { withTimeout } from '../lib/timeout.js';
-import ContactsEditor, { blankContact } from '../components/ContactsEditor.jsx';
-import MedsEditor, { blankMed } from '../components/MedsEditor.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
 import Icon from '../components/Icon.jsx';
 import CircleIconPicker from '../components/CircleIconPicker.jsx';
 import { DEFAULT_ICON } from '../lib/circleIcon.js';
 import InvolvementPicker from '../components/InvolvementPicker.jsx';
-import { cleanInvolvement } from '../lib/involvement.js';
+import Tabs from '../components/Tabs.jsx';
+import { cleanEmergencyNumber, guessEmergencyNumber } from '../lib/emergencyNumber.js';
+import { cleanInvolvement, HELPER_OPTIONS } from '../lib/involvement.js';
 
 const NETWORK_TIMEOUT_MS = 15000;
-const STEPS = ['icon', 'names', 'team', 'meds'];
+const STEPS = ['icon', 'names'];
+const WHO = [['them', 'Someone else'], ['me', 'Me']];
 const OFFLINE = "You're offline. Connect to the internet and try again.";
 
 // The photo to save with a new member record. '' is saved only when a Google picture was offered
 // and turned down, so it isn't added back automatically; with nothing chosen, nothing is saved.
 export const photoToSave = (photo, googlePhoto) => photo || (googlePhoto ? '' : undefined);
 
-// A medication row counts once something is typed in it (every new row starts with an 8 AM time).
-const isFilled = (m) => [m.name, m.dose, m.purpose, m.notes, m.photoId].some((v) => v?.trim());
-
-// Starting a circle, one short step at a time: its icon, names, who helps care, daily medications.
-// Nothing is saved until the last step, so leaving halfway doesn't leave an empty circle behind.
-// Everything after the names can be skipped and added later in the care plan.
+// Starting a circle: its icon, then names. Nothing is saved until the end, so leaving halfway doesn't leave an
+// empty circle behind. Everything else is asked once the circle exists (screens/Onboarding.jsx).
 // googlePhoto: your Google picture, if signed in with Google; it's offered as your photo.
 export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
   const [step, setStep] = useState('icon');
   const [icon, setIcon] = useState(DEFAULT_ICON);
   const [name, setName] = useState('');
   const [personName, setPersonName] = useState('');
+  const [who, setWho] = useState('them');
+  const [emergencyNumber, setEmergencyNumber] = useState(guessEmergencyNumber);
   const [photo, setPhoto] = useState(googlePhoto);
   // Whoever starts a circle is usually caring for the person, so that answer comes chosen.
   const [involved, setInvolved] = useState({ involvement: 'care', note: '' });
-  const [contacts, setContacts] = useState(() => [blankContact()]);
-  const [meds, setMeds] = useState(() => [blankMed()]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const title = useRef(null);
-  const person = personName.trim();
+  const forSelf = who === 'me';
+  const person = (forSelf ? name : personName).trim();
 
   // Each step starts at the top, with its heading announced to screen readers.
   useEffect(() => {
@@ -55,24 +49,12 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
     setStep(next);
   }
 
-  function checkTeam(list) {
-    const [cleaned, err] = cleanContacts(list);
-    return err ? [null, err] : [cleaned, planIdError({}, [], cleaned)];
-  }
-
-  function nextFromTeam(e) {
+  async function create(e) {
     e.preventDefault();
-    const [, err] = checkTeam(contacts);
-    if (err) setError(err);
-    else go('meds');
-  }
-
-  async function create(medRows) {
-    const [cleanedContacts, contactErr] = checkTeam(contacts);
-    const [cleanedMeds, medErr] = cleanMeds(medRows.filter(isFilled));
-    const problem = contactErr || medErr || planIdError({}, cleanedMeds, []);
-    if (problem) {
-      setError(problem);
+    const [involvement, problem] = forSelf ? [{ involvement: 'self' }, ''] : cleanInvolvement(involved.involvement, involved.note);
+    const [number, numberProblem] = cleanEmergencyNumber(emergencyNumber);
+    if (problem || numberProblem) {
+      setError(problem || numberProblem);
       return;
     }
     if (!navigator.onLine) {
@@ -86,16 +68,14 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
         uid,
         displayName: name.trim(),
         personName: person,
-        profile: cleanedContacts.length ? { contacts: cleanedContacts } : undefined,
-        meds: cleanedMeds.length ? cleanedMeds : undefined,
         photo: photoToSave(photo, googlePhoto),
         icon: icon.icon,
         iconColor: icon.iconColor,
         iconPhoto: icon.iconPhoto || undefined,
-        involvement: cleanInvolvement(involved.involvement, involved.note)[0],
+        involvement,
+        emergencyNumber: number,
       }), NETWORK_TIMEOUT_MS);
-      saveMedPhotos(circle.id, uid, photoChanges([], medRows)); // the circle has to exist first
-      onCreated(circle, name.trim());
+      onCreated(circle, name.trim(), involvement.involvement);
     } catch (err) {
       console.error(err);
       setError("Couldn't create the circle. Check your connection and try again.");
@@ -121,56 +101,38 @@ export default function Setup({ uid, googlePhoto = '', onCreated, onCancel }) {
     );
   }
 
-  if (step === 'names') {
-    return (
-      <form className="stack log-lined" onSubmit={(e) => {
-        e.preventDefault();
-        const [, err] = cleanInvolvement(involved.involvement, involved.note);
-        if (err) setError(err);
-        else go('team');
-      }}>
-        {top(() => go('icon'))}
-        <h1 ref={title} tabIndex={-1}>Start a care circle</h1>
-        <label>
-          Your name
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Remy" required maxLength={30} />
-        </label>
-        <div className="lined-row" role="group" aria-label="Your photo">
-          <span className="field-label">Your photo</span>
-          <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} size={48} />
-        </div>
-        <label>
-          Who it’s for
-          <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder="Their first name" required maxLength={30} />
-        </label>
-        <InvolvementPicker value={involved.involvement} note={involved.note} onChange={(next) => { setInvolved(next); setError(''); }} />
-        {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Next</button>
-      </form>
-    );
-  }
-
-  if (step === 'team') {
-    return (
-      <form className="stack" onSubmit={nextFromTeam}>
-        {top(() => go('names'))}
-        <h1 ref={title} tabIndex={-1}>Who helps care for {person}?</h1>
-        <ContactsEditor contacts={contacts} onChange={setContacts} addLabel="+ Add someone" />
-        {error && <p className="error">{error}</p>}
-        <button className="btn primary big">Next</button>
-        <button type="button" className="btn ghost" onClick={() => { setContacts([]); go('meds'); }}>Skip for now</button>
-      </form>
-    );
-  }
-
   return (
-    <form className="stack" onSubmit={(e) => { e.preventDefault(); create(meds); }}>
-      {top(() => go('team'))}
-      <h1 ref={title} tabIndex={-1}>{person}’s daily medications</h1>
-      <MedsEditor meds={meds} onChange={setMeds} />
-      {error && <p className="error">{error}</p>}
+    <form className="stack log-lined setup-names" onSubmit={create}>
+      {top(() => go('icon'))}
+      <h1 ref={title} tabIndex={-1}>Start a care circle</h1>
+      <div className="who-row">
+        <span className="field-label" aria-hidden="true">Who it’s for</span>
+        <Tabs id="who" label="Who it’s for" options={WHO} value={who} onChange={(next) => { setWho(next); setError(''); }} radio />
+      </div>
+      {!forSelf && (
+        <label>
+          <span className="req">Their name</span>
+          <input value={personName} onChange={(e) => setPersonName(e.target.value)} placeholder="First name" required maxLength={30} />
+        </label>
+      )}
+      <label>
+        <span className="req">Your name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Sam" required maxLength={30} />
+      </label>
+      <div className="lined-row" role="group" aria-label="Your photo">
+        <span className="field-label">Your photo</span>
+        <PhotoPicker name={name} photo={photo} googlePhoto={googlePhoto} onChange={setPhoto} compact />
+      </div>
+      {!forSelf && (
+        <InvolvementPicker options={HELPER_OPTIONS} value={involved.involvement} note={involved.note}
+          onChange={(next) => { setInvolved(next); setError(''); }} />
+      )}
+      <label>
+        <span className="req">Emergency number</span>
+        <input type="tel" value={emergencyNumber} onChange={(e) => { setEmergencyNumber(e.target.value); setError(''); }} placeholder="e.g. 911" required maxLength={10} />
+      </label>
+      {error && <p className="error" role="alert">{error}</p>}
       <button className="btn primary big" disabled={busy}>{busy ? 'Creating…' : 'Create circle'}</button>
-      <button type="button" className="btn ghost" disabled={busy} onClick={() => create([])}>Skip and create circle</button>
     </form>
   );
 }

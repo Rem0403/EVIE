@@ -20,8 +20,18 @@ it('sends only the message and the version, then says thanks', async () => {
   expect(await screen.findByText('Thanks!')).toBeTruthy();
   const [url, { body }] = fetch.mock.calls[0];
   expect(url).toBe('https://script.example/exec');
-  expect(Object.keys(JSON.parse(body))).toEqual(['message', 'version']);
+  expect(Object.keys(JSON.parse(body))).toEqual(['message', 'version']); // no email address unless they type one
   expect(JSON.parse(body).message).toBe('Love the timer');
+});
+
+it('sends an email address to reply to when one is typed', async () => {
+  render(<Feedback title="Contact" onClose={vi.fn()} />);
+  expect(screen.getByRole('dialog', { name: 'Contact' })).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Your email, for a reply (optional)'), { target: { value: 'sam@example.com ' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Contact' }), { target: { value: 'A question' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  expect(await screen.findByText('Thanks!')).toBeTruthy();
+  expect(JSON.parse(fetch.mock.calls[0][1].body).replyTo).toBe('sam@example.com');
 });
 
 it('keeps the words when it can’t be sent, and refuses an ID number', async () => {

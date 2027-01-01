@@ -31,8 +31,8 @@ export default function GoalForm({ circle, me, goal, onDone }) {
     <form className="stack" onSubmit={save}>
       <h1>Edit goal</h1>
       <label>
-        Goal
-        <input value={f.title} onChange={set('title')} maxLength={120} placeholder="e.g. Ask for “more” with a word or sign" />
+        <span className="req">Goal</span>
+        <input aria-required="true" value={f.title} onChange={set('title')} maxLength={120} placeholder="e.g. Ask for “more” with a word or sign" />
       </label>
       <span className="field-label">Area</span>
       <ChipGroup options={GOAL_AREAS} value={f.area} onChange={(area) => setF({ ...f, area })} />

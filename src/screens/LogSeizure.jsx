@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ChipGroup from '../components/ChipGroup.jsx';
 import PickMenu from '../components/PickMenu.jsx';
 import { ownPicks } from '../lib/ownChoices.js';
-import { elapsedSec, formatClock, formatDuration, formatTime, labelOf, SEIZURE_AFTER, SEIZURE_TYPES, TRIGGERS } from '../lib/format.js';
+import { dayLabel, elapsedSec, formatClock, formatDuration, formatTime, fromLocalInput, labelOf, SEIZURE_AFTER, SEIZURE_TYPES, toLocalInput, TRIGGERS } from '../lib/format.js';
 import { validateClip } from '../lib/validate.js';
 import { clearSeizureDraft, loadSeizureDraft, saveSeizureDraft } from '../lib/seizureDraft.js';
 import { followTimer } from '../lib/timerNotice.js';
@@ -11,6 +11,7 @@ import { attachClip } from '../data/clips.js';
 import { LONG_SEIZURE_SEC } from '../lib/summary.js';
 import Icon from '../components/Icon.jsx';
 import SeizureInfo from '../components/SeizureInfo.jsx';
+import { emergencyNumberOf } from '../lib/emergencyNumber.js';
 import EmergencyInfo from '../components/EmergencyInfo.jsx';
 import { useFitScreen } from '../lib/useFitScreen.js';
 import { useEscape } from '../lib/useEscape.js';
@@ -25,10 +26,15 @@ const AFTER = [[ASLEEP, 'Happened while asleep'], ...SEIZURE_AFTER];
 const CALL_NOW = ['breathing', 'wont_wake'];
 const CHECK_PLAN = ['hurt', 'weak'];
 
-export default function LogSeizure({ circle, me, onDone }) {
-  const [draft] = useState(loadSeizureDraft);
+// past: one that's over already, logged later. It asks when it was instead of timing it, then the same questions.
+// forSelf: the person logging is who the circle is for.
+export default function LogSeizure({ circle, me, past = false, forSelf = false, onDone }) {
+  const [draft] = useState(loadSeizureDraft); // one that isn't saved yet always comes back first
+  const [isPast] = useState(() => (draft ? !!draft.past : past));
+  const [asking, setAsking] = useState(isPast && !draft); // when it was
   const [startMs, setStartMs] = useState(() => draft?.startMs ?? Date.now());
-  const [stopMs, setStopMs] = useState(draft?.stopMs ?? null);
+  const [stopMs, setStopMs] = useState(() => draft?.stopMs ?? (isPast ? startMs : null));
+  const [untimed, setUntimed] = useState(draft?.untimed ?? false); // a past one nobody knows the length of
   const [now, setNow] = useState(() => Date.now());
   const saving = useRef(false);
 
@@ -59,15 +65,17 @@ export default function LogSeizure({ circle, me, onDone }) {
   }, [stopMs]);
 
   useEffect(() => {
-    if (!saving.current) saveSeizureDraft({ startMs, stopMs, step, seizureType, rescue, triggers, after, note });
-  }, [startMs, stopMs, step, seizureType, rescue, triggers, after, note]);
+    if (!saving.current && !asking) saveSeizureDraft({ past: isPast, untimed, startMs, stopMs, step, seizureType, rescue, triggers, after, note });
+  }, [asking, untimed, startMs, stopMs, step, seizureType, rescue, triggers, after, note]);
 
   // Move focus to each step's question so screen readers announce it.
   useEffect(() => {
     stepHeading.current?.focus();
-  }, [step, stopMs]);
+  }, [step, stopMs, asking]);
 
   const elapsed = elapsedSec(startMs, stopMs ?? now);
+  const mayNeedHelp = !isPast || Date.now() - startMs < 24 * 3600 * 1000; // no “call now” about last week
+  const lasted = untimed ? undefined : elapsed;
   const overLimit = elapsed >= LONG_SEIZURE_SEC;
 
   // Vibrate once, as the limit is crossed (not again after Stop or Resume).
@@ -124,7 +132,7 @@ export default function LogSeizure({ circle, me, onDone }) {
     const id = addEntry(circle.id, {
       type: 'seizure',
       occurredAt: startMs,
-      durationSec: elapsed,
+      durationSec: lasted,
       seizureType: seizureType || 'unknown',
       triggers,
       rescueMedGiven: rescue === true,
@@ -150,6 +158,18 @@ export default function LogSeizure({ circle, me, onDone }) {
     }
   }
 
+  if (asking) {
+    return (
+      <PastSeizure startMs={startMs} lasted={lasted || null} heading={stepHeading} onCancel={loadSeizureDraft() ? cancel : onDone}
+        onNext={(start, sec) => {
+          setStartMs(start);
+          setStopMs(start + (sec || 0) * 1000);
+          setUntimed(!sec);
+          setAsking(false);
+        }} />
+    );
+  }
+
   if (!stopMs) {
     return (
       // Laid out like the iPhone Stopwatch: Cancel up top, away from Stop; the time in the middle;
@@ -168,10 +188,10 @@ export default function LogSeizure({ circle, me, onDone }) {
             {overLimit
               ? (
                 <p className="run-alert" role="alert">
-                  5 minutes. Follow their seizure plan. If you don’t have one, call emergency services now.
+                  5 minutes. Follow the seizure plan. If there isn’t one, call emergency services now.
                 </p>
               )
-              : <p className="hint">Stay with them and note what you see.</p>}
+              : <p className="hint">Stay close and note what you see.</p>}
           </div>
           <div className="run-adjust" role="group" aria-label="Started earlier?">
             <span className="hint small" aria-hidden="true">Started earlier?</span>
@@ -240,6 +260,7 @@ export default function LogSeizure({ circle, me, onDone }) {
     [4, 'Notes', note.trim(), !!note.trim()],
     [4, 'Video clip', file?.name, !!file],
   ].filter(([n, , , answered]) => n !== step && (answered || n < step));
+  const afterTitle = forSelf ? (isPast ? 'How were you after?' : 'How are you now?') : isPast ? 'How were they after?' : 'How are they now?';
   const heading = (text) => <h1 ref={stepHeading} tabIndex={-1}>{text}</h1>;
 
   return (
@@ -248,7 +269,9 @@ export default function LogSeizure({ circle, me, onDone }) {
       <div className="spread">
         {step > 1
           ? <button className="btn ghost small" onClick={() => setStep(step - 1)}><Icon name="back" size={16} />Back</button>
-          : <button className="btn small" onClick={() => setStopMs(null)}>Resume</button>}
+          : isPast
+            ? <button className="btn ghost small" onClick={() => setAsking(true)}><Icon name="back" size={16} />Back</button>
+            : <button className="btn small" onClick={() => setStopMs(null)}>Resume</button>}
         <span className="muted small">Step {step} of {STEPS}</span>
         <button className="btn ghost small" onClick={cancel}>Discard</button>
       </div>
@@ -257,8 +280,8 @@ export default function LogSeizure({ circle, me, onDone }) {
       </span>
       <div className="summary-card feature tint-seizure seizure-recap">
         <div className="spread">
-          <span className="card-label tc-seizure"><Icon name="seizure" size={20} /><span>Seizure · {formatDuration(elapsed)}</span></span>
-          <span className="card-time">{formatTime(startMs)}</span>
+          <span className="card-label tc-seizure"><Icon name="seizure" size={20} /><span>Seizure · {formatDuration(lasted)}</span></span>
+          <span className="card-time">{isPast && `${dayLabel(startMs)}, `}{formatTime(startMs)}</span>
         </div>
         {answers.length > 0 && (
           <ul className="recap-list" aria-label="Your answers so far">
@@ -320,17 +343,17 @@ export default function LogSeizure({ circle, me, onDone }) {
 
         {step === 4 && (
           <>
-            {heading('How are they now?')}
-            <PickMenu title="How are they now?" titleHidden placeholder="Choose" options={AFTER} value={after} onChange={setAfter} closeOn={[...CALL_NOW, ...CHECK_PLAN]}
+            {heading(afterTitle)}
+            <PickMenu title={afterTitle} titleHidden placeholder="Choose" options={AFTER} value={after} onChange={setAfter} closeOn={[...CALL_NOW, ...CHECK_PLAN]}
               {...ownPicks(circle, 'seizureAfter', after, setAfter, setAfterError)} />
             {afterError && <p className="error">{afterError}</p>}
-            {after.some((k) => CALL_NOW.includes(k)) ? (
+            {!mayNeedHelp ? null : after.some((k) => CALL_NOW.includes(k)) ? (
               <div className="after-call" role="alert">
                 <span className="effect-call">Call emergency services now.</span>
-                <a className="btn danger small" href="tel:911">Call 911</a>
+                <a className="btn danger small" href={`tel:${emergencyNumberOf(circle)}`}>Call {emergencyNumberOf(circle)}</a>
               </div>
             ) : after.some((k) => CHECK_PLAN.includes(k)) && (
-              <p className="effect-call" role="alert">Follow their seizure plan. If you don’t have one, call emergency services now.</p>
+              <p className="effect-call" role="alert">Follow the seizure plan. If there isn’t one, call emergency services now.</p>
             )}
             <label>
               Notes (optional)
@@ -356,5 +379,42 @@ export default function LogSeizure({ circle, me, onDone }) {
 
       {showInfo && <SeizureInfo onClose={() => setShowInfo(false)} />}
     </section>
+  );
+}
+
+// When a past seizure started, and about how long it lasted if anyone knows. onNext(startMs, seconds, 0 if unknown).
+function PastSeizure({ startMs, lasted, heading, onCancel, onNext }) {
+  const [when, setWhen] = useState(() => toLocalInput(startMs));
+  const [min, setMin] = useState(lasted ? String(Math.floor(lasted / 60)) : '');
+  const [sec, setSec] = useState(lasted ? String(lasted % 60) : '');
+  const [error, setError] = useState('');
+
+  function next(e) {
+    e.preventDefault();
+    const start = fromLocalInput(when);
+    const length = Number(min) * 60 + Number(sec);
+    if (!start) setError('Enter a valid time.');
+    else if (start + length * 1000 > Date.now()) setError("It can't end in the future.");
+    else onNext(start, length);
+  }
+
+  return (
+    <form className="stack" onSubmit={next}>
+      <h1 ref={heading} tabIndex={-1}>Log a past seizure</h1>
+      <label>
+        <span className="req">Started</span>
+        <span className="when-box"><input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} /></span>
+      </label>
+      <div className="lined-row" role="group" aria-label="Lasted about">
+        <span className="field-label">Lasted about</span>
+        <div className="lasted">
+          <input type="number" inputMode="numeric" min={0} max={600} aria-label="Minutes" value={min} onChange={(e) => setMin(e.target.value)} /><span aria-hidden="true">min</span>
+          <input type="number" inputMode="numeric" min={0} max={59} aria-label="Seconds" value={sec} onChange={(e) => setSec(e.target.value)} /><span aria-hidden="true">sec</span>
+        </div>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <button className="btn primary big">Next</button>
+      <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
+    </form>
   );
 }

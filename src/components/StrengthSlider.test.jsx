@@ -60,21 +60,11 @@ it('labels all 4 stops where there is room, marking the ones a narrow phone drop
   expect(labels.map((l) => l.dataset.end)).toEqual(['start', undefined, undefined, 'end']);
 });
 
-it('with more than 4 stops, labels only the first, the last and the selected one', () => {
+it('with more than 4 stops, labels only the ends: the selected one is named above', () => {
   const five = ['1 mg Tab', '2 mg Tab', '3 mg Tab', '4 mg Tab', '5 mg Tab'];
   const { container } = show(2, vi.fn(), five);
-  expect([...container.querySelectorAll('.strength-stop')].map((l) => l.textContent)).toEqual(['1 mg', '3 mg', '5 mg']);
-});
-
-it('with more than 6 stops, labels only the first, the last and the selected one', () => {
-  const many = ['1 mg Tab', '2 mg Tab', '3 mg Tab', '4 mg Tab', '5 mg Tab', '6 mg Tab', '7 mg Tab'];
-  let { container } = show(3, vi.fn(), many);
-  const shown = () => [...container.querySelectorAll('.strength-stop')].map((l) => l.textContent);
-  expect(shown()).toEqual(['1 mg', '4 mg', '7 mg']);
-  cleanup();
-  // A selected stop next to an end would print on top of the end's label, so that end label steps aside.
-  ({ container } = show(1, vi.fn(), many));
-  expect(shown()).toEqual(['2 mg', '7 mg']);
+  expect([...container.querySelectorAll('.strength-stop')].map((l) => l.textContent)).toEqual(['1 mg', '5 mg']);
+  expect(container.querySelector('.strength-value').textContent).toBe('3 mg Tab');
 });
 
 it('shows a single strength as text, with no slider', () => {

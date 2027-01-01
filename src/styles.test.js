@@ -43,7 +43,6 @@ const rule = (sel) => {
 it('shades the activity calendar with --heat (a type color or neutral ink), never the accent purple', () => {
   for (const l of [1, 2, 3]) expect(rule(`.heat-${l}`)).toMatch(/var\(--heat\)/);
   expect(rule('.heat-4')).toMatch(/var\(--heat\)/);
-  expect(css).toMatch(/\.heat-all \{[^}]*--heat: var\(--palette-heat\)/);
   expect(css).toMatch(/\.heat-seizure \{[^}]*--heat: var\(--seizure\)/);
 });
 
@@ -74,9 +73,8 @@ it('puts each shaded day’s number on the card color, so it reads at 4.5:1 on e
   expect(css).not.toMatch(/\.cal-day\.heat-3, \.cal-day\.heat-4 \{/); // no per-shade text color guesses
 });
 
-it('shades the unfiltered calendar in every palette’s own accent, purple on Lavender', () => {
-  expect(css).toMatch(/:root \{ --palette-heat: var\(--accent\); \}/);
-  expect(css).not.toMatch(/--palette-heat: var\(--text\)/);
+it('shades the unfiltered calendar in neutral ink, so purple only ever means seizures', () => {
+  expect(rule('.heat-all')).toMatch(/--heat: var\(--muted\)/);
 });
 
 it('has no Earth palette any more', () => {
@@ -149,4 +147,48 @@ it('gives Dark chosen in EVIE exactly the colors a dark phone gets', () => {
   const phone = tokens('@media (prefers-color-scheme: dark) {\n  :root:not([data-theme="light"]) {');
   expect(phone).toContain('--shadow-ink: #000000');
   expect(tokens('\n:root[data-theme="dark"] {')).toEqual(phone);
+});
+
+const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+const value = (block, name) => block.match(new RegExp(`${name}: (#[0-9a-f]{6})`))?.[1];
+
+it('gives the Seizure button its own color in every palette, easy to read and easy to find', () => {
+  const root = css.split(':root {')[1].split('}')[0];
+  const darkRoot = css.split(':root[data-theme="dark"] {')[1].split('}')[0];
+  const sets = [[value(root, '--cta'), value(root, '--on-cta'), value(root, '--cta'), value(root, '--bg'), value(darkRoot, '--bg')]];
+  for (const p of ['cream', 'blue', 'green', 'pink']) {
+    const day = css.split(`:root[data-palette="${p}"] {`)[1].split('}')[0];
+    const night = css.split(`:root[data-palette="${p}"][data-theme="dark"] {`)[1].split('}')[0];
+    expect(value(night, '--cta')).toBeUndefined(); // one color, light and dark
+    const cta = value(day, '--cta');
+    sets.push([cta, value(day, '--on-cta') ?? value(root, '--on-cta'), value(day, '--cta-line') ?? cta, value(day, '--bg'), value(night, '--bg')]);
+  }
+  expect(new Set(sets.map(([cta]) => cta)).size).toBe(5);
+  for (const [cta, text, edge, page, darkPage] of sets) {
+    expect(contrast(cta, text)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(edge, page)).toBeGreaterThanOrEqual(3);
+    expect(contrast(cta, darkPage)).toBeGreaterThanOrEqual(3);
+  }
+  expect(root).toMatch(/--seizure-fill: var\(--cta\)/); // Stop and the opening screen follow it
+  expect(css).toMatch(/\.stop-btn \{[^}]*border-color: var\(--cta-line, var\(--seizure-fill\)\); color: var\(--on-cta\)/);
+});
+
+it('matches the timer and its questions to the palette, easy to read in light and dark', () => {
+  const scope = css.split(':root[data-palette] :is(.seizure-run, .seizure-form, .info-btn) {')[1].split('}')[0];
+  expect(scope).toMatch(/--seizure: var\(--accent\); --brand: var\(--accent\);/);
+  const share = Number(scope.match(/--seizure-card: color-mix\(in srgb, var\(--cta\) (\d+)%, var\(--surface\)\)/)[1]) / 100;
+  const mix = (a, b) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+  const ink = { day: value(css.split(':root {')[1].split('}')[0], '--text'), night: value(css.split(':root[data-theme="dark"] {')[1].split('}')[0], '--text') };
+  for (const p of ['cream', 'blue', 'green', 'pink']) {
+    const day = css.split(`:root[data-palette="${p}"] {`)[1].split('}')[0];
+    const night = css.split(`:root[data-palette="${p}"][data-theme="dark"] {`)[1].split('}')[0];
+    for (const [name, set] of Object.entries({ day, night })) {
+      const card = mix(value(day, '--cta'), value(set, '--surface'));
+      for (const color of [ink[name], value(set, '--muted'), value(set, '--accent')]) expect(contrast(color, card), `${p} ${name} ${color} on ${card}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(value(set, '--accent'), value(set, '--bg')), `${p} ${name} steps`).toBeGreaterThanOrEqual(3);
+    }
+  }
 });

@@ -1,70 +1,86 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { openReader, readText } from './ocr.js';
+import { CLOSER, openReader, QUICK, readText } from './ocr.js';
 
-// The engine itself is the real tesseract.js in the app; here it "sees" whatever `looks` says.
-const worker = { setParameters: vi.fn(async () => {}), recognize: vi.fn(), terminate: vi.fn() };
-const createWorker = vi.fn(async () => worker);
-vi.mock('tesseract.js', () => ({ createWorker: (...args) => createWorker(...args) }));
+// The worker runs the real models in the app; here it "sees" whatever `looks` says. null: it never answers.
+let workers;
+let looks;
+let opening;
+class FakeWorker {
+  constructor() {
+    workers.push(this);
+    this.asked = [];
+    this.terminate = vi.fn();
+    queueMicrotask(() => opening(this));
+  }
 
-const page = (...lines) => ({ data: { blocks: [{ paragraphs: [{ lines: lines.map((line) => ({
-  words: line.split(' ').map((w) => (w.endsWith('~') ? { text: w.slice(0, -1), confidence: 40 } : { text: w, confidence: 90 })),
-})) }] }] } });
+  postMessage({ id, side, size }) {
+    this.asked.push([side, size]);
+    const seen = looks.shift();
+    if (seen !== null) queueMicrotask(() => this.onmessage({ data: { id, ...(seen instanceof Error ? { failed: seen.message } : { text: seen }) } }));
+  }
+}
+const picture = { width: 2, getContext: () => ({ getImageData: () => ({ data: new Uint8ClampedArray(16) }) }) };
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  worker.recognize.mockReset();
-  createWorker.mockImplementation(async () => worker);
+  workers = [];
+  looks = [];
+  opening = (w) => w.onmessage({ data: { ready: true } });
+  vi.stubGlobal('Worker', FakeWorker);
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it('stops at the first look when that’s enough', async () => {
-  worker.recognize.mockResolvedValueOnce(page('LEVETIRACETAM 500 MG', 'TABLET'));
+  looks = ['LEVETIRACETAM 500 MG\nTABLET\n'];
   const found = vi.fn(() => true);
-  await readText('canvas', found);
+  await readText(picture, found);
   expect(found.mock.calls).toEqual([['LEVETIRACETAM 500 MG\nTABLET\n']]);
-  expect(worker.terminate).toHaveBeenCalledTimes(1);
+  expect(workers[0].terminate).toHaveBeenCalledTimes(1);
 });
 
-it('looks again if not, and judges both looks together', async () => {
-  worker.recognize.mockResolvedValueOnce(page('LEVETIRACETAM')).mockResolvedValueOnce(page('500 MG'));
+it('looks again, closer, if not, and judges both looks together', async () => {
+  looks = ['LEVETIRACETAM\n', '500 MG\n'];
   const found = vi.fn(() => false);
-  await readText('canvas', found);
-  expect(found).toHaveBeenCalledTimes(2);
+  await readText(picture, found);
   expect(found).toHaveBeenLastCalledWith('LEVETIRACETAM\n500 MG\n');
-  expect(worker.setParameters.mock.calls.map(([p]) => p.thresholding_method)).toEqual(['0', '2']);
-});
-
-it('leaves out numbers it isn’t sure of, but keeps unsure words', async () => {
-  worker.recognize.mockResolvedValue(page('KEPPRA~ 750~ MG'));
-  const found = vi.fn(() => true);
-  await readText('canvas', found);
-  expect(found).toHaveBeenCalledWith('KEPPRA ? MG\n');
+  expect(workers[0].asked).toEqual([[2, QUICK], [2, CLOSER]]);
 });
 
 it('gives up on a photo that takes too long, keeping what it already read', async () => {
   vi.useFakeTimers();
-  worker.recognize.mockResolvedValueOnce(page('KEPPRA')).mockReturnValueOnce(new Promise(() => {}));
+  looks = ['KEPPRA\n', null];
   const found = vi.fn(() => false);
-  const reading = readText('canvas', found);
+  const reading = readText(picture, found);
   await vi.advanceTimersByTimeAsync(25000);
   await reading;
   expect(found.mock.calls).toEqual([['KEPPRA\n']]);
-  expect(worker.terminate).toHaveBeenCalledTimes(1); // or it would go on using the phone's battery
+  expect(workers[0].terminate).toHaveBeenCalledTimes(1); // or it would go on using the phone's battery
 });
 
 it('stays open for one look after another, until it’s closed', async () => {
-  worker.recognize.mockResolvedValueOnce(page('KEPPRA')).mockResolvedValueOnce(page('500 MG'));
+  looks = ['KEPPRA\n', '500 MG\n'];
   const reader = await openReader();
-  expect(await reader.look('one', '0')).toBe('KEPPRA\n');
-  expect(await reader.look('two', '2')).toBe('500 MG\n');
-  expect(createWorker).toHaveBeenCalledTimes(1);
-  expect(worker.terminate).not.toHaveBeenCalled();
-  await reader.close();
-  expect(worker.terminate).toHaveBeenCalledTimes(1);
+  expect(await reader.look(picture)).toBe('KEPPRA\n');
+  expect(await reader.look(picture, CLOSER)).toBe('500 MG\n');
+  expect(workers).toHaveLength(1);
+  expect(workers[0].terminate).not.toHaveBeenCalled();
+  reader.close();
+  expect(workers[0].terminate).toHaveBeenCalledTimes(1);
 });
 
-it('says so when the reader can’t be downloaded', async () => {
-  createWorker.mockRejectedValue(new Error('offline'));
-  await expect(readText('canvas', vi.fn())).rejects.toThrow('offline');
+it('says so when the reader can’t be downloaded, or can’t run on this phone', async () => {
+  opening = (w) => w.onmessage({ data: { failed: 'No engine.wasm.gz' } });
+  await expect(readText(picture, vi.fn())).rejects.toThrow('No engine.wasm.gz');
+  opening = (w) => w.onerror({ message: 'no workers here' });
+  await expect(openReader()).rejects.toThrow('no workers here');
+  expect(workers.map((w) => w.terminate.mock.calls.length)).toEqual([1, 1]);
+});
+
+it('says so when it breaks partway', async () => {
+  looks = [new Error('out of memory'), null];
+  await expect(readText(picture, vi.fn())).rejects.toThrow('out of memory');
+  const reader = await openReader();
+  const look = reader.look(picture);
+  workers[1].onerror({ message: 'crashed' });
+  await expect(look).rejects.toThrow('crashed');
 });

@@ -234,8 +234,8 @@ export default function MedicinePicker({ name, dose, onChange, idBase, photo = '
         </>
       )}
       {!doseOnly && <label>
-        Medication
-        <input
+        <span className="req">Medication</span>
+        <input aria-required="true"
           id={`${idBase}-name`} role="combobox" aria-autocomplete="list" aria-expanded={showList} aria-controls={listId}
           aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
           value={name} placeholder="e.g. Keppra" maxLength={100} autoComplete="off"

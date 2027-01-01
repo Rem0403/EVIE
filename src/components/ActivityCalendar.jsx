@@ -1,23 +1,27 @@
 import { useMemo, useRef } from 'react';
-import { dayCounts, maxCount, monthGrid, monthTitle, yearGrid } from '../lib/heatCalendar.js';
+import { dayCounts, dayKinds, ENTRY_KINDS, maxCount, monthGrid, monthTitle, yearGrid } from '../lib/heatCalendar.js';
 import { swipeHandlers } from '../lib/swipe.js';
 import Icon from './Icon.jsx';
 import Tabs, { tabPanelProps } from './Tabs.jsx';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const dayLabel = (ms, n) =>
-  `${new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}: ${n} ${n === 1 ? 'entry' : 'entries'}`;
+const KIND_NAME = Object.fromEntries(ENTRY_KINDS);
+const dayLabel = (ms, n, kinds) =>
+  `${new Date(ms).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}: ${n} ${n === 1 ? 'entry' : 'entries'}`
+  + (kinds.length ? ` (${kinds.map((k) => KIND_NAME[k]).join(', ')})` : '');
 const total = (m) => m.weeks.flat().reduce((n, c) => n + (c ? c.count : 0), 0);
 
-// The timeline as a calendar: a month page (dates, each day shaded by how busy it was) or a year
-// of small months. Swipe sideways or use ‹ › to move. Busier days are a stronger shade of the
-// filtered type's own color (`type`), or a neutral ink when nothing is filtered: purple only ever
-// means seizures. Still on purpose: pages switch with a short fade, nothing slides or pulses.
+// The timeline as a calendar: a month page or a year of small months. Swipe sideways or use ‹ › to move. With one
+// kind of entry (`type`), busier days are a stronger shade of its color. Otherwise a month's days have a dot in the
+// color of each kind logged, and a year is shaded in neutral ink: purple only ever means seizures. Still on purpose: pages switch with a short fade, nothing slides or pulses.
 export default function ActivityCalendar({
   entries, now, firstDay, view, cursor, canPrev, canNext, onPrev, onNext, onView, onPickDay, onPickMonth,
   selected = null, loading = false, type = null,
 }) {
   const counts = useMemo(() => dayCounts(entries), [entries]);
+  const kinds = useMemo(() => (type ? new Map() : dayKinds(entries)), [entries, type]);
+  const dots = view === 'month' && !type;
+  let present = []; // the kinds on this month's page, for the key under it
   // One swipe tracker for the component's life (a re-render mid-swipe must not forget where it began);
   // it reads the latest moves and limits through a ref.
   const moves = useRef(null);
@@ -31,16 +35,21 @@ export default function ActivityCalendar({
   if (view === 'month') {
     const max = maxCount(counts, new Date(cursor.year, cursor.month, 1).getTime(), new Date(cursor.year, cursor.month + 1, 0).getTime());
     const grid = monthGrid(cursor.year, cursor.month, { counts, firstDay, now, max });
+    const here = grid.weeks.flat().flatMap((c) => (c?.count && kinds.get(c.date)) || []);
+    present = ENTRY_KINDS.filter(([k]) => here.includes(k));
     body = (
       <div className="cal-month">
         {WEEKDAYS.map((w, i) => <span key={i} className="cal-weekday" aria-hidden="true">{w}</span>)}
         {grid.weeks.flat().map((c, i) => {
           if (!c) return <span key={`pad-${i}`} aria-hidden="true" />;
-          const cls = `cal-day heat-${c.inRange ? c.level : 'out'}${c.isToday ? ' today' : ''}${c.date === selected ? ' selected' : ''}`;
+          const cls = `cal-day ${c.inRange && dots ? (c.count ? 'has-dots' : '') : `heat-${c.inRange ? c.level : 'out'}`}${c.isToday ? ' today' : ''}${c.date === selected ? ' selected' : ''}`;
           if (!c.count) return <span key={c.date} className={cls} aria-current={c.isToday ? 'date' : undefined}>{c.day}</span>;
           return (
             <button key={c.date} type="button" className={cls} aria-current={c.isToday ? 'date' : undefined}
-              aria-label={dayLabel(c.date, c.count)} onClick={() => onPickDay(c.date)}><span className="cal-num">{c.day}</span></button>
+              aria-label={dayLabel(c.date, c.count, kinds.get(c.date) || [])} onClick={() => onPickDay(c.date)}>
+              <span className="cal-num">{c.day}</span>
+              {dots && <span className="cal-dots" aria-hidden="true">{kinds.get(c.date).map((k) => <span key={k} data-kind={k} />)}</span>}
+            </button>
           );
         })}
       </div>
@@ -78,11 +87,15 @@ export default function ActivityCalendar({
       </div>
       {loading && <p className="muted small cal-loading" role="status">Loading…</p>}
       </div>
-      <div className="heat-legend" aria-hidden="true">
-        <span>Less</span>
-        {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`heat-cell heat-${l}`} />)}
-        <span>More</span>
-      </div>
+      {dots ? (
+        <div className="kind-legend" aria-hidden="true">{present.map(([k, label]) => <span key={k} data-kind={k}>{label}</span>)}</div>
+      ) : (
+        <div className="heat-legend" aria-hidden="true">
+          <span>Less</span>
+          {[0, 1, 2, 3, 4].map((l) => <span key={l} className={`heat-cell heat-${l}`} />)}
+          <span>More</span>
+        </div>
+      )}
     </div>
   );
 }

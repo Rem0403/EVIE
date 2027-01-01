@@ -26,7 +26,7 @@ describe('seizureStats', () => {
   });
   it('treats missing duration and type as 0 / unknown', () => {
     expect(seizureStats([{ type: 'seizure', occurredAt: at(20, 7) }])).toEqual({
-      count: 1, avgDurationSec: 0, maxDurationSec: 0, rescueCount: 0, byType: { unknown: 1 },
+      count: 1, avgDurationSec: null, maxDurationSec: null, rescueCount: 0, byType: { unknown: 1 },
     });
   });
 });

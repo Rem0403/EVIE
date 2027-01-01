@@ -3,6 +3,7 @@ import ChipGroup from '../components/ChipGroup.jsx';
 import { COMMUNICATION, DIAGNOSES, fromLocalInput, toLocalInput } from '../lib/format.js';
 import { cleanMeds } from '../lib/meds.js';
 import { cleanContacts, planIdError } from '../lib/careplan.js';
+import { cleanEmergencyNumber, emergencyNumberOf } from '../lib/emergencyNumber.js';
 import { updateCircle } from '../data/circles.js';
 import { saveCircleWithEntries } from '../data/entries.js';
 import { droppedSupply } from '../data/planMeds.js';
@@ -36,6 +37,7 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
   const [avoid, setAvoid] = useState(profile.avoid || '');
   const [allergies, setAllergies] = useState(profile.allergies || '');
   const [rescuePlan, setRescuePlan] = useState(profile.rescuePlan || '');
+  const [emergencyNumber, setEmergencyNumber] = useState(emergencyNumberOf(circle));
   const [routine, setRoutine] = useState(profile.routine || '');
   const [contacts, setContacts] = useState(() => (profile.contacts || []).map((c) => ({ ...c })));
   const [meds, setMeds] = useState(() => (circle.meds || []).map((m) => ({ ...m, times: [...m.times] })));
@@ -49,7 +51,7 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
   // Set after Save when a medicine, dose or time is different: { changes, answers, when }.
   const [check, setCheck] = useState(null);
 
-  const form = JSON.stringify([diagnoses, diagnosisOther, communication, helps, avoid, allergies, rescuePlan, routine, contacts, meds,
+  const form = JSON.stringify([diagnoses, diagnosisOther, communication, helps, avoid, allergies, rescuePlan, emergencyNumber, routine, contacts, meds,
     documents.length, newFiles.length]);
   const [opened] = useState(form);
   useUnsaved(form !== opened);
@@ -65,7 +67,9 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
     e.preventDefault();
     const [cleaned, err] = cleanMeds(meds);
     const [cleanedContacts, contactErr] = cleanContacts(contacts);
+    const [number, numberErr] = cleanEmergencyNumber(emergencyNumber);
     const next = {
+      emergencyNumber: number,
       diagnoses,
       diagnosisOther: diagnosisOther.trim(),
       communication,
@@ -77,7 +81,7 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
       contacts: cleanedContacts || [],
       ...ownChoices(circle.profile),
     };
-    const problem = err || contactErr || planIdError(next, cleaned, cleanedContacts);
+    const problem = numberErr || err || contactErr || planIdError(next, cleaned, cleanedContacts);
     if (problem) {
       setError(problem);
       return;
@@ -140,9 +144,13 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
 
       <h2>In an emergency</h2>
       <label>
-        Their seizure plan (optional)
+        Emergency number
+        <input type="tel" value={emergencyNumber} onChange={(e) => setEmergencyNumber(e.target.value)} maxLength={10} required />
+      </label>
+      <label>
+        Seizure plan (optional)
         <textarea value={rescuePlan} onChange={(e) => setRescuePlan(e.target.value)} maxLength={1000}
-          placeholder="From their doctor: which rescue medication, how much, when" />
+          placeholder="From the doctor: which rescue medication, how much, when" />
       </label>
       <label>
         Allergies (optional)
@@ -173,8 +181,8 @@ export default function CarePlan({ circle, me, photos, toMeds = false, onDone })
       <ChipGroup options={COMMUNICATION} value={communication} onChange={setCommunication} />
 
       <label>
-        What helps them
-        <textarea value={helps} onChange={(e) => setHelps(e.target.value)} maxLength={1000} placeholder="e.g. headphones, a quiet room, their blue blanket" />
+        What helps
+        <textarea value={helps} onChange={(e) => setHelps(e.target.value)} maxLength={1000} placeholder="e.g. headphones, a quiet room, a blue blanket" />
       </label>
       <label>
         What to avoid

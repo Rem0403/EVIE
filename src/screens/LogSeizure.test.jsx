@@ -212,7 +212,7 @@ it('takes your own words after “Other:”, and keeps them for next time', () =
 it('says to call for help when they can’t breathe well or won’t wake, and to check the plan when hurt', () => {
   toAfter();
   after('Hurt');
-  expect(screen.getByRole('alert').textContent).toMatch(/Follow their seizure plan/);
+  expect(screen.getByRole('alert').textContent).toMatch(/Follow the seizure plan/);
   fireEvent.click(screen.getByRole('button', { name: /^How are they now/ }));
   after('Won’t wake up');
   expect(screen.getByRole('alert').textContent).toMatch(/Call emergency services now/);
@@ -251,4 +251,45 @@ it('keeps answers given after Stop if the app closes (e.g. while filming a clip)
   fireEvent.click(screen.getByText('Next'));
   fireEvent.click(screen.getByText('Save seizure'));
   expect(addEntry).toHaveBeenCalledWith('c1', expect.objectContaining({ seizureType: 'focal', rescueMedGiven: true, triggers: ['fever'] }));
+});
+
+it('logs one that’s already over: when it was and how long, with no timer', () => {
+  const p = props();
+  render(<LogSeizure {...p} past />);
+  expect(screen.queryByText('Stop')).toBeNull();
+  expect(followTimer).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('Started'), { target: { value: '2026-09-25T21:30' } });
+  fireEvent.change(screen.getByLabelText('Minutes'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Seconds'), { target: { value: '30' } });
+  fireEvent.click(screen.getByText('Next'));
+  expect(screen.getByText('Seizure · 1m 30s')).toBeTruthy();
+  expect(screen.queryByText('Resume')).toBeNull();
+  fireEvent.click(screen.getByText('Save seizure'));
+  expect(addEntry.mock.calls[0][1]).toMatchObject({ occurredAt: new Date(2026, 8, 25, 21, 30).getTime(), durationSec: 90 });
+  expect(p.onDone).toHaveBeenCalled();
+});
+
+it('leaves the length out when nobody knows it, and refuses the future', () => {
+  render(<LogSeizure {...props()} past />);
+  fireEvent.change(screen.getByLabelText('Started'), { target: { value: '2026-09-27T09:00' } });
+  fireEvent.click(screen.getByText('Next'));
+  expect(screen.getByRole('alert').textContent).toBe("It can't end in the future.");
+  fireEvent.change(screen.getByLabelText('Started'), { target: { value: '2026-09-25T21:30' } });
+  fireEvent.click(screen.getByText('Next'));
+  expect(screen.getByText('Seizure · Length unknown')).toBeTruthy();
+  cleanup(); // the app was closed: it comes back as a past one, even from the Seizure button
+  render(<LogSeizure {...props()} />);
+  expect(screen.queryByText('Resume')).toBeNull();
+  fireEvent.click(screen.getByText('Save seizure'));
+  expect(addEntry.mock.calls[0][1].durationSec).toBeUndefined();
+});
+
+it('asks how they were after an old one, without telling anyone to call now', () => {
+  render(<LogSeizure {...props()} past />);
+  fireEvent.change(screen.getByLabelText('Started'), { target: { value: '2026-09-20T21:30' } });
+  fireEvent.click(screen.getByText('Next'));
+  for (const name of ['Skip', 'Skip', 'Next']) fireEvent.click(screen.getByText(name));
+  fireEvent.click(screen.getByRole('button', { name: /^How were they after\?/ }));
+  fireEvent.click(screen.getByRole('menuitemcheckbox', { name: /breathing/i }));
+  expect(screen.queryByText('Call 911')).toBeNull();
 });

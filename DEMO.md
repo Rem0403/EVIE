@@ -53,7 +53,7 @@
 - [ ] More → **Leave this circle** (online) → the welcome screen says you left, and the phone's copy is cleared.
 - [ ] Support: a resource's Website button opens a normal web page.
 - [ ] Care summary 90 days: shows "Loading 210 days of history…" briefly, then "Previous 90 days" if there's enough history; PDF is off until then.
-- [ ] Browser console on the live site: no Content-Security-Policy report-only warnings during sign-in, sync, PDF export and (with App Check on) reCAPTCHA.
+- [ ] Browser console on the live site: no Content-Security-Policy errors during sign-in, sync, PDF export and (with App Check on) reCAPTCHA.
 - [ ] Create → join on a second device with the code → log a seizure with a clip → the entry appears on the other device with "Clip saved on …'s phone"; the clip plays on the phone that attached it.
 - [ ] Quick log each of med / side effect / sleep / behavior (with before and what helped) / goal practice / note.
 - [ ] Care plan: add a diagnosis and a medication with two times → both phones show it in Today's meds; **Given** on one phone shows on the other.
@@ -64,7 +64,7 @@
 - [ ] Log medication → tap a medicine → **Add** beside Refill → 10 left and a refill date → **Save**. Log a dose: it says 9 left on both phones, and Home shows it running low. Undo puts it back to 10.
 - [ ] Log medication → tap a medicine → **Delete** asks first; **Delete** again draws a check and it's off the list on both phones. Delete the last one: the page says **No medications**, with every medicine listed under it to search or scroll.
 - [ ] Schedule → **My availability** → turn on a day, **Copy to…**, **Save** → that day lists you under **Available**; tapping it starts a shift.
-- [ ] More → **Send feedback** (once set up) → the email arrives, and airplane mode says it couldn't send but keeps the words.
+- [ ] More → **Send feedback**, and **Contact** on the welcome page (once set up) → the email arrives, Reply goes to the address typed, and airplane mode says it couldn't send but keeps the words.
 - [ ] Log medication → **As-needed medicine** → **Scan label**, allow the camera and hold the bottle about a hand's length away → check the name and strength on the card → **Yes, fill it in** → set how many → **Save**. Do this once on each demo phone beforehand: the first time downloads the reader (about 4.4 MB), and after that it works offline.
 - [ ] Take over on the second phone → banner updates on both.
 - [ ] On an iPhone with EVIE on its home screen: More → **Seizure timer on lock screen** → Allow. Start the timer and leave EVIE: the icon has a badge and the lock screen says when it started. Tap it: the timer is still running and the notification is gone. **Stop** takes the badge off.

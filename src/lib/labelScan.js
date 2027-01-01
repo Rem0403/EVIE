@@ -25,9 +25,12 @@ export function settled(looks, sameDrug, patient) {
   return [{ ...top, strength: null }, ...rest];
 }
 
-// The part of the camera's picture inside the scanner's frame, for one that fills its box (object-fit: cover).
-export function framedPart(video, stage, frame) {
+// The square of the camera's picture to read, `frame` wide on the screen and `down` from the middle, for a picture
+// that fills its box (object-fit: cover).
+export function framedPart(video, stage, frame, down = 0) {
   const scale = Math.max(stage.width / video.width, stage.height / video.height);
   const size = Math.min(frame / scale, video.width, video.height);
-  return { sx: (video.width - size) / 2, sy: (video.height - size) / 2, size };
+  const room = Math.max(0, Math.min(stage.height / scale, video.height) - size) / 2; // no further than what's on the screen
+  const moved = Math.max(-room, Math.min(room, down / scale));
+  return { sx: (video.width - size) / 2, sy: (video.height - size) / 2 + moved, size };
 }

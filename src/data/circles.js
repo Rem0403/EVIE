@@ -5,22 +5,23 @@ import { db } from '../firebase.js';
 import { generateJoinCode, isCurrentCode, normalizeJoinCode } from '../lib/codes.js';
 import { involvementPatch } from '../lib/involvement.js';
 import { capitalName } from '../lib/medicines.js';
+import { safeCircle } from '../lib/safeData.js';
 
 const circlesRef = collection(db, 'circles');
 const codeRef = (code) => doc(db, 'joinCodes', code);
 
 // Medicines saved before names were capitalized are shown the new way too, and saved so the next time.
 function fromFirestore(snap) {
-  const data = snap.data();
-  return { id: snap.id, ...data, ...(Array.isArray(data.meds) ? { meds: data.meds.map((m) => ({ ...m, name: capitalName(m.name) })) } : {}) };
+  const data = safeCircle(snap.data());
+  return { ...data, id: snap.id, ...(data.meds ? { meds: data.meds.map((m) => ({ ...m, name: capitalName(m.name) })) } : {}) };
 }
 
 // The circle, your member doc and its join code are written together; the rules check them as one.
 // profile and meds are the care team and medications from setup, when it filled them in.
 // photo is your profile picture (see lib/avatar.js), when you chose one. icon, iconColor and
 // iconPhoto are the circle's icon (see lib/circleIcon.js). involvement is your cleaned answer
-// (lib/involvement.js), saved on your member record.
-export async function createCircle({ uid, displayName, personName, profile, meds, photo, icon, iconColor, iconPhoto, involvement }) {
+// (lib/involvement.js), saved on your member record. emergencyNumber starts the care plan (lib/emergencyNumber.js).
+export async function createCircle({ uid, displayName, personName, photo, icon, iconColor, iconPhoto, involvement, emergencyNumber }) {
   const ref = doc(circlesRef);
   const joinCode = generateJoinCode(personName);
   const circle = {
@@ -29,10 +30,9 @@ export async function createCircle({ uid, displayName, personName, profile, meds
     joinCode,
     memberIds: [uid],
     createdAt: Timestamp.now(),
-    ...(profile ? { profile } : {}),
-    ...(meds ? { meds } : {}),
     ...(icon ? { icon, iconColor } : {}),
     ...(iconPhoto ? { iconPhoto } : {}),
+    ...(emergencyNumber ? { profile: { emergencyNumber } } : {}),
   };
   const batch = writeBatch(db);
   batch.set(ref, circle);
@@ -170,27 +170,4 @@ export async function removeMember(circle, uid) {
   dropOldCode(batch, circle.joinCode);
   await batch.commit();
   return joinCode;
-}
-
-const BATCH_LIMIT = 400; // Firestore allows 500 writes in one batch
-
-// Deletes the circle and everything in it, for everyone: entries (all of them, not just the ones
-// loaded), goals, questions, resources, medicine photos, member records and its code, then the circle itself last, because
-// the rules check membership against it. Only whoever started the circle may (firestore.rules).
-export async function deleteCircle(circle) {
-  const ref = doc(circlesRef, circle.id);
-  const refs = [];
-  for (const sub of ['entries', 'goals', 'questions', 'resources', 'medPhotos', 'members']) {
-    const snap = await getDocs(collection(ref, sub));
-    refs.push(...snap.docs.map((d) => d.ref));
-  }
-  for (let i = 0; i < refs.length; i += BATCH_LIMIT) {
-    const batch = writeBatch(db);
-    for (const r of refs.slice(i, i + BATCH_LIMIT)) batch.delete(r);
-    await batch.commit();
-  }
-  const last = writeBatch(db);
-  dropOldCode(last, circle.joinCode);
-  last.delete(ref);
-  await last.commit();
 }

@@ -28,6 +28,13 @@ it('leaves out Starting a shift when there’s no card about who’s with them y
   expect(screen.queryByText('Starting a shift')).toBeNull();
 });
 
+it('speaks to you when the circle is for you', () => {
+  render(<Help person="Sam" forSelf onAction={vi.fn()} onBack={vi.fn()} />);
+  expect(screen.getByRole('heading', { name: 'For you' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Your Emergency info' })).toBeTruthy();
+  expect(screen.queryByText('If you help care for Sam')).toBeNull();
+});
+
 it('points to Reminders', () => {
   const onReminders = vi.fn();
   render(<Help person="Maya" onAction={vi.fn()} onBack={vi.fn()} onReminders={onReminders} />);

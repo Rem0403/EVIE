@@ -1,10 +1,12 @@
+import { ENDED_DEMOS_KEY } from './endedDemos.js';
 import { MEDIA_DB } from './mediaStore.js';
 
-// What stays on the phone after it's cleared: only how the app looks.
-const KEEP = ['evie.theme', 'evie.palette'];
+// What stays on the phone after it's cleared: how the app looks, and which ended demos are still to be deleted.
+const KEEP = ['evie.theme', 'evie.palette', ENDED_DEMOS_KEY];
 const NOTICE = 'evie.notice';
+const CLEAR_COPY = 'evie.clearCopy';
 
-// EVIE's own saved settings (session, seizure draft, checklist state), except appearance.
+// EVIE's own saved settings (session, seizure draft, checklist state), except what's in KEEP.
 export function clearEvieStorage(storage = localStorage) {
   try {
     const keys = [];
@@ -24,6 +26,21 @@ export function deleteMediaDatabase(idb = globalThis.indexedDB) {
     req.onerror = () => resolve(false);
     req.onblocked = () => resolve(false); // finishes once the page reloads and nothing holds it open
   });
+}
+
+// Asks for Firestore's offline copy to be cleared when EVIE next opens (clearUnopenedFirestore in firebase.js).
+export function clearCopyNextOpen() {
+  try { localStorage.setItem(CLEAR_COPY, '1'); } catch { /* the copy stays until this phone is next cleared */ }
+}
+
+export function takeClearCopy() {
+  try {
+    const asked = localStorage.getItem(CLEAR_COPY) === '1';
+    localStorage.removeItem(CLEAR_COPY);
+    return asked;
+  } catch {
+    return false;
+  }
 }
 
 // A message for the welcome screen after the reload that follows clearing.

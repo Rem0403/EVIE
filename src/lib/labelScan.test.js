@@ -42,6 +42,10 @@ describe('framedPart', () => {
     expect(framedPart({ width: 1920, height: 1080 }, { width: 400, height: 600 }, 360)).toEqual({ sx: 636, sy: 216, size: 648 });
   });
 
+  it('moves down or up with the bottle, but never off the screen', () => {
+    const at = (down) => framedPart({ width: 1080, height: 1920 }, { width: 400, height: 600 }, 360, down).sy;
+    expect([at(37), at(-37), at(999), at(-999)]).toEqual([573.9, 374.1, 798, 150].map((n) => expect.closeTo(n, 0)));
+  });
   it('never asks for more than the picture has', () => {
     const { sx, sy, size } = framedPart({ width: 640, height: 480 }, { width: 400, height: 400 }, 400);
     expect([sx, sy, size]).toEqual([80, 0, 480]);

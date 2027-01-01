@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { missingEmergencyInfo } from '../lib/careplan.js';
 import Skeleton from '../components/Skeleton.jsx';
-import ChipGroup from '../components/ChipGroup.jsx';
+import PickMenu from '../components/PickMenu.jsx';
 import ActivityCalendar from '../components/ActivityCalendar.jsx';
 import DayModal from '../components/DayModal.jsx';
 import TodayMeds from '../components/TodayMeds.jsx';
@@ -18,32 +18,34 @@ import SinceCard from '../components/SinceCard.jsx';
 import { sinceLastLooked } from '../lib/sinceLastLooked.js';
 import { scrollToId } from '../lib/scroll.js';
 import { HISTORY_STEPS, nextHistoryStep } from '../lib/summary.js';
-import { firstLoadedDay, historyFor, neighborDays } from '../lib/heatCalendar.js';
-
-// No "All" chip: nothing selected shows everything, and tapping the selected chip again clears it.
-const FILTERS = [
-  ['seizure', 'Seizures'],
-  ['med', 'Meds'],
-  ['sleep', 'Sleep'],
-  ['behavior', 'Behavior'],
-  ['goal', 'Goals'],
-  ['note', 'Notes'],
-];
-
-// Meds shows everything about their medicines: doses, changes and side effects.
-const MED_TYPES = ['med', 'medchange', 'sideeffect'];
-const matches = (filter, type) => (filter === 'med' ? MED_TYPES.includes(type) : type === filter);
+import { ENTRY_KINDS, firstLoadedDay, historyFor, kindOf, neighborDays } from '../lib/heatCalendar.js';
 
 const hoursAndMinutes = (min) => `${Math.floor(min / 60)}h ${min % 60}m`;
-const whenShort = (ms, now) => `${dayLabel(ms, now)}, ${formatTime(ms)}`;
+// Breaks between the day and the time, never inside either.
+const whenShort = (ms, now) => [dayLabel(ms, now), formatTime(ms)].map((part) => part.replaceAll(' ', '\u00a0')).join(', ');
+
+// A number at a glance. Tapping it shows those entries in the timeline; its + logs one.
+function Tile({ kind, label, value, sub, onOpen, addLabel, onAdd }) {
+  return (
+    <div className="tile-box">
+      <button className={`tile tint-${kind}`} onClick={onOpen}>
+        <span className="tile-label">{label}</span>
+        <span className="tile-value">{value}</span>
+        <span className="tile-sub">{sub}</span>
+      </button>
+      {onAdd && <button className="tile-add" data-kind={kind} aria-label={addLabel} onClick={onAdd}><Icon name="plus" size={14} /></button>}
+    </div>
+  );
+}
 
 // Home: two stat tiles, then cards sized by what needs doing now, then the shared timeline.
 // Navigation (Seizure, Log, More…) is the floating AppNav, shown on every screen.
 export default function Timeline({
   circle, me, entries, resources = [], loading = false, historyDays, onShowOlder,
   medPhotos, onOpen, onCarePlan, onMeds, onOpenResource, onEmergency, onSchedule, onReminders, onSupport, visit, onVisitDone, onInvite, photo = '', onProfile, onCircleIcon,
+  onLogSleep, onPastSeizure, askTour = false, onTourAsked,
 }) {
-  const [filter, setFilter] = useState(null);
+  const [kinds, setKinds] = useState([]); // which kinds to show; none picked shows everything
   // Re-render each minute so doses turn "Due", and handoffs end, while the app sits open.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function Timeline({
 
   const seizures = recentSeizures(entries, now);
   const sleep = lastSleep(entries, now);
-  const shown = useMemo(() => (filter ? entries.filter((e) => matches(filter, e.type)) : entries), [entries, filter]);
+  const shown = useMemo(() => (kinds.length ? entries.filter((e) => kinds.includes(kindOf(e.type))) : entries), [entries, kinds]);
   const groups = useMemo(() => groupByDay(shown), [shown]);
   // Only the last `historyDays` days are loaded. Offer older ones when the circle is older than that.
   const createdAt = circle.createdAt?.toMillis ? circle.createdAt.toMillis() : circle.createdAt;
@@ -102,7 +104,7 @@ export default function Timeline({
 
   // Tapping a stat tile shows those entries in the timeline below.
   function showType(type) {
-    setFilter(type);
+    setKinds([type]);
     scrollToId('timeline');
   }
 
@@ -121,13 +123,15 @@ export default function Timeline({
           <span className="logo-mark" aria-hidden="true"><Icon name="seizure" size={22} /></span>
         )}
         <button className="btn small schedule-btn" onClick={onSchedule} aria-label="Schedule"><Icon name="calendar" size={18} /><span className="hide-narrow">Schedule</span></button>
-        <button className="btn small" onClick={onInvite} aria-label="Invite family"><Icon name="users" size={18} /><span className="hide-narrow">Invite</span></button>
         {onProfile && (
           <button className="avatar-btn" onClick={onProfile} aria-label="Your profile"><Avatar name={me.name} photo={photo} size={40} /></button>
         )}
-        <Tour />
+        <Tour ask={askTour} onAsked={onTourAsked} />
       </header>
-      <h1 className="page-title">{circle.personName}’s day</h1>
+      <div className="title-row">
+        <h1 className="page-title">{circle.personName}’s day</h1>
+        <button className="btn small" onClick={onInvite}><Icon name="users" size={18} />Add a caregiver</button>
+      </div>
 
       <div className="bento">
         {sinceLines && (
@@ -143,16 +147,12 @@ export default function Timeline({
         )}
         {!loading && (
           <>
-            <button className="tile tint-seizure" onClick={() => showType('seizure')}>
-              <span className="tile-label">Seizures this week</span>
-              <span className="tile-value">{seizures.count}</span>
-              <span className="tile-sub">{seizures.last ? `Last: ${whenShort(seizures.last.occurredAt, now)}` : 'None logged'}</span>
-            </button>
-            <button className="tile tint-sleep" onClick={() => showType('sleep')}>
-              <span className="tile-label">Sleep last night</span>
-              <span className="tile-value">{sleep ? hoursAndMinutes(sleep.minutes) : '—'}</span>
-              <span className="tile-sub">{sleep?.entry.quality ? labelOf(SLEEP_QUALITY, sleep.entry.quality) : 'Not logged'}</span>
-            </button>
+            <Tile kind="seizure" label="Seizures this week" value={seizures.count} onOpen={() => showType('seizure')}
+              sub={seizures.last ? `Last: ${whenShort(seizures.last.occurredAt, now)}` : 'None logged'}
+              addLabel="Log a past seizure" onAdd={onPastSeizure} />
+            <Tile kind="sleep" label="Sleep last night" value={sleep ? hoursAndMinutes(sleep.minutes) : '—'} onOpen={() => showType('sleep')}
+              sub={sleep?.entry.quality ? labelOf(SLEEP_QUALITY, sleep.entry.quality) : 'Not logged'}
+              addLabel="Log sleep" onAdd={onLogSleep} />
           </>
         )}
         {!loading && (
@@ -175,9 +175,11 @@ export default function Timeline({
       </div>
 
       <section className="timeline-section" aria-labelledby="timeline">
-        <h2 className="section-title" id="timeline" tabIndex={-1}>Timeline</h2>
-        <div className="filters">
-          <ChipGroup options={FILTERS} value={filter} onChange={(type) => setFilter(type === filter ? null : type)} />
+        <div className="timeline-head">
+          <h2 className="section-title" id="timeline" tabIndex={-1}>Timeline</h2>
+          <div className="filters">
+            <PickMenu title="Filter" titleHidden icon="filter" placeholder="All entries" options={ENTRY_KINDS} value={kinds} onChange={setKinds} />
+          </div>
         </div>
 
         {loading && (
@@ -187,9 +189,9 @@ export default function Timeline({
         {!loading && groups.length === 0 && (
           <div className="empty">
             {olderExists
-              ? `Nothing ${filter ? 'of this type ' : ''}logged in the last ${historyDays} days.`
-              : filter
-                ? 'No entries of this type yet.'
+              ? `Nothing ${kinds.length ? 'like that ' : ''}logged in the last ${historyDays} days.`
+              : kinds.length
+                ? 'Nothing like that yet.'
                 : 'Nothing logged yet.'}
           </div>
         )}
@@ -197,7 +199,7 @@ export default function Timeline({
         {!loading && groups.length > 0 && (
           <>
             <ActivityCalendar entries={shown} now={now} firstDay={firstDay} view={view} cursor={cursor}
-              selected={dayOpen ? dayOpen.key : null} loading={loadingOlder} type={filter}
+              selected={dayOpen ? dayOpen.key : null} loading={loadingOlder} type={kinds.length === 1 ? kinds[0] : null}
               canPrev={canPrev} canNext={canNext} onPrev={() => step(-1)} onNext={() => step(1)}
               onView={setView} onPickDay={openOn} onPickMonth={(month) => { setCursor({ year: cursor.year, month }); setView('month'); }} />
           </>

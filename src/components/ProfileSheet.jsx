@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import GoogleButton from './GoogleButton.jsx';
 import PhotoPicker from './PhotoPicker.jsx';
 import { useEscape } from '../lib/useEscape.js';
 import { useSwipeDismiss } from '../lib/useSwipeDismiss.js';
@@ -72,7 +73,7 @@ export default function ProfileSheet({
               <button className="btn" onClick={onSignOut}>Sign out of Google</button>
             </>
           ) : (
-            <button className="btn" onClick={google}>Save with Google</button>
+            <GoogleButton onClick={google} />
           )}
           {googleError && <p className="error" role="alert">{googleError}</p>}
         </div>

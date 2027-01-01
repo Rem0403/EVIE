@@ -54,19 +54,29 @@ const slack = (word) => (word.length >= 11 ? 2 : word.length >= 6 ? 1 : 0);
 const TELLS = /\b(take|give|chew|swallow|dissolve|drink|place|use|dose|exceed|more than|max(imum)?(?! strength)|tome|tomar)\b/i;
 const TOLD = /^[\s)\]]*(en )?(total|by mouth|por)\b|^[ )\]]*(orally|daily|once|twice|every|per d(ay|ose)|a day|at (bed|night)|in the (morning|afternoon|evening)|cada|al d[ií]a)/i;
 
+// "1 mg/mI": the l of ml is easily read as an I, a 1 or a |, and a liquid must never pass for a tablet.
+const clearUnits = (text) => text.replace(/([\d/]\s*)m[I1|](?![A-Za-z0-9])/g, '$1ml');
+// "1 mg/" and then nothing readable: it's per something, so it isn't a tablet's strength. ("5 mg/325 mg" is two.)
+const PER_WHAT = /^\s*\/\s*(?:\d*\.?\d+)?\s*(?:$|\n|\?|m(?!c?g\b))/i;
+// "Each 5 mL contains 300 mg": a liquid's strength, written the long way. An unreadable number is left unknown.
+const EACH_ML = /\b(?:each|cada)[ \t]+([^\s]{1,5}[ \t]*)??m[lL]\b\s*(?:contains?|contiene)\b([^\d\n]*\n?[^\d\n]{0,40})(\d*\.?\d+)\s*(mg|mcg|g|units?)\b/gi;
+const perEach = (_, per = '1', between, amount, unit) => `${between}${amount} ${unit}/${/^\d*\.?\d+\s*$/.test(per) ? `${per.trim()} ml` : '?'}`;
+
 // Amounts printed on the label: [{ amount, unit, per, told }], told meaning it's in the directions. A
 // number with a loose digit in front of it ("2 5 mg") may have lost its decimal point, so it isn't trusted.
 export function strengthsIn(text) {
-  const plain = text
+  const plain = clearUnits(text)
     .replace(/\b\d[\doO]*(?=\s*m?c?g\b)/gi, (n) => n.replace(/o/gi, '0'))
-    .replace(/(\d),(?=\d{3}\b)/g, '$1');
+    .replace(/(\d),(?=\d{3}\b)/g, '$1')
+    .replace(EACH_ML, perEach);
   const found = [];
-  const re = /(\d+\s+)?(\d*\.?\d+)\s*(mg|mcg|g|units?)\b(?:\s*(?:\/|per)\s*(\d*\.?\d+)?\s*ml\b)?/gi;
+  const re = /(\d+[ \t]+)?(\d*\.?\d+)\s*(mg|mcg|g|units?)\b(?:\s*(?:\/|per)\s*(\d*\.?\d+)?\s*ml\b)?/gi;
   for (const m of plain.matchAll(re)) {
     const [all, loose, amount, unit] = m;
     const before = plain[m.index - 1];
     if (loose || /^0\d/.test(amount) || (before && /[\d.,\-/]/.test(before))) continue; // "05 mg" was 0.5
     const perMl = /ml\b/i.test(all);
+    if (!perMl && PER_WHAT.test(plain.slice(m.index + all.length))) continue;
     const line = plain.slice(plain.lastIndexOf('\n', m.index) + 1, m.index);
     found.push({
       amount: Number(amount), unit: unit.toLowerCase().replace(/^units$/, 'unit'), per: perMl ? Number(m[4] || 1) : null,
@@ -78,7 +88,9 @@ export function strengthsIn(text) {
 
 const inMcg = ({ amount, unit }) => amount * ({ g: 1e6, mg: 1e3, mcg: 1 }[unit] ?? NaN);
 function sameStrength(printed, listed) {
-  if (listed.kind === 'other' || !!printed.per !== !!listed.per) return false;
+  // A packet of powder is never a tablet, and the other way round.
+  if (printed.packet && !printed.per ? !/\b(Pwdr|Granules)\b/i.test(listed.form) : listed.kind === 'other') return false;
+  if (!!printed.per !== !!listed.per) return false;
   const [a, b] = [inMcg(printed) / (printed.per || 1), inMcg(listed) / (listed.per || 1)];
   return Math.abs(a - b) <= b * 1e-6;
 }
@@ -96,7 +108,7 @@ function agrees(listed, told) {
 // medicine: right after its name or a unit, or right before a strength or the word tablet. ("LA 70401"
 // is Louisiana.)
 function labelRelease(tokens, nameWords) {
-  if (tokens.some((t, i) => /^(extended|sustained|controlled|prolonged)$/.test(t) && /^rel/.test(tokens[i + 1] || ''))) return 'extended';
+  if (tokens.some((t, i) => (/^(sustained|controlled|prolonged)$/.test(t) || distance('extended', t, 1) <= 1) && /^rel/.test(tokens[i + 1] || ''))) return 'extended';
   if (tokens.some((t) => /^prolong(ee|ada)$/.test(t))) return 'extended'; // the same, in French or Spanish
   if (tokens.some((t, i) => t === 'delayed' && /^rel/.test(tokens[i + 1] || ''))) return 'delayed';
   for (let i = 0; i < tokens.length; i += 1) {
@@ -107,6 +119,9 @@ function labelRelease(tokens, nameWords) {
   }
   return null;
 }
+
+// "Vigabatrin for Oral Solution, 500 mg, 1 packet"
+const isPacket = (text) => /\b(powder|packets?|granules|for\s+(oral\s+)?(solution|suspension))\b/i.test(text) && !/\b(tabs?|tablets?|caps?|capsules?|sprinkles?)\b/i.test(text);
 
 const formOf = (text) => (/\b(odt|disintegrat\w*)\b/i.test(text) ? 'Oral Disintegrating'
   : /\bchew\w*/i.test(text) ? 'Chewable'
@@ -147,10 +162,11 @@ export function readLabel(entries, text) {
   const halves = tokens.slice(1).map((t, i) => tokens[i] + t).filter((t) => t.length >= 6 && /^[a-z]+$/.test(t));
   const words = [...new Set([...tokens.filter((t) => t.length >= 4 && /[a-z]/.test(t)), ...halves].filter((t) => !LABEL_WORDS.has(t)))];
   if (!words.length) return [];
-  const amounts = strengthsIn(text);
+  const packet = isPacket(text);
+  const amounts = strengthsIn(text).map((a) => ({ ...a, packet }));
   const printed = amounts.filter((a) => !a.told);
   const told = amounts.filter((a) => a.told);
-  const form = formOf(text);
+  const form = formOf(clearUnits(text));
   const [tab, cap] = [/\b(tabs?|tablets?)\b/i.test(text), /\b(caps?|capsules?|sprinkles?)\b/i.test(text)];
   const dosage = tab === cap ? null : tab ? /\bTab\b/i : /\bCap\b/i;
   const exact = new Set([...words, ...tokens]);
@@ -201,7 +217,10 @@ export function readLabel(entries, text) {
   const isStandIn = (h) => h.entry.brand && standsFor.has(h.used[0]);
   for (const h of hits.filter(isStandIn)) {
     for (const entry of entries) {
-      if (entry.brand || !h.entry.other.includes(entry.name) || hits.some((o) => o.entry === entry)) continue;
+      if (entry.brand || !h.entry.other.includes(entry.name)) continue;
+      const known = hits.find((o) => o.entry === entry);
+      if (known && known.off <= h.off) continue;
+      if (known) hits.splice(hits.indexOf(known), 1); // it was there as a near miss, its first letter cut off
       hits.push({ entry, ...partsOf(entry), off: h.off, used: h.used, matches: strengthsOn(entry, printed, dosage, tokens) });
     }
   }
@@ -233,7 +252,7 @@ export function readLabel(entries, text) {
 
   const score = (h) => h.used.join('').length * 2 - h.off * 6
     + (h.matches.length ? 12 : 0)
-    + (form && h.entry.form === form ? 6 : 0)
+    + ((packet && !printed.some((p) => p.per) ? / Powder$/.test(h.entry.form) : form && h.entry.form === form) ? 6 : 0)
     + (h.entry.form.startsWith('Oral') || h.entry.form === 'Chewable' ? 1 : 0)
     - (h.release && !wanted ? 8 : 0) // offered in case its letters weren't read, after the plain one
     - (isStandIn(h) ? 24 : 0);
@@ -243,17 +262,22 @@ export function readLabel(entries, text) {
     return brand ? { ...entry, printed: brand.entry.name } : entry;
   };
   const sure = !wanted || right.length > 0 || (wanted === 'delayed' && pool.some((h) => h.matches.some((i) => /\b(DR|EC)\b/.test(h.entry.strengths[i]))));
+  const isPill = (h) => h.entry.form === 'Oral Pill';
   const seen = new Set();
-  return pool
+  const ranked = pool
     .map((h) => ({ h, s: score(h) }))
-    .sort((a, b) => b.s - a.s || a.h.entry.name.localeCompare(b.h.entry.name))
+    .sort((a, b) => b.s - a.s || a.h.entry.name.localeCompare(b.h.entry.name) || isPill(b.h) - isPill(a.h))
     .filter(({ h }) => {
       // The same product in another form is only worth offering when it comes in the printed strength.
       if (printed.length && !h.matches.length && pool.some((o) => o.matches.length && o.main.join() === h.main.join())) return false;
       const key = `${h.entry.name}|${h.entry.form}`;
       return !seen.has(key) && seen.add(key);
-    })
-    .slice(0, MAX_CANDIDATES)
+    });
+  // A brand with several ingredients ("Donnatal") is always offered, or one of them could pass for the whole medicine.
+  const top = ranked.slice(0, MAX_CANDIDATES);
+  const brand = ranked.find(({ h }) => h.off === 0 && h.entry.brand && !isStandIn(h));
+  if (brand && !top.some(({ h }) => h.entry.name === brand.h.entry.name)) top[MAX_CANDIDATES - 1] = brand;
+  return top
     .map(({ h }) => ({ entry: asPrinted(h.entry), strength: sure && h.matches.length === 1 && agrees(parseStrength(h.entry.strengths[h.matches[0]]), told) ? h.matches[0] : null }));
 }
 

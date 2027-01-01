@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  dayCounts, firstLoadedDay, heatLevel, historyFor, maxCount, monthGrid, monthTitle, neighborDays, yearGrid,
+  dayCounts, dayKinds, firstLoadedDay, heatLevel, historyFor, maxCount, monthGrid, monthTitle, neighborDays, yearGrid,
 } from './heatCalendar.js';
 
 // Dec 2026: the 1st is a Tuesday. Feb 2028 is a leap month.
@@ -8,6 +8,11 @@ const at = (y, m, d, h = 12) => new Date(y, m, d, h).getTime();
 const day = (y, m, d) => new Date(y, m, d).getTime();
 const e = (y, m, d, h = 12, type = 'note') => ({ type, occurredAt: at(y, m, d, h) });
 const flat = (g) => g.weeks.flat().filter(Boolean);
+
+it('lists the kinds logged each day, in the filter’s order, with changes and side effects under Meds', () => {
+  const kinds = dayKinds([e(2026, 11, 3, 9, 'note'), e(2026, 11, 3, 8, 'seizure'), e(2026, 11, 3, 7, 'sideeffect'), e(2026, 11, 3, 6, 'med'), e(2026, 11, 4, 9, 'handoff')]);
+  expect([...kinds]).toEqual([[day(2026, 11, 3), ['seizure', 'med', 'note']], [day(2026, 11, 4), ['handoff']]]);
+});
 
 describe('heatLevel', () => {
   it('is 0 for an empty day and 4 for the busiest, with even steps between', () => {

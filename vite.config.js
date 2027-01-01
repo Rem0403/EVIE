@@ -1,12 +1,14 @@
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import ocrAssets from './scripts/ocr-assets.mjs';
+import ocrAssets, { oneEngine } from './scripts/ocr-assets.mjs';
 
 export default defineConfig({
   plugins: [react(), ocrAssets()],
   // Shown at the bottom of More, so you can tell which version a phone is running.
   define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] }, // or the first scan in `npm run dev` reloads the page
+  worker: { format: 'es', plugins: () => [oneEngine()] }, // the label reader (src/lib/ocrWorker.js)
   build: {
     // Firebase alone is ~500 kB minified (~150 kB gzip); it is split out below and cached long-term.
     chunkSizeWarningLimit: 700,

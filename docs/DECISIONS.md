@@ -27,7 +27,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Reminders through Google Calendar; alerts when something happens wait for Blaze (project E).** Revisitable when a paid plan is acceptable. 2026-12-19.
 - **Why:** Dose times, follow-up dates and shifts are known in advance, so a calendar can carry them, and each person's own Google Calendar already notifies their phone. No server, so EVIE stays on the free Spark plan. Each person sends their own, which makes it opt-in per person.
-- **How it works:** **More → Reminders** sends an "EVIE – <first name> reminders" calendar with the same `calendar.app.created` scope and browser-only token as Send to Google Calendar (`sendReminders` in `src/lib/googleCalendar.js`, events from `src/lib/reminders.js`). Titles carry the first name and what it's about, never medicine names, doses, programs or notes, because they show on lock screens. The phone keeps a fingerprint of what it sent and says "Your reminders are out of date" (on Reminders and Today's medications) when the circle no longer matches. See `docs/superpowers/specs/2026-12-19-calendar-reminders-design.md`.
+- **How it works:** **More → Reminders** sends an "EVIE – <first name> reminders" calendar with the same `calendar.app.created` scope and browser-only token as Send to Google Calendar (`sendReminders` in `src/lib/googleCalendar.js`, events from `src/lib/reminders.js`). Titles carry the first name and what it's about, never medicine names, doses, programs or notes, because they show on lock screens. The phone keeps a fingerprint of what it sent and says "Your reminders are out of date" (on Reminders and Today's medications) when the circle no longer matches.
 - **Since you last looked:** this card on Home stands in for live alerts. It goes by when an entry was *logged*: new entries carry `createdAt` (the phone's clock, apart from `occurredAt`), so a dose marked missed at noon for 8 AM still shows. The rules accept it as an optional timestamp and never check it against the server's time, so a wrong phone clock can't get a seizure log refused.
 - **Alternatives:** Blaze with Cloud Functions and Firebase Cloud Messaging (works when the app is closed, needs a card on file, and Home Screen install on iPhone); notifications from the page only while EVIE is open (unreliable once the phone closes the app).
 - **Tradeoffs:** Reminders are a copy: someone has to tap Update after changes. The "was the dose logged?" check comes every day, because a calendar can't see the log. Nothing alerts anyone when a seizure is logged, a timer passes 5 minutes or someone takes over until project E. People without a Google account get no reminders.
@@ -55,8 +55,8 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **"Try a demo" makes a real, throwaway circle.** Revisitable if demo circles pile up. 2026-09-30, deleted on End demo since.
 - **Why:** Reuses the real app and the existing demo week, so what people try is exactly what they'd use. A fake offline mode would need a second data layer.
-- **How it ends:** **End demo** deletes the circle and everything in it, then clears the phone.
-- **Tradeoffs:** A demo ended offline, or never ended, leaves its small circle in Firestore. Add a cleanup if storage ever matters.
+- **How it ends:** **End demo** clears the phone and goes back to the welcome page. The circle and everything in it are deleted in the background (2027-01-01): waiting for it took 24 to 44 seconds in Safari's engine. Deleting uses Firestore Lite's plain requests (`src/data/deleteCircle.js`), as **Delete circle** does, and one that's cut off is finished the next time EVIE opens (`src/lib/endedDemos.js`).
+- **Tradeoffs:** A demo never ended, or ended on a phone that never opens EVIE again, leaves its small circle in Firestore. Add a cleanup if storage ever matters.
 
 **Goals are their own collection (`circles/{id}/goals`), practice is a `goal` entry.** 2026-09-30.
 - **Why:** Tester feedback: families working on speech and other skills need goals apart from general notes, often several at once. One doc per goal (like Support resources) means two caregivers editing different goals can't overwrite each other, which an array on the circle would allow. Practice as an entry puts it on the shared timeline, in handoffs, the CSV and the summary with no new sync code.
@@ -69,12 +69,20 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Behind the title:** area, who it's worked on with, details, the last five tries, the status, **Other day or note** (the full log form) and **Edit goal**. Met and paused goals are one line each, at the bottom.
 - **Tradeoffs:** a stray tap logs a try everyone sees; Undo or deleting the entry takes it back, and a second tap within 0.7 seconds is ignored. A goal typed quickly has no area until someone edits it.
 
-**A tour only behind the i button.** 2026-12-30. Replaces the "New to EVIE?" card on Home and the button in Help.
+**The app review guide (a friend's 7 pages).** 2026-12-31. What changed, and what didn't.
+- **Setup is two steps, and the rest comes after the circle exists** (`screens/Onboarding.jsx`): invite code, who else helps, daily medications. Typed answers are kept on the phone (`lib/onboarding.js`), because people leave to look up a number or a dose. Replaces the 2026-09-30 decision below to write the circle only at the end.
+- **The tour is offered once by itself**, after starting or joining a circle, and lights up the real part of Home it's talking about (`components/Tour.jsx`, `spotAround` in `lib/tour.js`). beUI's free set has no such tour, so this is EVIE's own. The i button still opens it.
+- **The unfiltered calendar has a dot per kind of entry** instead of the palette's accent, which on Lavender was the seizure purple. The seizure mark is a bar, not a dot, so it shows without its color, and sleep and handoff moved away from purple (to blue and pink). This ends the "deliberate exception" of 2026-12-12.
+- **A past seizure can be logged** from the + on Home's Seizures card, with the length left out if nobody timed it; averages skip those. A visible + was chosen over press-and-hold, which nobody finds and some hands can't do.
+- **Google's button is Google's own picture** (`assets/google-*.png`), because its branding rules fix the logo, words, colors and proportions. "Save with Google" wasn't allowed wording.
+- **Left alone:** the icon step still starts with one chosen (the review called it minor). Contacts aren't texted an invite: a wrong number would let a stranger into the circle, and the phone number is there for the Call button on Emergency info.
+
+**A tour only behind the i button.** 2026-12-30, changed 2026-12-31 (above). Replaces the "New to EVIE?" card on Home and the button in Help.
 - **What it is:** Remy asked for it to open only from an info button at the top right of Home, asking "Would you like a small tour of the app and what each feature does?" Then one card for each feature, with Back and Next or a swipe.
 - **beUI:** its free set has no tour (a Product Tour is in its paid set), so this is its Center Morph Modal, which EVIE already had for a day's entries, with cards inside (`components/Modal.jsx`).
 - **Tradeoffs:** nobody new is told a tour exists. Help still lists the main things to do.
 
-**Setup asks for the care team and medications, and writes the circle only at the end.** 2026-09-30.
+**Setup asks for the care team and medications, and writes the circle only at the end.** 2026-09-30, replaced 2026-12-31.
 - **Why:** Tester feedback: creating a circle was too bare. The care team becomes the care plan's contacts (they need a phone, since they make up the emergency info), and medications become the daily schedule, using the same editors and validation as the care plan, including the ID-number guard. Writing once at the end means leaving halfway doesn't leave an empty circle.
 - **Tradeoffs:** Setup doesn't invite the people it lists; the invite code is shown straight after.
 
@@ -84,10 +92,18 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **Leaving and signing out clear the phone:** Firestore's offline copy, the media kept only on this phone and EVIE's saved settings (not appearance), after syncing. It is never done automatically on an error: a misconfigured App Check also returns "permission denied", and wiping then would destroy unsynced logs and phone-only videos. A removed member lands on the welcome screen, which offers **Clear EVIE data from this phone**.
 - **Deleting a circle:** whoever started it deletes everything in batches of 400, then the circle last (the rules check membership against it). That person can therefore delete others' entries too; they're the family's data owner.
 - **Deleting an entry deletes its video and files (2026-12-30):** they used to stay on the phone, with nothing left to open them from. The phone that deletes clears its own copy at once, so it works offline. Any other phone clears its copy when the entry leaves its list, but only once the server confirms the entry is gone: Firestore also drops entries a phone has lost access to, and a phone-only video can't be brought back. A phone that isn't showing that far back keeps an old entry's video until it does, or until it's cleared.
-- **Headers:** enforced now; the CSP is report-only until it's been checked in a phone's browser console with Google sign-in, App Check and sync, then it moves to `Content-Security-Policy`. `Cross-Origin-Opener-Policy` is `same-origin-allow-popups` because `same-origin` breaks Google's sign-in pop-up.
+- **Headers:** enforced, the CSP too since 2027-01-01 (see that day's attack test). The script in `index.html` is allowed by its hash, so changing it means changing `firebase.json`; `src/csp.test.js` checks. `Cross-Origin-Opener-Policy` is `same-origin-allow-popups` because `same-origin` breaks Google's sign-in pop-up.
 - **CodeQL runs through GitHub's Default setup,** not `.github/workflows/codeql.yml` (removed 2026-09-30): with Default setup on, GitHub rejects results from a workflow file, which failed every run. Default setup is maintained by GitHub and needs no pinned versions; set its query suite to Extended.
 - **Tests blank the Firebase config** (`vite.config.js` `test.env`): a test that loaded the real Firebase passed locally, using `.env.local`, and failed in CI.
-- **Not done in code (console work):** turning on App Check enforcement, restricting the API key, a usage budget alert, and GitHub secret scanning. An optional app lock (PIN) is a possible later feature.
+- **Not done in code (console work):** turning on App Check enforcement, a usage budget alert, and GitHub secret scanning. An optional app lock (PIN) is a possible later feature.
+
+**Attack test, 2027-01-01.** EVIE was attacked on the local emulator as a stranger, someone with an invite code, and a hostile member. What got through, and the fix:
+- **Taking over a circle (high):** the join rule didn't check where the new person landed in `memberIds`, and the first one can remove everyone and delete the circle. Someone with an invite code could join as first. They can now only be added last.
+- **Old codes (high):** a 4-digit code could still be guessed and used to join. Only the 8-character codes let anyone in now; an old circle gets one when a member opens it.
+- **Crashing everyone's phone (medium):** a member writing past the app could save a list where a name belongs, and Home or Emergency info wouldn't open for anyone. `src/lib/safeData.js` leaves out values of the wrong type as they're read. The rules don't check inside the lists: they can't loop, and a rule that's too strict could refuse a real seizure log.
+- **CSP:** now enforced. Checked with the built app in Chromium and WebKit: setup, the tour, logging, files, PDF, CSV, the label reader, and opening Google's sign-in window. Finishing a Google sign-in and Send to Google Calendar need a real account, so check those on the live site.
+- **Held:** reading or listing circles from outside, logging as someone else, rewriting a log, script links, web pages and SVGs as files, formulas in the CSV, source maps, and the API key used from another site.
+- **Left out on purpose:** hiding the code, jailbreak checks and certificate pinning don't apply to a public web app, and signing people out when idle could lock them out during a seizure.
 
 **Exit syncs, then shows a closing screen.** 2026-09-30.
 - **Why:** Browsers only let a page close itself in a few installed-app cases. Firestore already keeps unsynced writes on the phone, so exit only needs to flush them (`waitForPendingWrites`, up to 8 seconds) and say whether they reached the server.
@@ -122,7 +138,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 **After a seizure, one menu says how they are now.** Revisitable. 2026-12-30.
 - **Why:** the step asked "How are they now?" but offered only "Happened while asleep". Remy asked for more choices, a dropdown, and **Other:** for the family's own.
 - **How it works:** entries store `after` (a list, like triggers); the family's own words are kept in `profile.seizureAfter`. "Happened while asleep" is in the same menu but still saved as `duringSleep`, so the summary's count is unchanged. The security rules had to learn `after`, so they deploy first.
-- **When it matters:** "Trouble breathing" and "Won't wake up" close the menu and show **Call 911**; "Hurt" and "Weak on one side" say to follow the seizure plan or call. [CDC's seizure first aid](https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html) lists trouble breathing or waking, and being hurt, as reasons to call. One-sided weakness can follow a seizure, but can also be a stroke (general medical knowledge, not from that page).
+- **When it matters:** "Trouble breathing" and "Won't wake up" close the menu and show **Call 911** (the circle's emergency number); "Hurt" and "Weak on one side" say to follow the seizure plan or call. [CDC's seizure first aid](https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html) lists trouble breathing or waking, and being hurt, as reasons to call. One-sided weakness can follow a seizure, but can also be a stroke (general medical knowledge, not from that page).
 
 **Labels are scanned live, inside EVIE; a photo is the fallback.** Revisitable. 2026-12-30.
 - **Why:** Remy had trouble adding medicines from a photo. A photo means leaving for the camera, framing it, and one try at reading; and an iPhone can reload a web app while its camera is open, which would lose a half-filled form.
@@ -136,9 +152,11 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **A photo of a label fills in the medicine and its strength. The phone reads it, and a person confirms it.** 2026-12-30.
 - **Why:** Medicine names are hard to spell, and some caregivers can't type well. EVIE didn't read labels at first, because a misread strength is a dosing error. So the reader only suggests: nothing is filled in until someone taps **Yes, fill it in**.
-- **How it works:** `src/lib/ocr.js` runs Tesseract, a small neural network that reads print, in the browser. Its files come from EVIE's own site (`scripts/ocr-assets.mjs`), so neither the photo nor its text goes anywhere to be read. They're about 4.4 MB, downloaded the first time a phone photographs a label and then kept for offline use. `src/lib/labelReader.js` looks in the text for a name from the medicine list, with its release letters (XR, DR), form and strength. When the strength wasn't read clearly, or the text fits more than one medicine, the card asks.
+- **How it works:** `src/lib/ocrWorker.js` runs PP-OCRv6 tiny, two small neural networks (one finds the lines of text, one reads them), in the browser, apart from the page. Its files come from EVIE's own site (`scripts/ocr-assets.mjs`), so neither the photo nor its text goes anywhere to be read. They're about 9.5 MB, downloaded the first time a phone photographs a label and then kept for offline use. `src/lib/labelReader.js` looks in the text for a name from the medicine list, with its release letters (XR, DR), form and strength. When the strength wasn't read clearly, or the text fits more than one medicine, the card asks.
+- **The outline (2027-01-01):** The scanner draws a line round the bottle it sees, in the palette's color, instead of a fixed square. `src/lib/bottleOutline.js` tries every cap-and-body shape on a picture 54 pixels wide and keeps the one lying on the most edges, so it needs no download. It shows only when several looks agree; until then it's a guide to hold the bottle in. It's for show: half the looks read the middle of the picture wherever the outline is.
 - **How much is never read.** A person sets it with the slider, − and +, or by typing, and can't save until they have. Amounts in the directions ("1,000 mg total") are kept apart from the strength, because taking one for the other could double a dose. A medicine they already take keeps its name and usual dose from the care plan, so the dose counts for its slot.
-- **How well it reads:** Measured 2026-12-30. Of 64 drawn labels, 55 were right, 7 asked the person to choose, 2 weren't found and none were wrong. Of 22 photos of real packaging, 10 were right, 8 asked for the strength, 4 weren't found and none were wrong. Hardly any of those were U.S. pharmacy labels. White print on a color, glare, and labels that wrap around a bottle are its weak spots.
+- **Why this reader:** It replaced Tesseract on 2027-01-01, because Tesseract needs straight, flat, dark-on-light print. On 31 photos of real packaging PP-OCRv6 tiny got 15 names and strengths right, asked for 5 strengths and found nothing on 11; Tesseract got 7, 11 and 13. It's twice the download, once.
+- **How well it reads:** Measured 2027-01-01. Of 64 drawn labels, 58 were right, 6 asked the person to choose, and none were missed or wrong. Of 105 manufacturers' label texts, 98 were right, 7 asked for the strength, and none were wrong. Few of the photos were U.S. pharmacy labels. Glare and labels that wrap around a bottle are its weak spots.
 - **Alternatives:** A cloud AI would read more labels, but sends the photo to another company. Gemini's free tier, the only one on the Spark plan, says not to give it personal information and may use what it's given to improve Google's products.
 - **Tradeoffs:** Reading takes a few seconds and stops after 25. `src/lib/labelReader.test.js` holds the labels that were once misread; add to it when another is.
 
@@ -245,15 +263,18 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **The bottom nav is on every screen except the seizure timer. The theme can be System, Light or Dark.** Final. 2026-09-28.
 - **How it works:** the theme choice is stored per phone and applied before the first paint.
-- **Log and More light up too** (2026-12-30): the gold circle slides to + or ⋯ while its sheet is open and back to the page when it closes. The + turns into a ×, so tapping it again closes the sheet; a second tap within 0.4 seconds is ignored, so a shaky double tap still opens it. Buttons sink when pressed.
+- **Log and More light up too** (2026-12-30): the gold circle slides to + or ⋯ while its sheet is open and back to the page when it closes. Tapping it again closes the sheet; a second tap within 0.4 seconds is ignored, so a shaky double tap still opens it. Buttons sink when pressed.
 - **The lit button shows its name** (2026-12-31), centered under its icon, and Log and More open out of the bar and wrap around it, after beui.dev's Expandable Tabs, which Remy chose. Only the lit one is named, as there. Each side of the bar keeps its width, so the Seizure button never moves. The Expandable Action Bar was left out: on a phone its first tap only opens it.
+- **Each icon moves in its own way as it lights up** (2027-01-01, `components/NavIcon.jsx`): the house hops and its door opens, the graph's bars grow, the plus spins half a turn and the dots hop in turn, once each. The plus and the dots no longer become a ×, which looked the same on both; the sheets have their own ×, and tapping the lit button still closes them. The bars come from beui.dev's Loader, the plus and dots from its Arc Dock. beUI has an icon set (icons.beui.dev), but its icons don't move.
 - **It stays lit inside** (2026-12-30): every page belongs to the button it was opened through, like tabs on a phone (`lib/navTab.js`), so ⋯ stays gold in Goals, a goal, or Invite, and + stays gold on the page you're logging on. A page opened from a card on Home keeps Home lit, even one that's also in More. Before, the highlight disappeared on pages not in the bar.
-- **Why not beui.dev's Arc Dock,** which Remy suggested: its center button opens a menu, and ours has to start the seizure timer in one tap; it holds three actions without words, and Log has five with a line each; and it opens with a long sweep and a ripple of light. The × and the sinking buttons are what we took from it. The Seizure button is unchanged, and the highlight passes behind it.
+- **Why not beui.dev's Arc Dock,** which Remy suggested: its center button opens a menu, and ours has to start the seizure timer in one tap; it holds three actions without words, and Log has five with a line each; and it opens with a long sweep and a ripple of light. The sinking buttons, the spin and the hopping dots are what we took from it. The Seizure button is unchanged, and the highlight passes behind it.
 
 **Soothing color palettes as a per-phone setting.** Final. 2026-09-28.
 - **Options:** Lavender (the default), Cream, Soft blue, Sage and Soft pink, each in light and dark. (Cream replaced Earth on 2026-12-12.)
-- **What changes:** only neutral surfaces, links, the hero card and the nav.
-- **What never changes:** meaning colors, meaning seizure purple, emergency red, gold, and the entry types.
+- **What changes:** neutral surfaces, links, the hero card, the nav and, since 2027-01-01, the Seizure button and the screens it opens.
+- **The Seizure button takes the palette's color** because Remy asked for it: tan on Cream, blue, green, and a deep pink; Lavender keeps the purple. Stop and the opening screen match it. The text on each is 4.5:1 or better, and each is 3:1 or better against the page, which a test checks. Tan is the exception (2.3:1 on the cream page), so Stop gets a darker outline there. Remy chose tan with dark text over a caramel with white text, which looked brown, and a lighter cream, where Stop faded into the page. It always keeps its place, its size, the brain and bolt and the word "Seizure", so nobody has to know its color. Tradeoff: two phones in one circle can show it in different colors.
+- **The timer and the questions after it match the button** (2027-01-01), because Remy asked for it: the time, its bar, the card, the steps, the chosen answer and the i button. Once saved, a seizure is purple everywhere, in every palette, so the timeline, calendar and charts mean the same on every phone.
+- **What never changes:** meaning colors, meaning the purple of saved seizure entries, emergency red, gold, and the entry types.
 - **How it's built:** the palette CSS is generated from the contrast-checked values.
 
 **Smooth scrolling for in-app jumps only, using the browser's own smooth scroll.** Final. 2026-09-28.
@@ -272,6 +293,11 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 - **How it works:** it's markup in `index.html` over `#root`, so it's there before any script and React starting up can't restart it. The level rises to about three quarters and slows until the app is ready (or 1.5s after sign-in, if the timeline is slow), then fills the rest. The finished picture is set before the last fill starts: an iPhone otherwise fell back to the slow rise, half full, just before the fade.
 - **Seizure safety:** one rise and one fade; no loop, pulse or flash. Under reduce motion the symbol is simply full and still. A small script in `index.html` sets the saved colors before the first paint, because Safari showed a dark page before a light one; its hash is in `firebase.json`.
 - **Tradeoffs:** opening takes about a second longer than the app needs. A tap goes straight in, and a seizure being timed never waits for the fill.
+
+**The app icon is the brain and bolt.** Final. 2027-01-01.
+- **Why:** the old icon was a placeholder "E". Remy chose the brain and bolt after comparing it with three care-themed marks (a care circle, an E made of a timeline, and a person being held). It says epilepsy at a glance, and it's already the opening screen's symbol.
+- **How it works:** `public/icon.svg` is the main icon, `favicon.svg` is a simpler drawing with a bigger bolt that still reads at 16px, and the PNGs are for home screens (iPhones don't use an SVG there). The PNGs are full squares, because phones cut their own corners. `og.png` shows the same mark.
+- **Tradeoffs:** it's also the Seizure button's symbol, so it says seizure more than care. A phone that already has EVIE on its home screen may keep the old icon until it's added again.
 
 **Questions for the doctor are one shared list, printed at the top of the care summary PDF.** 2026-12-30.
 - **Why:** Remy asked for it after reading what people with epilepsy say about daily life. Questions come up between visits, to whoever is there, and the PDF is what goes to the visit.
@@ -309,8 +335,20 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Feedback by email goes through the owner's own Google Apps Script.** 2026-12-30.
 - **Why:** EVIE has no server, and putting an address in the app would show it to everyone. The script (`docs/feedback-email.gs`) runs in the owner's Google account and emails them, so no new company sees the messages.
-- **What's sent:** the message and the app's version. Nothing about the person or circle.
+- **What's sent:** the message, the app's version and, if they type one, an email address to reply to (2027-01-01). Nothing about the person or circle.
+- **Where (2027-01-01):** also **Contact** on the welcome and Privacy pages. Before, the only contact was a public GitHub issue, where someone could post health details. Contact also says to DM from the Reddit post, without a username.
 - **Tradeoffs:** the script's URL is public, so someone could send junk; it only ever emails the owner, and Google stops it at about 100 a day.
+
+**Contact can link to a Google Form.** 2027-01-01. A script (`docs/feedback-form.gs`) makes the form, so it can be made again or changed in one place. It asks what kind of thing it is, which part of EVIE, what happened, the device, and a Reddit username for a reply. It never asks for a name, an email address or health details. It opens in its own tab rather than inside EVIE, which would need the security policy loosened.
+
+**Each circle has its own emergency number.** 2027-01-01.
+- **Why:** the call button always dialed 911, which doesn't work everywhere.
+- **How it works:** setup asks for it, filled in from the phone's time zone where one number is known to reach an ambulance and left blank elsewhere, since a wrong guess is worse than none. It's in the care plan (`profile.emergencyNumber`), so everyone in the circle calls the same one, offline too. Older circles keep 911. The samples in a demo use the number where the phone is.
+- **Tradeoffs:** it doesn't change when someone travels; it has to be changed in the care plan.
+
+**Setup asks who the circle is for first.** 2027-01-01. "I am them" was hidden in the role menu, and many people with epilepsy look after themselves. Words that took for granted the reader is someone else ("their seizure plan") are now neutral, or say "you" when the circle is for the reader.
+
+**The welcome page says it's an early test.** 2027-01-01. Ages 18 and up, and not medical advice or an emergency service. It's on the join form too, because an invite link opens that first.
 
 **Log medication opens as a list of the care plan's medicines.** 2026-12-30.
 - **What changed:** it used to open with the last medicine filled in. Now you tap one to see all of it (amount, times, what it's for, notes, last given), then log it. **Change** gives a different amount this time and leaves the care plan alone.
@@ -354,7 +392,7 @@ Settled choices and why. Reopen one only with new evidence, and record the chang
 
 **Google Calendar: send and import from the browser, with no server.** Final. 2026-12-10.
 - **Why:** Families asked to see shifts in Google Calendar and to bring in shifts already there. EVIE has no server and stays on the free Spark plan.
-- **How it works:** a short-lived token from the Google popup (`googleAccessToken` in `src/firebase.js`), kept in memory only. **Send** writes a separate "EVIE – <name> care shifts" calendar with the `calendar.app.created` scope, so EVIE can only touch calendars it made; sending again deletes and recreates it. **Import** reads with `calendar.calendarlist.readonly` and `calendar.events.readonly`, and the person ticks which events become shifts. Getting a token never switches EVIE identity. See `docs/superpowers/specs/2026-12-10-schedule-readability-google-calendar-design.md`.
+- **How it works:** a short-lived token from the Google popup (`googleAccessToken` in `src/firebase.js`), kept in memory only. **Send** writes a separate "EVIE – <name> care shifts" calendar with the `calendar.app.created` scope, so EVIE can only touch calendars it made; sending again deletes and recreates it. **Import** reads with `calendar.calendarlist.readonly` and `calendar.events.readonly`, and the person ticks which events become shifts. Getting a token never switches EVIE identity.
 - **Alternatives:** an auto-updating subscribe link (needs Cloud Functions on the paid Blaze plan); a downloaded .ics file (a one-time copy).
 - **Tradeoffs:** Google doesn't update until someone sends again. Until Google verifies the app, only test users added in the console can use it, and they see an "unverified app" warning.
 

@@ -7,7 +7,7 @@ const LIST = toEntries({ version: 'test', meds: [['Keppra', 'Oral Pill', 1, ['le
 vi.mock('../lib/medicines.js', async (real) => ({ ...(await real()), loadMedicines: async () => LIST }));
 vi.mock('../lib/avatar.js', () => ({ sharpestLook: vi.fn(async () => ({ canvas: 'look', square: {} })), squareForReading: vi.fn(() => 'picture'), squareToDataUrl: () => 'data:look' }));
 const reader = { look: vi.fn(), close: vi.fn() };
-vi.mock('../lib/ocr.js', () => ({ openReader: vi.fn(async () => reader) }));
+vi.mock('../lib/ocr.js', () => ({ openReader: vi.fn(async () => reader), QUICK: 640, CLOSER: 960 }));
 
 const { default: LabelScanner } = await import('./LabelScanner.jsx');
 
@@ -46,6 +46,7 @@ it('says which medicine it’s reading, and has a light where the phone allows i
   track.getCapabilities = () => ({ zoom: { max: 5 }, torch: true });
   render(<LabelScanner {...props()} />);
   expect((await screen.findByText('Keppra. Hold still…')).getAttribute('role')).toBe('status');
+  expect(screen.getByText('We never save or send what the camera sees')).toBeTruthy();
   const light = screen.getByRole('button', { name: 'Light' });
   expect(light.getAttribute('aria-pressed')).toBe('false');
   await act(async () => { fireEvent.click(light); });

@@ -24,7 +24,7 @@ it('saves diagnoses, communication, notes and the medication schedule', async ()
   fireEvent.click(screen.getByText('Epilepsy'));
   fireEvent.click(screen.getByText('Autism'));
   fireEvent.click(screen.getByText('Non-speaking'));
-  fireEvent.change(screen.getByLabelText('What helps them'), { target: { value: ' Headphones ' } });
+  fireEvent.change(screen.getByLabelText('What helps'), { target: { value: ' Headphones ' } });
   fireEvent.click(screen.getByText('+ Add medication'));
   fireEvent.change(screen.getByLabelText('Medication'), { target: { value: 'Keppra' } });
   fireEvent.change(screen.getByLabelText('Dose'), { target: { value: '250 mg' } });
@@ -40,7 +40,7 @@ it('saves diagnoses, communication, notes and the medication schedule', async ()
   expect(saveCircleWithEntries).not.toHaveBeenCalled();
   expect(updateCircle).toHaveBeenCalledWith('c1', {
     profile: {
-      diagnoses: ['epilepsy', 'autism'], diagnosisOther: '', communication: 'non_speaking', helps: 'Headphones', avoid: '',
+      emergencyNumber: '911', diagnoses: ['epilepsy', 'autism'], diagnosisOther: '', communication: 'non_speaking', helps: 'Headphones', avoid: '',
       allergies: '', rescuePlan: '', routine: '', contacts: [],
     },
     meds: [{ name: 'Keppra', dose: '250 mg', times: ['08:00', '20:00'], purpose: '', notes: '' }],
@@ -186,7 +186,7 @@ describe('when a medicine changes', () => {
     const { onDone } = open();
     setDose('750 mg');
     expect(screen.getByText('Keppra: 500 mg → 750 mg')).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Did their medication change?' }));
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Did the medication change?' }));
     fireEvent.change(screen.getByLabelText('When'), { target: { value: '2026-01-05T08:00' } });
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -256,4 +256,18 @@ describe('when a medicine changes', () => {
     fireEvent.click(screen.getByText('Save'));
     await waitFor(() => expect(updateCircle).toHaveBeenCalled());
   });
+});
+
+it('saves a different emergency number, and refuses one that can’t be called', async () => {
+  render(<CarePlan circle={{ id: 'c1', personName: 'Maya', profile: { emergencyNumber: '999' } }} onDone={vi.fn()} />);
+  const number = screen.getByLabelText('Emergency number');
+  expect(number.value).toBe('999');
+  fireEvent.change(number, { target: { value: 'help' } });
+  fireEvent.click(screen.getByText('Save'));
+  expect(screen.getByText('Enter your local emergency number, like 911 or 112.')).toBeTruthy();
+  expect(updateCircle).not.toHaveBeenCalled();
+  fireEvent.change(number, { target: { value: '112' } });
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => expect(updateCircle).toHaveBeenCalled());
+  expect(updateCircle.mock.calls[0][1].profile.emergencyNumber).toBe('112');
 });

@@ -23,8 +23,14 @@ npm-debug.log*
 # Test coverage
 coverage/
 
-# Agent workspace
+# Files for AI assistants: not needed to run, build, test or deploy EVIE
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
 .superpowers/
+docs/superpowers/
+docs/EVIE-brief.md
 
 # Editor and OS files
 .vscode/*
@@ -35,6 +41,3 @@ coverage/
 Thumbs.db
 desktop.ini
 firestore-debug.log
-
-# Personal Claude Code settings (never commit)
-.claude/settings.local.json
